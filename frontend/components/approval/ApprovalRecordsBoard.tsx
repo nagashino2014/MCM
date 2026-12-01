@@ -7,6 +7,7 @@
 // 날짜 필터는 YYYYMM 입력 2개 + 연도 선택(선택 시 1~12월 자동 세팅) — 사용자 요구.
 // 설계: docs/e-approval-blueprint.md §5-6, docs/official-letter-blueprint.md.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Download, Search, Table2 } from "lucide-react";
 import { useCdashTheme } from "@/components/cdash/useCdashTheme";
@@ -52,7 +53,7 @@ interface RecordRow {
   fieldValues: Record<string, unknown>;
 }
 
-const short = (s: string | null) => (s ? s.slice(0, 10) : "-");
+const short = (s: string | null) => (s ? kstDate(s) : "-");
 
 /** 필드 값 평탄화 — 타입별 표시 문자열(테이블·CSV 공용). assetNames = assetId→현재 자산명(차종명) */
 function flatten(

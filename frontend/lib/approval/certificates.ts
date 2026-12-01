@@ -1,3 +1,4 @@
+import { kstParts } from "@/lib/kst-time";
 import crypto from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -304,8 +305,8 @@ async function buildHrCertificatePdf(kind: "employment" | "career", data: Employ
   page.drawText(phrase, { x: (PAGE_W - regular.widthOfTextAtSize(phrase, 13)) / 2, y, size: 13, font: regular, color: INK });
 
   // 발급일
-  const today = new Date();
-  const dateText = `${today.getFullYear()}년  ${today.getMonth() + 1}월  ${today.getDate()}일`;
+  const today = kstParts(new Date()); // 서버 TZ=UTC — 발급일은 KST 날짜
+  const dateText = `${today.year}년  ${today.month}월  ${today.day}일`;
   y -= 72;
   page.drawText(dateText, { x: (PAGE_W - regular.widthOfTextAtSize(dateText, 13)) / 2, y, size: 13, font: regular, color: INK });
 
@@ -349,7 +350,7 @@ async function buildCertificateHwpx(kind: "employment" | "career", data: Employe
   let xml = (await zip.file(sectionPath)?.async("string")) ?? "";
   if (!xml) throw new Error(`${file} 템플릿에 section0.xml 이 없습니다`);
 
-  const today = new Date();
+  const today = kstParts(new Date()); // 서버 TZ=UTC — 발급일은 KST 날짜
   const dotDate = (iso: string | null): string => (iso ? iso.slice(0, 10).replace(/-/g, ".") : "");
   const values: Record<string, string> =
     kind === "employment"
@@ -362,7 +363,7 @@ async function buildCertificateHwpx(kind: "employment" | "career", data: Employe
           HIRED_AT: data.hiredAt ? kdate(data.hiredAt) : "-",
           PURPOSE: issue.purpose ?? "-",
           // 원본 서식의 자간 스타일 유지("2026 년     3 월     18 일")
-          ISSUE_DATE: `${today.getFullYear()} 년     ${today.getMonth() + 1} 월     ${today.getDate()} 일`,
+          ISSUE_DATE: `${today.year} 년     ${today.month} 월     ${today.day} 일`,
         }
       : {
           NAME: data.name,
@@ -372,7 +373,7 @@ async function buildCertificateHwpx(kind: "employment" | "career", data: Employe
           DUTIES: data.jobDuties ?? "-",
           PERIOD: `${dotDate(data.hiredAt)}. ∼ ${data.resignedAt ? dotDate(data.resignedAt) : "현재"}`,
           PURPOSE: issue.purpose ?? "-",
-          ISSUE_DATE: `${today.getFullYear()} 년    ${today.getMonth() + 1} 월    ${today.getDate()}일`,
+          ISSUE_DATE: `${today.year} 년    ${today.month} 월    ${today.day}일`,
         };
   for (const [key, value] of Object.entries(values)) {
     xml = xml.replaceAll(`{{${key}}}`, escapeXml(value));

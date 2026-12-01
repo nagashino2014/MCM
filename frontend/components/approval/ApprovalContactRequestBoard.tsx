@@ -5,6 +5,7 @@
 // 업체·담당자 등록은 운영자가 [미계약 업체 정리]에서 확정한다.
 // 진입: 할 일의 링크(/approval/contact-request?id=…). id 가 없으면 내가 받은 요청 목록을 보여 준다.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -210,7 +211,7 @@ export function ApprovalContactRequestBoard() {
             {mine.map((r) => (
               <Link key={r.requestId} href={`/approval/contact-request?id=${encodeURIComponent(r.requestId)}`} className="flex items-center gap-2 text-[13px] cd-text-primary">
                 {r.companyName}
-                <span className="text-[11px] cd-text-faint">{r.createdAt.slice(0, 10)} 요청</span>
+                <span className="text-[11px] cd-text-faint">{kstDate(r.createdAt)} 요청</span>
               </Link>
             ))}
           </div>

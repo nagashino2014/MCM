@@ -5,6 +5,7 @@
 // 승인 도장은 원형 2px --cd-stamp 보더에 '승인' -8deg, 내 차례 셀은 프라이머리 틴트.
 // steps 가 없으면(기안 작성 화면) 승인란은 렌더하지 않는다.
 
+import { kstDate } from "@/lib/kst-time";
 import { stepDisplay } from "@/lib/approval/step-display";
 
 export interface DocHeadStep {
@@ -38,7 +39,7 @@ export interface DocHeadInfo {
 }
 
 /** "2026-07-28 09:41" → "2026/07/28" */
-const stampDate = (s: string | null): string => (s ? s.slice(0, 10).replace(/-/g, "/") : "");
+const stampDate = (s: string | null): string => (s ? kstDate(s).replace(/-/g, "/") : "");
 
 const LINE = "var(--cd-form-line)";
 const LINE_STRONG = "var(--cd-form-line-strong)";

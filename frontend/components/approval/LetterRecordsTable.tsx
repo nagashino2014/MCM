@@ -6,6 +6,7 @@
 // FacilityListPanel.tsx:304) + 발송 상태·재발송 + 수신처·참조 사후 편집(백필 문서 메일 보완).
 // 첨부서류가 있으면 공문 + 첨부 이어 보기(LetterBundlePane)와 결합 PDF/HWPX 다운로드(2026-11-03).
 
+import { kstDate, kstDateTime } from "@/lib/kst-time";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Pencil, Plus, RefreshCw, Trash2, X } from "lucide-react";
@@ -15,7 +16,7 @@ import { LetterBundlePane, type LetterAttachmentMeta } from "@/components/approv
 import { useClientPaging } from "@/components/ui/PaginationControls";
 import { LETTER_SEND_STATUS_LABEL, type LetterRecipient, type LetterSendStatus, type OfficialLetterRow } from "@/lib/letter/types";
 
-const short = (s: string | null) => (s ? s.slice(0, 10) : "-");
+const short = (s: string | null) => (s ? kstDate(s) : "-");
 
 function statusBadge(status: LetterSendStatus) {
   const color =
@@ -247,7 +248,7 @@ export function LetterViewModal({ letterId, theme, onClose, onChanged }: { lette
             {letter.sendHistory.map((h, i) => (
               <div key={i} className="flex items-baseline gap-2 text-[12px]">
                 <span className="font-mono cd-text shrink-0">{i + 1}차</span>
-                <span className="font-mono cd-text-faint shrink-0">{(h.sentAt ?? "").slice(0, 16).replace("T", " ")}</span>
+                <span className="font-mono cd-text-faint shrink-0">{kstDateTime(h.sentAt)}</span>
                 <span className="cd-text-faint truncate">
                   {(h.to ?? []).join(", ")}
                   {h.cc?.length ? ` (참조 ${h.cc.length}명)` : ""}

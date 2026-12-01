@@ -8,6 +8,7 @@
 // 결재선 패널은 ApprovalDraftBoard(:704-810)의 마크업·프리셋 로직을 이식했다(회귀 방지 위해
 // 원본은 수정하지 않음 — work-plan 탭 복제와 같은 관행).
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -1152,7 +1153,7 @@ export function ApprovalLetterBoard() {
                           <span className="rounded-full px-1.5 py-0.5 text-[11px] cd-error-text border border-current shrink-0">반려</span>
                         )}
                         {d.docNo && <span className="font-mono text-[11px] cd-text-faint shrink-0">{d.docNo}</span>}
-                        <span className="text-[11px] cd-text-faint shrink-0">{d.updatedAt.slice(0, 10)}</span>
+                        <span className="text-[11px] cd-text-faint shrink-0">{kstDate(d.updatedAt)}</span>
                         {current && <span className="text-[11px] cd-text-primary shrink-0">편집 중</span>}
                       </button>
                     );

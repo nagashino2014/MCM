@@ -3,6 +3,7 @@
 // 결근사유서 제출 요청 관리(FRM-P1, 202) — 근태 관리 탭. 관리자가 결근자·기간을 지정해 요청하면
 // 대상자 기안 화면(결근사유서 양식)에 배너로 노출되고, 상신 시 커넥터가 요청을 자동 마감한다.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useState } from "react";
 import { Send, Trash2, UserRoundSearch } from "lucide-react";
 import { AutoDateInput } from "@/components/ui/AutoDateInput";
@@ -149,7 +150,7 @@ export function AbsenceRequestPanel() {
                     </span>
                   </td>
                   <td className="px-3 py-2 cd-text-muted whitespace-nowrap">{r.docNo ?? "-"}</td>
-                  <td className="px-3 py-2 cd-text-faint whitespace-nowrap">{r.createdAt.slice(0, 10)}</td>
+                  <td className="px-3 py-2 cd-text-faint whitespace-nowrap">{kstDate(r.createdAt)}</td>
                   <td className="px-3 py-2 text-right">
                     {r.status === "pending" && (
                       <button

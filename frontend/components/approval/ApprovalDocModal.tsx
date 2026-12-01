@@ -4,6 +4,7 @@
 // G3: 뷰어 본체(ApprovalDocViewer)를 분리해 결재함 3-pane 미리보기와 모달이 공유한다.
 // 모달(ApprovalDocModal)은 뷰어를 오버레이로 감싼 래퍼 — 양식별 조회/문서함에서 계속 사용.
 
+import { kstDateTime } from "@/lib/kst-time";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { CheckCircle2, Paperclip, Pencil, Sparkles, Trash2, Undo2, X } from "lucide-react";
@@ -109,7 +110,7 @@ const STEP_STATUS_LABEL: Record<string, string> = {
   rejected: "반려",
   skipped: "생략",
 };
-const short = (s: string | null) => (s ? s.slice(0, 16).replace("T", " ") : "-");
+const short = (s: string | null) => (s ? kstDateTime(s) : "-");
 
 /** 참조·열람자 한 줄 — 구분별(참조→열람) 이름·직급 칩, 자동 추가는 '자동' 표기. */
 function DocWatchersLine({ watchers }: { watchers: DocWatcherRow[] }) {
@@ -703,7 +704,7 @@ export function ApprovalDocViewer({
                   {ol.consent?.agreedAt && (
                     <span className="text-[11px] font-semibold cd-success-text">
                       ✓ 기안자 보상휴가 전환 동의(전자서명) 완료 — {ol.consent.signerName || "기안자"} ·{" "}
-                      {ol.consent.agreedAt.slice(0, 16).replace("T", " ")}
+                      {kstDateTime(ol.consent.agreedAt)}
                     </span>
                   )}
                 </div>
@@ -805,7 +806,7 @@ export function ApprovalDocViewer({
                   <span className="font-semibold">발송</span>
                   <span className="cd-text-faint">
                     {LETTER_SEND_STATUS_LABEL[letter.sendStatus] ?? letter.sendStatus}
-                    {letter.sentAt ? ` · ${letter.sendHistory.length > 1 ? `${letter.sendHistory.length}차 ` : ""}${letter.sentAt.slice(0, 16).replace("T", " ")}` : ""}
+                    {letter.sentAt ? ` · ${letter.sendHistory.length > 1 ? `${letter.sendHistory.length}차 ` : ""}${kstDateTime(letter.sentAt)}` : ""}
                   </span>
                   {letter.sendError && <span className="text-[11px] cd-error-text">{letter.sendError}</span>}
                   {letter.sendHistory.length > 0 && (
@@ -831,7 +832,7 @@ export function ApprovalDocViewer({
                   letter.sendHistory.map((h, i) => (
                     <div key={i} className="flex items-baseline gap-2 text-[12px]">
                       <span className="font-mono cd-text shrink-0">{i + 1}차</span>
-                      <span className="font-mono cd-text-faint shrink-0">{(h.sentAt ?? "").slice(0, 16).replace("T", " ")}</span>
+                      <span className="font-mono cd-text-faint shrink-0">{kstDateTime(h.sentAt)}</span>
                       <span className="cd-text-faint truncate">
                         {(h.to ?? []).join(", ")}
                         {h.cc?.length ? ` (참조 ${h.cc.length}명)` : ""}

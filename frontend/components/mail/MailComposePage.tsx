@@ -9,6 +9,7 @@
 // 인라인 이미지: blob 미리보기 → 발송 시 cid: 첨부(MIME inline)로 치환 — 외부 수신측에서도 표시.
 // 서명 자동삽입·드래프트 3초 자동저장. 발송 성공 시 /mail 복귀.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ChevronDown, ChevronUp, FolderOpen, HardDrive, Paperclip, PenLine, Save, Send, Settings2, UploadCloud, X } from "lucide-react";
@@ -1098,7 +1099,7 @@ export function MailComposePage() {
                       />
                       <span className="flex-1 truncate">{d.fileName}</span>
                       <span className="cd-text-faint shrink-0 tabular-nums">{sizeText(d.byteSize)}</span>
-                      <span className="cd-text-faint shrink-0 tabular-nums">{d.createdAt.slice(0, 10)}</span>
+                      <span className="cd-text-faint shrink-0 tabular-nums">{kstDate(d.createdAt)}</span>
                     </label>
                   );
                 })}

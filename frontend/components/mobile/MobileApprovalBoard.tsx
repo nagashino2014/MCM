@@ -3,6 +3,7 @@
 // 모바일 결재함(/m/approval) — 결재 대기 카드 + 예정/내 기안 탭. 상세는 공용 모달
 // (렌더러가 모바일에서 1열로 강하)로 열어 승인/반려까지 처리한다. §8-9 테스트 구현.
 
+import { kstDateTime } from "@/lib/kst-time";
 import { useCallback, useEffect, useState } from "react";
 import { useCdashTheme } from "@/components/cdash/useCdashTheme";
 import { ApprovalDocModal, DOC_STATUS_LABEL } from "@/components/approval/ApprovalDocModal";
@@ -27,7 +28,7 @@ const TABS = [
   ["in_progress", "내 기안"],
 ] as const;
 
-const short = (s: string | null) => (s ? s.slice(5, 16).replace("T", " ") : "-");
+const short = (s: string | null) => (s ? kstDateTime(s).slice(5) : "-");
 
 /** 데스크톱 결재함(ApprovalHomeBoard)과 동일한 상태 점 색. */
 const STATUS_DOT: Record<string, string> = {

@@ -4,6 +4,7 @@
 // 반려 문서는 "무엇을 고쳐야 하는지"가 편집 화면에 보여야 하고, 작성중·반려 문서는
 // 기안자가 스스로 접을(삭제할) 수 있어야 한다. 권한 판정은 서버(canDelete)를 따른다.
 
+import { kstDateTime } from "@/lib/kst-time";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
@@ -36,7 +37,7 @@ export function toEditDocMeta(doc: {
   };
 }
 
-const short = (s: string | null) => (s ? s.slice(0, 16).replace("T", " ") : "");
+const short = (s: string | null) => (s ? kstDateTime(s) : "");
 
 /** 반려 사유 배너 — 반려 문서를 다시 열었을 때 편집 화면 최상단에 표시한다. */
 export function RejectedBanner({ meta }: { meta: EditDocMeta | null }) {

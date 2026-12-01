@@ -4,6 +4,7 @@
 // 검수자 선택은 결재선·참조자와 같은 조직도 트리 모달(OrgPickerModal)을 그대로 쓴다.
 // 보내기 전에 작성 화면 내용을 임시저장해야 하므로(서버가 docId 로 PDF 를 렌더한다) 저장은 호출측이 맡는다.
 
+import { kstDateTime } from "@/lib/kst-time";
 import { useCallback, useEffect, useState } from "react";
 import { CheckCircle2, Send, Trash2, XCircle } from "lucide-react";
 import { CdModal } from "@/components/cdash/CdModal";
@@ -197,7 +198,7 @@ export function LetterReviewModal({
                     <div className="min-w-0 flex-1">
                       <div className="cd-text">
                         {history.length - i}차 · {h.reviewers.map((r) => r.name).join(", ") || "수신자 없음"}
-                        <span className="cd-text-faint"> · {h.createdAt.slice(0, 16).replace("T", " ")}</span>
+                        <span className="cd-text-faint"> · {kstDateTime(h.createdAt)}</span>
                       </div>
                       {h.note && <div className="cd-text-faint truncate">{h.note}</div>}
                       {!h.ok && h.error && <div className="cd-error-text">{h.error}</div>}

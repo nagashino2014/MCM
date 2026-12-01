@@ -6,6 +6,7 @@
 //   - 관리자 수정 이력: 문서를 볼 수 있는 사람 모두에게 보인다.
 // 서버 규칙: lib/approval/admin-controls.ts · 고칠 수 있는 항목: lib/approval/admin-edit-rules.ts.
 
+import { kstDateTime } from "@/lib/kst-time";
 import { useMemo, useState } from "react";
 import { Ban, History, PencilLine } from "lucide-react";
 import { FieldInput } from "@/components/approval/ApprovalFormRenderer";
@@ -32,7 +33,7 @@ export interface DocAdminEditView {
   editedAt: string;
 }
 
-const short = (s: string | null) => (s ? s.slice(0, 16).replace("T", " ") : "-");
+const short = (s: string | null) => (s ? kstDateTime(s) : "-");
 
 /** 취소된 문서 — 상단 고정 배너(반려 배너와 같은 자리·모양). */
 export function CanceledDocBanner({ info }: { info: DocCancelInfoView | null | undefined }) {

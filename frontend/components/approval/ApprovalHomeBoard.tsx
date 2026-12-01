@@ -7,6 +7,7 @@
 // 반려 문서는 상세 뷰어에서 사유를 확인한 뒤 [수정 후 재상신]·[삭제]로 처리한다.
 // 설계: docs/groupware-ux-overhaul-blueprint.md §6, docs/e-approval-blueprint.md §5-1·§5-3.
 
+import { kstDateTime } from "@/lib/kst-time";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -89,7 +90,7 @@ const FAVORITE_FORM_IDS = [
 // 양식 선택 모달의 카테고리 순서 — 업무·회계·인사, 그 밖의 폴더는 기존 순서로 뒤에 둔다.
 const FOLDER_ORDER = ["fld-biz", "fld-finance", "fld-hr"];
 
-const short = (s: string | null) => (s ? s.slice(0, 16).replace("T", " ") : "-");
+const short = (s: string | null) => (s ? kstDateTime(s) : "-");
 
 /** 행당 상태 표현은 색 점 1개로 제한한다(Soft Glass Ink 상태 규정). */
 const STATUS_DOT: Record<string, string> = {

@@ -4,6 +4,7 @@
 // records 화면의 flatten() 은 DOM(document.createElement) 의존이라 서버판 flattenValue 를 구현
 // — multitext HTML 은 lib/letter/html-parse 의 평문 변환을 재사용한다.
 
+import { kstDate, kstDateTime } from "@/lib/kst-time";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, PDFFont, PDFPage, rgb } from "pdf-lib";
@@ -192,7 +193,7 @@ export async function createApprovalDocPdf(doc: ApprovalDocDetail, leaveCatalog:
     const infoRows: [string, string][] = [
       ["기안자", doc.drafterName ?? "-"],
       ["소속", doc.deptName ?? "-"],
-      ["기안일", (doc.submittedAt ?? "").slice(0, 16).replace("T", " ") || "-"],
+      ["기안일", kstDateTime(doc.submittedAt) || "-"],
       ["문서번호", doc.docNo ?? "미채번"],
     ];
     const rowH = 20;
@@ -215,7 +216,7 @@ export async function createApprovalDocPdf(doc: ApprovalDocDetail, leaveCatalog:
         name: doc.drafterName ?? "-",
         position: doc.drafterPosition ?? "",
         status: "approved",
-        date: (doc.submittedAt ?? "").slice(0, 10),
+        date: kstDate(doc.submittedAt),
         label: "승인",
         proxyOf: null as string | null,
       },
@@ -227,7 +228,7 @@ export async function createApprovalDocPdf(doc: ApprovalDocDetail, leaveCatalog:
           name: s.assigneeName ?? "-",
           position: disp.position ?? "",
           status: s.status,
-          date: (s.actedAt ?? "").slice(0, 10),
+          date: kstDate(s.actedAt),
           label: disp.stamp ?? disp.statusLabel,
           proxyOf: disp.proxyOf,
         };
@@ -353,7 +354,7 @@ export async function createApprovalDocPdf(doc: ApprovalDocDetail, leaveCatalog:
     w.page.drawText("결재 의견", { x: MARGIN_X, y: w.y - 10, size: 9.5, font: fonts.bold, color: INK });
     w.y -= 18;
     for (const s of comments) {
-      const head = `${s.assigneeName ?? "-"}${s.assigneePosition ? ` ${s.assigneePosition}` : ""} · ${stepDisplay(s).statusLabel} · ${(s.actedAt ?? "").slice(0, 16).replace("T", " ")}`;
+      const head = `${s.assigneeName ?? "-"}${s.assigneePosition ? ` ${s.assigneePosition}` : ""} · ${stepDisplay(s).statusLabel} · ${kstDateTime(s.actedAt)}`;
       w.ensure(26);
       w.page.drawText(head, { x: MARGIN_X, y: w.y - 9, size: 8, font: fonts.bold, color: MUTED });
       w.y -= 12;

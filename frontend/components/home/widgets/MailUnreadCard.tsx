@@ -1,5 +1,6 @@
 "use client";
 
+import { kstDateTime } from "@/lib/kst-time";
 import { Mail } from "lucide-react";
 import { HomeCard, HomeRow } from "../HomeCard";
 import { useHomeWidget } from "../useHomeWidget";
@@ -20,7 +21,7 @@ interface ListItem {
   isRead: boolean;
 }
 
-const short = (s: string) => s.slice(5, 16).replace("T", " ");
+const short = (s: string) => kstDateTime(s).slice(5);
 
 /** from_addr 원문에서 표시 이름을 파싱한다 — `"홍길동" <a@b>` / `홍길동 <a@b>` / `a@b`. */
 function parseFrom(addr: string | null): { name: string | null; email: string } {

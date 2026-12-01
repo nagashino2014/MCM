@@ -1,7 +1,10 @@
 -- MT-0 멀티 테넌트 인벤토리 — 스테이징 읽기 전용 점검(docs/multi-tenant-inventory-2026-12-01.md §6).
 -- 변경 없음: 모든 문장은 SELECT 이며, 접속 시 PGOPTIONS='-c default_transaction_read_only=on' 으로 강제한다.
 -- 개인 이름은 이 파일에 두지 않는다 — 소속 이동 대상 확인은 psql 변수 :people 로 넘긴다.
---   예) psql ... -v people="'이름1','이름2'" -f staging-catalog-readonly.sql
+--   Windows 에서는 명령줄 -v 가 CP949 로 깨지므로(12-01 실측) UTF-8 파일을 하나 만들어 넘긴다:
+--     run.sql:  \set people ''이름1','이름2''
+--               \i infra/aws/ops/tenant/staging-catalog-readonly.sql
+--     psql -X -q -f run.sql   (PGOPTIONS='-c default_transaction_read_only=on', PGSSLMODE=require)
 -- 결과는 정적 인벤토리(schema-inventory.json·tenant-table-registry.json)와 대조한다.
 
 \pset footer off

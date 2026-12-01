@@ -2,7 +2,7 @@
 
 > 계획서: [multi-tenant-ecocnm-blueprint.md](multi-tenant-ecocnm-blueprint.md) §4 MT-0.
 > 범위: **정적 분석만** — 마이그레이션 SQL 384개(`infra/aws/NNN_*.sql`)와 앱 코드 2,257개 파일. DB에 접속하지 않았다.
-> 스테이징에서만 확인할 수 있는 항목(§6)은 읽기 전용 조회문을 준비했고 **아직 실행하지 않았다**.
+> 스테이징 확인(§6)은 **2026-12-01 읽기 전용으로 실행 완료**(bastion SSM 터널, `default_transaction_read_only=on`, 접속 역할 `mcm_app`). 터널은 점검 후 닫았고 bastion은 원래 켜져 있던 상태 그대로 뒀다.
 
 ## 0. 산출물 (다시 만들 수 있음)
 | 파일 | 내용 | 다시 만들기 |
@@ -10,7 +10,7 @@
 | `infra/aws/ops/tenant/scan-migrations.mjs` → `schema-inventory.json` | 표·열·PK·UNIQUE(부분 고유 포함)·FK·함수·뷰·트리거 | `node infra/aws/ops/tenant/scan-migrations.mjs` |
 | `infra/aws/ops/tenant/build-registry.mjs` → `infra/aws/ops/tenant-table-registry.json` | **표 분류 등록부 초안**(T/P/G/S, 키 처리, 시드·재무·기능 꺼짐 표시, 사람 참조 열) | `node infra/aws/ops/tenant/build-registry.mjs` |
 | `infra/aws/ops/tenant/scan-code.mjs` → `code-inventory.json` | `ON CONFLICT` 대상 대조, 모듈 캐시, 풀 직접 사용, 하드코딩, 계약 분류 이름 분기, 내부 틱 | `node infra/aws/ops/tenant/scan-code.mjs` |
-| `infra/aws/ops/tenant/staging-catalog-readonly.sql` | 스테이징 읽기 전용 점검(§6) | 미실행 |
+| `infra/aws/ops/tenant/staging-catalog-readonly.sql` | 스테이징 읽기 전용 점검(§6) | 12-01 실행 — 사람 이름은 UTF-8 파일의 `\set people …` 로 넘길 것(Windows 명령줄 `-v` 는 CP949 로 깨짐) |
 
 정적 파서 한계: `DO $$ … EXECUTE format(…)`로 동적으로 만든 객체는 놓칠 수 있다 → §6의 4번(실제 표 목록)과 차집합으로 보완한다.
 
@@ -92,22 +92,31 @@
 - G/S → T/P FK 11개: 대부분 `created_by`·`updated_by`(사용자). `permit_scales.permit_id → permits(P)`는 G가 P를 가리키는 역방향 — `permit_scales`를 P로 옮길지 MT-0 2차에서 확인.
 - 사람 참조 열이 있는 표 **281개** — 소속 이동 도구(§6-2)의 "이력/살아 있는 역할" 분류 근거(등록부 `personColumns`).
 
-## 6. 스테이징에서 확인할 것 (읽기 전용, 미실행)
-`infra/aws/ops/tenant/staging-catalog-readonly.sql` — 모두 SELECT, 접속 시 읽기 전용 트랜잭션 강제, 개인 이름은 파일에 없고 실행 때 변수로 넘김.
-1. Aurora PostgreSQL 버전(뷰 `security_invoker`는 15+ — 재무 계약은 `postgresMajor: 17`로 고정돼 있어 17로 추정)
-2. `mcm_app`·`mcm_worker`·`adt_writer` 역할의 `BYPASSRLS`·`SUPERUSER` 여부, 실제 접속 역할
-3. 표 소유자 분포 — 앱 역할이 소유자가 아니어야 RLS가 걸린다(265: `ownershipTransfer: deferred`)
-4. 실제 표 목록·행 수·크기 — 정적 인벤토리 차집합, `tenant_id` 인덱스 대상 선별
-5. 실제 고유 인덱스 정의 — §2 대조
-6. 뷰 옵션 — `ai_usage_daily`(T 표 위의 뷰)는 `security_invoker` 필요
-7. SECURITY DEFINER 함수(정적 분석상 0개)
-8. 재무 검사 함수 목록 — MT-F 기준선
-9. 고정 시드 ID 실재 수
-10. 인사 기록 없는 계정 수 — 관리 전용 계정이 깨뜨릴 화면 추정
-11~13. 소속 이동 대상 4명의 계정·메일함·**회사소개서 게재 상태**·KESI "살아 있는 역할"·남길 급여/근태/휴가 기록 유무
+## 6. 스테이징 확인 결과 (12-01, 읽기 전용)
+| # | 항목 | 결과 | 의미 |
+|---|---|---|---|
+| 1 | 서버 버전 | **PostgreSQL 17.9** | 뷰 `security_invoker` 사용 가능 |
+| 2 | 런타임 역할 | 앱 접속 역할 = `mcm_app`. `mcm_app`·`mcm_worker`·`mcm_owner` 모두 `SUPERUSER`·`BYPASSRLS` 없음 | **RLS가 그대로 걸린다** |
+| 3 | 표 소유자 | 479개 전부 `mcm`(마스터) 소유, RLS 켜진 표 0 | 앱 역할이 소유자가 아니므로 `FORCE ROW LEVEL SECURITY` 불필요. 마이그레이션·운영 SQL(`mcm`)은 RLS를 우회 — 런북 경고 대상 |
+| 4 | 실제 표 목록 | **479개 — 정적 인벤토리와 차이 0** | 동적 DDL로 누락된 표 없음 |
+| 4' | 큰 표 | 나라장터 원본 3개(36만·22만·17만 행, G), DART 12만(G), `ai_usage_log` 7.5만(T), intel 평가·신호 1.5~3.7만(T), 원장·급여 행 3만(T) | `tenant_id` 선두 인덱스는 T 표 중 1만 행 이상 몇 개만. 나머지는 수천 행 이하라 인덱스 없이도 충분 |
+| 5 | 고유 인덱스 | 실제 695 / 정적 696 — 불일치 7개는 식 표기 차이(`COALESCE(…, ''::text)`)·정적 파서가 못 읽은 `integration_health(check_key)` PK·`mail_folders(mailbox_id, system_kind)` 부분 고유 | §2 키 목록은 유효. 위 2개는 등록부에 수동 반영 |
+| 6 | 뷰 | `ai_usage_daily`·`ai_model_prices_current` 둘 다 옵션 없음 | **`ai_usage_daily`(T 표 위 뷰)는 MT-4에서 `security_invoker = true` 필수** — 안 하면 다른 회사 AI 사용량이 집계에 섞임 |
+| 7 | SECURITY DEFINER 함수 | 0개 | RLS 우회 함수 없음 |
+| 8 | 재무 검사 함수 | 7개(`finance_assert_{document,group,journal_use,r1,same,supply,vat_use}_definitions`) | MT-F 개정 대상 확정 |
+| 9 | 고정 시드 | 결재 양식 24개 전부 `frm-*`, 권한 템플릿 12개 전부 `tpl-*`, 계약 대분류 5개 전부 이름 고정, 부서 7·계정 36·직원 38(재직 32)·메일함 33 | §2-1 복합 PK 전략 확인 |
+| 10 | 인사 기록 없는 계정 | 1개(관리자 계정, 메일 있음) | 관리 전용 계정이 이미 1개 존재 — 이 계정으로 화면 동작을 미리 확인할 수 있음 |
+
+### 소속 이동 대상 (§6-2)
+- **KESI에 계정·인사 기록이 있는 사람은 권오종 부사장 1명뿐.** 조상현·오동희·장주한은 KESI 인사 기록이 없다 → 이동할 것이 없고, 에코씨앤엠 관리자가 새로 등록한다.
+- 권오종 부사장(영업관리본부·부사장, 계정 사용 중):
+  - **KESI 살아 있는 역할 1건**: 결재선 역할 `exec_member`(임원 결재자, 전사 범위). 이동 전에 KESI 고정 결재선에서 빼거나 다른 임원으로 바꿔야 한다. 대기 중인 결재·대결 위임·미완료 할 일·영업건 담당은 0건.
+  - **KESI 급여대장 6건(2025년 1~6월 급여)**, 연차 원장 1건, 근태 83일(2026-04-26~11-30) → KESI 기록으로 **남긴다**. 2025년 상반기에는 KESI가 급여를 지급했으므로 "처음부터 에코씨앤엠 소속"은 아니었다. 메일함은 8통으로 작아 계획대로 함께 옮기되, 옮기기 전 내용 확인을 이동 절차에 넣는다.
+  - **근태가 지금도 KESI ADT로 들어온다**(11-30까지). 이동 후에도 같은 출입 단말을 쓰면 그의 근태 원본이 KESI 쪽으로 계속 쌓인다 → **ADT 사번 → 회사 배정표**를 두고 적재 시 회사를 나눠야 한다(계획서 MT-2 추가). 에코씨앤엠 근태는 1단계에서 켜기로 했으므로 필요.
+  - **회사소개서**: 노출 `auto`, 순서 20, 사진 동의, 학력·자격은 인사 기록에서 자동(직접 입력 없음), 소개서 전용 사진 없음(인사 사진 사용) → 이동 시 옮겨 적기는 **인사 기록의 학력·자격 문구와 인사 사진까지 복사**해야 지금과 같게 나온다.
 
 ## 7. 계획서에 반영한 수정 · 결정이 필요한 것
-반영(계획서 갱신): MT-F 신설, MT-1/3/4 범위에서 재무 74표·`audit_log` 제외, 고정 ID 복합 PK 전략, `email_local` 전역 유지·관리 전용 계정 메일 없음, `ON CONFLICT` 91곳, 캐시 5곳, 내부 라우트 16개, 일정 +1주.
+반영(계획서 갱신): 스테이징 확인 결과(§6), ADT 사번→회사 배정, `ai_usage_daily` security_invoker, MT-F 신설, MT-1/3/4 범위에서 재무 74표·`audit_log` 제외, 고정 ID 복합 PK 전략, `email_local` 전역 유지·관리 전용 계정 메일 없음, `ON CONFLICT` 91곳, 캐시 5곳, 내부 라우트 16개, 일정 +1주.
 
 결정 필요:
 1. **에코씨앤엠 재무 개시 시점** — (권장) 에코씨앤엠은 MT-5에서 재무를 끈 채 먼저 열고 MT-F 완료 후 켠다 / MT-F까지 끝낸 뒤 한 번에 연다(약 1~1.5주 늦어짐).

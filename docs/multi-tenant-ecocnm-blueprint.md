@@ -138,6 +138,7 @@ CREATE POLICY group_shared ON facilities
 6. **회사 정보 하드코딩 31곳** → `getTenantProfile()`(기존 `company_profile` 단일 행을 테넌트별 행으로) 사용. 회사소개서·제안서의 KESI 고유 콘텐츠(`master-content.ts` 등)는 "KESI 테넌트의 콘텐츠"로 남기고 다른 테넌트에서는 해당 기능을 끈다(§6).
 7. **회사별 연동 설정 표 `tenant_integrations`**: 바로빌(사업자번호·인증키·담당 메일)·문자/알림톡 발신·메일 도메인·입찰 알림 발신 주소·CODEF·ADT. 비밀값은 AWS Secrets Manager(`mcm/staging/tenant/<id>/<연동>`)에 두고 표에는 참조 이름만. KESI 값은 현재 환경변수에서 옮기고, 환경변수는 이행 기간 대체값으로만 유지.
 8. **기능 스위치 `tenant_features`**(§6): JWT·메뉴·API 가드·틱 순회·홈 위젯·매뉴얼에 연결, KESI 전 기능 켬 시드.
+8-1. **ADT 사번 → 회사 배정**(§6-2 스테이징 확인): 근태 원본 적재가 배정표를 보고 회사 문맥을 바꿔 저장.
 9. 이 단계의 배포는 KESI 사용자에게 아무 변화가 없어야 한다 → 배포 후 경고 로그("테넌트 문맥 없음")가 0이 될 때까지 누락 경로 수정.
 
 ### MT-3 키 재정의 (SQL + Next, 확장/수축 2회 배포, 약 1주)
@@ -152,7 +153,7 @@ CREATE POLICY group_shared ON facilities
 - **그룹 공유 보조 함수**(소유자 권한, 반환 열 최소화): `facility_group_references(facility_id)`(사업장 삭제·병합 막기용, 그룹 전 회사의 계약·견적·계산서 참조 건수와 회사명), `group_member_directory()`(그룹 내 직원 이름·회사·재직 여부). 사업장 삭제 막기(PR #199)와 사업장 화면의 담당자·수정자 표시를 이 함수로 바꾼다.
 
 ### MT-4 RLS 적용 (SQL + 배치 재고정, 약 3~4일)
-1. T 표 전부(재무 계약 74표·`audit_log` 제외 → MT-F) `ENABLE ROW LEVEL SECURITY` + `tenant_isolation` 정책, 기본값을 `current_setting('app.tenant_id')`로 전환. P 표는 `group_shared` 정책, 기본값 `current_setting('app.group_id')`.
+1. T 표 전부(재무 계약 74표·`audit_log` 제외 → MT-F) `ENABLE ROW LEVEL SECURITY` + `tenant_isolation` 정책. 뷰 `ai_usage_daily`는 `ALTER VIEW … SET (security_invoker = true)`(PG 17.9 확인), 기본값을 `current_setting('app.tenant_id')`로 전환. P 표는 `group_shared` 정책, 기본값 `current_setting('app.group_id')`.
    - 과도기 정책: `USING (tenant_id = COALESCE(current_setting('app.tenant_id', true), 'kesi'))` 로 먼저 켜서 누락 경로가 있어도 KESI 운영이 멈추지 않게 하고, 앱 경고 로그 0 확인 후 **엄격 정책(COALESCE 제거)으로 교체**. 에코씨앤엠 실데이터는 엄격 정책 이후에만 넣는다.
 2. **고정 revision 배치(ADT·intel)**: 754 이미지는 테넌트 변수를 설정하지 않으므로 RLS 엄격 전환 **전에** MT-2 이후 이미지로 스케줄을 재고정해야 한다 → CLAUDE.md "ADT·intel이 쓰는 표의 스키마 변경 = 스케줄 동반 전환" 대상. `staging-protect-pinned-image.ps1`로 새 revision 보호 태그 필수. 시설 품질 워커(`mcm_worker`)·`adt_writer`도 같은 방식으로 테넌트 설정 또는 G 표 한정 권한으로 정리.
 3. **격리 시험 스위트**(`npm run test:tenant-isolation`, 일회용 로컬 PG): 테넌트 A·B에 같은 사번·같은 문서번호를 만들고 모든 T 표에서 B 문맥으로 A 행이 0건인지, 문맥 없이 INSERT가 실패하는지, 주요 API를 B 세션으로 호출해 A 데이터가 안 섞이는지 확인. 그룹 공유 시험: 같은 그룹 A·B는 사업장을 함께 보고 계약은 따로 보는지, **다른 그룹 C는 사업장도 0건**인지, B의 계약이 걸린 사업장을 A가 삭제하지 못하는지. ⚠ 로컬 시험은 AWS 자격증명을 끊고 실행(메모리 "로컬 시험 AWS 자격증명" 사고 참고).
@@ -294,7 +295,13 @@ CREATE POLICY group_shared ON facilities
 - 지금 그가 소개서의 어느 구획에 어떻게 실려 있는지(354에서 임원진 '빼기' 처리된 뒤의 상태 포함)는 MT-0에서 스테이징 초안·발행본으로 확인하고, 그 상태를 그대로 보존 대상으로 삼는다.
 
 ### 함께 확인할 사람
-11-05 메모 기준 **조상현·오동희·장주한**도 에코씨앤엠 소속이다. **KESI 계정이 있으면 권오종 부사장과 같은 회차에 같은 도구로 이동한다(12-01 확정, §9 결정 2-2).** 도구는 여러 사번을 한 번에 받아(`--user a,b,c,d`) 영향 보고서를 한 장으로 낸다. 계정이 없는 사람은 에코씨앤엠 관리자가 새로 만든다.
+11-05 메모 기준 **조상현·오동희·장주한**도 에코씨앤엠 소속이다. KESI 계정이 있으면 권오종 부사장과 같은 회차에 같은 도구로 이동하기로 했다(12-01 확정, §9 결정 2-2). **스테이징 확인(12-01): 세 사람은 KESI 인사 기록·계정이 없다** → 이동할 것이 없고 에코씨앤엠 관리자가 새로 등록한다.
+
+### 스테이징 확인으로 더해진 일 (12-01, [인벤토리 §6](multi-tenant-inventory-2026-12-01.md))
+- 권오종 부사장의 KESI 살아 있는 역할은 **결재선 `exec_member`(임원 결재자) 1건** — 이동 전에 KESI 결재선에서 교체.
+- KESI 급여대장(2025년 1~6월)·연차 원장·근태 기록은 KESI에 남긴다.
+- **ADT 근태가 KESI 출입 단말로 계속 들어온다** → ADT 사번별 회사 배정표(`attendance_emp_tenants`, S 등급)를 두고 근태 적재(`lib/adt/*`, 고정 revision 배치 포함)가 원본 행을 배정된 회사로 나눠 저장한다(MT-2 구현, MT-4 배치 재고정 때 함께). 배정이 없는 사번은 지금처럼 KESI.
+- 회사소개서 옮겨 적기는 노출 설정(`auto`·순서 20·사진 동의)뿐 아니라 **인사 기록의 학력·자격 문구와 인사 사진**까지 복사한다(직접 입력값이 없어 인사 기록에서 자동으로 채워지고 있음).
 
 ## 6-3. 메일 — 두 회사가 `@koensain.com` 함께 사용 (2026-12-01 결정)
 

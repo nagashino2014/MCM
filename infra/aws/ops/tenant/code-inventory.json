@@ -1,0 +1,1704 @@
+{
+  "generatedAt": "2026-12-01T08:21:25.504Z",
+  "filesScanned": 2257,
+  "onConflict": {
+    "summary": {
+      "pk-safe": 107,
+      "change": 91,
+      "keep-global": 2,
+      "safe": 48,
+      "no-target (DO NOTHING 전체) — 검토": 20,
+      "class-G": 17,
+      "unknown-table": 6,
+      "target-not-in-registry — 검토": 2,
+      "class-S": 5
+    },
+    "needChange": [
+      {
+        "file": "frontend/lib/admin/permissions.ts",
+        "line": 181,
+        "table": "permission_templates",
+        "target": [
+          "template_id"
+        ],
+        "action": "change → (tenant_id, template_id)"
+      },
+      {
+        "file": "frontend/lib/adt/events.ts",
+        "line": 201,
+        "table": "adt_attendance_raw",
+        "target": [
+          "e_idno",
+          "d_date"
+        ],
+        "action": "change → (tenant_id, e_idno, d_date)"
+      },
+      {
+        "file": "frontend/lib/adt/ingest.ts",
+        "line": 121,
+        "table": "attendance_weekly",
+        "target": [
+          "adt_emp_no",
+          "week_start"
+        ],
+        "action": "change → (tenant_id, adt_emp_no, week_start)"
+      },
+      {
+        "file": "frontend/lib/adt/ingest.ts",
+        "line": 184,
+        "table": "attendance_daily",
+        "target": [
+          "adt_emp_no",
+          "work_date"
+        ],
+        "action": "change → (tenant_id, adt_emp_no, work_date)"
+      },
+      {
+        "file": "frontend/lib/adt/queries.ts",
+        "line": 317,
+        "table": "attendance_ignored_emp",
+        "target": [
+          "adt_emp_no"
+        ],
+        "action": "change → (tenant_id, adt_emp_no)"
+      },
+      {
+        "file": "frontend/lib/adt/source.ts",
+        "line": 39,
+        "table": "adt_attendance_raw",
+        "target": [
+          "e_idno",
+          "d_date"
+        ],
+        "action": "change → (tenant_id, e_idno, d_date)"
+      },
+      {
+        "file": "frontend/lib/ai/settings.ts",
+        "line": 175,
+        "table": "ai_settings",
+        "target": [
+          "setting_key"
+        ],
+        "action": "change → (tenant_id, setting_key)"
+      },
+      {
+        "file": "frontend/lib/analytics/metric-store.ts",
+        "line": 54,
+        "table": "metric_definitions",
+        "target": [
+          "metric_key"
+        ],
+        "action": "change → (tenant_id, metric_key)"
+      },
+      {
+        "file": "frontend/lib/approval/docs.ts",
+        "line": 284,
+        "table": "doc_no_sequences",
+        "target": [
+          "rule_key",
+          "year"
+        ],
+        "action": "change → (tenant_id, rule_key, year)"
+      },
+      {
+        "file": "frontend/lib/approval/docs.ts",
+        "line": 636,
+        "table": "doc_no_pool",
+        "target": [
+          "rule_key",
+          "year",
+          "seq"
+        ],
+        "action": "change → (tenant_id, rule_key, year, seq)"
+      },
+      {
+        "file": "frontend/lib/approval/fixed-line.ts",
+        "line": 316,
+        "table": "approval_line_templates",
+        "target": [
+          "form_id"
+        ],
+        "action": "change → (tenant_id, form_id)"
+      },
+      {
+        "file": "frontend/lib/approval/forms.ts",
+        "line": 91,
+        "table": "approval_form_folders",
+        "target": [
+          "folder_id"
+        ],
+        "action": "change → (tenant_id, folder_id)"
+      },
+      {
+        "file": "frontend/lib/approval/forms.ts",
+        "line": 143,
+        "table": "approval_forms",
+        "target": [
+          "form_id"
+        ],
+        "action": "change → (tenant_id, form_id)"
+      },
+      {
+        "file": "frontend/lib/approval/forms.ts",
+        "line": 177,
+        "table": "approval_form_versions",
+        "target": [
+          "form_id",
+          "version"
+        ],
+        "action": "change → (tenant_id, form_id, version)"
+      },
+      {
+        "file": "frontend/lib/approval/leave-types-store.ts",
+        "line": 49,
+        "table": "leave_types",
+        "target": [
+          "key"
+        ],
+        "action": "change → (tenant_id, key)"
+      },
+      {
+        "file": "frontend/lib/approval/notify.ts",
+        "line": 134,
+        "table": "approval_notify_settings",
+        "target": [
+          "event"
+        ],
+        "action": "change → (tenant_id, event)"
+      },
+      {
+        "file": "frontend/lib/approval/notify.ts",
+        "line": 192,
+        "table": "approval_notify_log",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/approval/semantic-concepts-store.ts",
+        "line": 57,
+        "table": "semantic_concepts",
+        "target": [
+          "key"
+        ],
+        "action": "change → (tenant_id, key)"
+      },
+      {
+        "file": "frontend/lib/barobill/classify.ts",
+        "line": 268,
+        "table": "card_merchant_links",
+        "target": [
+          "store_corp_num"
+        ],
+        "action": "change → (tenant_id, store_corp_num)"
+      },
+      {
+        "file": "frontend/lib/barobill/hometax.ts",
+        "line": 288,
+        "table": "hometax_tax_invoices",
+        "target": [
+          "nts_send_key"
+        ],
+        "action": "change → (tenant_id, nts_send_key)"
+      },
+      {
+        "file": "frontend/lib/barobill/invoicing.ts",
+        "line": 220,
+        "table": "tax_invoice_issuer_emails",
+        "target": [
+          "email"
+        ],
+        "action": "change → (tenant_id, email)"
+      },
+      {
+        "file": "frontend/lib/barobill/recon.ts",
+        "line": 1133,
+        "table": "bank_remitter_links",
+        "target": [
+          "remitter_name_norm"
+        ],
+        "action": "change → (tenant_id, remitter_name_norm)"
+      },
+      {
+        "file": "frontend/lib/barobill/sync.ts",
+        "line": 63,
+        "table": "bank_accounts",
+        "target": [
+          "account_no"
+        ],
+        "action": "change → (tenant_id, account_no)"
+      },
+      {
+        "file": "frontend/lib/barobill/sync.ts",
+        "line": 83,
+        "table": "card_registry",
+        "target": [
+          "card_num"
+        ],
+        "action": "change → (tenant_id, card_num)"
+      },
+      {
+        "file": "frontend/lib/barobill/sync.ts",
+        "line": 167,
+        "table": "bank_transactions",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/barobill/sync.ts",
+        "line": 247,
+        "table": "card_transactions",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/barobill/vat.ts",
+        "line": 127,
+        "table": "card_merchant_links",
+        "target": [
+          "store_corp_num"
+        ],
+        "action": "change → (tenant_id, store_corp_num)"
+      },
+      {
+        "file": "frontend/lib/bid/notify-settings.ts",
+        "line": 258,
+        "table": "intel_settings",
+        "target": [
+          "setting_key"
+        ],
+        "action": "change → (tenant_id, setting_key)"
+      },
+      {
+        "file": "frontend/lib/bid/package-store.ts",
+        "line": 448,
+        "table": "bid_package_forms",
+        "target": [
+          "org_name"
+        ],
+        "action": "change → (tenant_id, org_name)"
+      },
+      {
+        "file": "frontend/lib/bid/view-config.ts",
+        "line": 102,
+        "table": "bid_view_configs",
+        "target": [
+          "bid_type"
+        ],
+        "action": "change → (tenant_id, bid_type)"
+      },
+      {
+        "file": "frontend/lib/bonus/draft.ts",
+        "line": 85,
+        "table": "bonus_period_settings",
+        "target": [
+          "period_year",
+          "period_half"
+        ],
+        "action": "change → (tenant_id, period_year, period_half)"
+      },
+      {
+        "file": "frontend/lib/bonus/targets.ts",
+        "line": 208,
+        "table": "bonus_period_settings",
+        "target": [
+          "period_year",
+          "period_half"
+        ],
+        "action": "change → (tenant_id, period_year, period_half)"
+      },
+      {
+        "file": "frontend/lib/catalog/contents.ts",
+        "line": 96,
+        "table": "catalog_contents",
+        "target": [
+          "content_key"
+        ],
+        "action": "change → (tenant_id, content_key)"
+      },
+      {
+        "file": "frontend/lib/catalog/studio/store.ts",
+        "line": 194,
+        "table": "catalog_infographic_prefs",
+        "target": [
+          "slot_key"
+        ],
+        "action": "change → (tenant_id, slot_key)"
+      },
+      {
+        "file": "frontend/lib/chat/queries.ts",
+        "line": 427,
+        "table": "chat_rooms",
+        "target": [
+          "dm_key"
+        ],
+        "action": "change → (tenant_id, dm_key)"
+      },
+      {
+        "file": "frontend/lib/contact-import/store.ts",
+        "line": 108,
+        "table": "contact_import_rows",
+        "target": [
+          "dedupe_key"
+        ],
+        "action": "change → (group_id, dedupe_key)"
+      },
+      {
+        "file": "frontend/lib/files/library.ts",
+        "line": 510,
+        "table": "file_retention_policies",
+        "target": [
+          "size_tier"
+        ],
+        "action": "change → (tenant_id, size_tier)"
+      },
+      {
+        "file": "frontend/lib/filings/store.ts",
+        "line": 120,
+        "table": "regulatory_filing_settings",
+        "target": [
+          "setting_key"
+        ],
+        "action": "change → (tenant_id, setting_key)"
+      },
+      {
+        "file": "frontend/lib/filings/store.ts",
+        "line": 786,
+        "table": "regulatory_filings",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/filings/store.ts",
+        "line": 851,
+        "table": "regulatory_filings",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/finance/closing.ts",
+        "line": 141,
+        "table": "opening_balances",
+        "target": [
+          "fiscal_year",
+          "account_code"
+        ],
+        "action": "change → (tenant_id, fiscal_year, account_code)"
+      },
+      {
+        "file": "frontend/lib/finance/closing.ts",
+        "line": 230,
+        "table": "fiscal_closings",
+        "target": [
+          "fiscal_year"
+        ],
+        "action": "change → (tenant_id, fiscal_year)"
+      },
+      {
+        "file": "frontend/lib/finance/journal.ts",
+        "line": 837,
+        "table": "journal_party_accounts",
+        "target": [
+          "match_norm"
+        ],
+        "action": "change → (tenant_id, match_norm)"
+      },
+      {
+        "file": "frontend/lib/finance/receipts.ts",
+        "line": 521,
+        "table": "card_merchant_links",
+        "target": [
+          "store_corp_num"
+        ],
+        "action": "change → (tenant_id, store_corp_num)"
+      },
+      {
+        "file": "frontend/lib/finance/transaction-links.ts",
+        "line": 373,
+        "table": "transaction_invoice_recognitions",
+        "target": [
+          "canonical_invoice_key"
+        ],
+        "action": "change → (tenant_id, canonical_invoice_key)"
+      },
+      {
+        "file": "frontend/lib/finance/vat-return.ts",
+        "line": 761,
+        "table": "vat_returns",
+        "target": [
+          "period_year",
+          "period_term",
+          "period_kind"
+        ],
+        "action": "change → (tenant_id, period_year, period_term, period_kind)"
+      },
+      {
+        "file": "frontend/lib/hr/holidays.ts",
+        "line": 63,
+        "table": "company_annual_holidays",
+        "target": [
+          "month",
+          "day"
+        ],
+        "action": "change → (tenant_id, month, day)"
+      },
+      {
+        "file": "frontend/lib/hr/holidays.ts",
+        "line": 202,
+        "table": "company_holidays",
+        "target": [
+          "holiday_date"
+        ],
+        "action": "change → (tenant_id, holiday_date)"
+      },
+      {
+        "file": "frontend/lib/intel/briefing-important.ts",
+        "line": 9,
+        "table": "intel_briefing_runtime",
+        "target": [
+          "key"
+        ],
+        "action": "change → (tenant_id, key)"
+      },
+      {
+        "file": "frontend/lib/intel/briefing-important.ts",
+        "line": 23,
+        "table": "intel_briefing_runtime",
+        "target": [
+          "key"
+        ],
+        "action": "change → (tenant_id, key)"
+      },
+      {
+        "file": "frontend/lib/intel/briefing-important.ts",
+        "line": 48,
+        "table": "intel_notification_outbox",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/intel/briefing-notification-policy.ts",
+        "line": 41,
+        "table": "intel_notification_outbox",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/intel/briefing-runner.ts",
+        "line": 157,
+        "table": "intel_notification_outbox",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/intel/collect-eiass.ts",
+        "line": 225,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/collect-gosi.ts",
+        "line": 129,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/collect-gosi.ts",
+        "line": 250,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/collect-news.ts",
+        "line": 174,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/collect-press.ts",
+        "line": 193,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/collect.ts",
+        "line": 237,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/collect.ts",
+        "line": 300,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/custom-sink.ts",
+        "line": 171,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/intel-feedback.ts",
+        "line": 54,
+        "table": "intel_signal_feedback",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/intel-settings.ts",
+        "line": 178,
+        "table": "intel_settings",
+        "target": [
+          "setting_key"
+        ],
+        "action": "change → (tenant_id, setting_key)"
+      },
+      {
+        "file": "frontend/lib/intel/official-sources.ts",
+        "line": 101,
+        "table": "intel_signals",
+        "target": [
+          "source",
+          "external_id"
+        ],
+        "action": "change → (tenant_id, source, external_id)"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 244,
+        "table": "intel_facility_candidates",
+        "target": [
+          "candidate_key"
+        ],
+        "action": "change → (group_id, candidate_key)"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 347,
+        "table": "intel_facility_candidates",
+        "target": [
+          "candidate_key"
+        ],
+        "action": "change → (group_id, candidate_key)"
+      },
+      {
+        "file": "frontend/lib/letter/store.ts",
+        "line": 357,
+        "table": "official_letters",
+        "target": [
+          "letter_no"
+        ],
+        "action": "change → (tenant_id, letter_no)"
+      },
+      {
+        "file": "frontend/lib/letter/store.ts",
+        "line": 382,
+        "table": "doc_no_sequences",
+        "target": [
+          "rule_key",
+          "year"
+        ],
+        "action": "change → (tenant_id, rule_key, year)"
+      },
+      {
+        "file": "frontend/lib/letter/store.ts",
+        "line": 482,
+        "table": "doc_no_sequences",
+        "target": [
+          "rule_key",
+          "year"
+        ],
+        "action": "change → (tenant_id, rule_key, year)"
+      },
+      {
+        "file": "frontend/lib/mail/app-passwords.ts",
+        "line": 76,
+        "table": "mail_settings",
+        "target": [
+          "key"
+        ],
+        "action": "change → (tenant_id, key)"
+      },
+      {
+        "file": "frontend/lib/mail/gateway/smtp-submit.ts",
+        "line": 31,
+        "table": "mail_send_log",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/mail/send.ts",
+        "line": 106,
+        "table": "mail_send_log",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/notice/store.ts",
+        "line": 52,
+        "table": "doc_no_sequences",
+        "target": [
+          "rule_key",
+          "year"
+        ],
+        "action": "change → (tenant_id, rule_key, year)"
+      },
+      {
+        "file": "frontend/lib/notify/push-expo.ts",
+        "line": 219,
+        "table": "mobile_push_log",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/lib/notify/push-prefs.ts",
+        "line": 25,
+        "table": "mobile_push_tokens",
+        "target": [
+          "expo_token"
+        ],
+        "action": "change → (tenant_id, expo_token)"
+      },
+      {
+        "file": "frontend/lib/payroll/edi.ts",
+        "line": 99,
+        "table": "payroll_insurance_rates",
+        "target": [
+          "kind",
+          "valid_from"
+        ],
+        "action": "change → (tenant_id, kind, valid_from)"
+      },
+      {
+        "file": "frontend/lib/payroll/longevity.ts",
+        "line": 57,
+        "table": "longevity_reward_rules",
+        "target": [
+          "years"
+        ],
+        "action": "change → (tenant_id, years)"
+      },
+      {
+        "file": "frontend/lib/payroll/trip-allowance.ts",
+        "line": 55,
+        "table": "trip_lodging_allowance_rules",
+        "target": [
+          "rank_from"
+        ],
+        "action": "change → (tenant_id, rank_from)"
+      },
+      {
+        "file": "frontend/lib/quote/store.ts",
+        "line": 64,
+        "table": "doc_no_sequences",
+        "target": [
+          "rule_key",
+          "year"
+        ],
+        "action": "change → (tenant_id, rule_key, year)"
+      },
+      {
+        "file": "frontend/lib/todo/work-types.ts",
+        "line": 75,
+        "table": "todo_work_types",
+        "target": [
+          "type_key"
+        ],
+        "action": "change → (tenant_id, type_key)"
+      },
+      {
+        "file": "frontend/lib/todo/work-types.ts",
+        "line": 91,
+        "table": "todo_milestone_kinds",
+        "target": [
+          "type_key",
+          "kind_key"
+        ],
+        "action": "change → (tenant_id, type_key, kind_key)"
+      },
+      {
+        "file": "frontend/app/api/contracts/industry-options/route.ts",
+        "line": 64,
+        "table": "contract_industry_options",
+        "target": [
+          "option_name"
+        ],
+        "action": "change → (tenant_id, option_name)"
+      },
+      {
+        "file": "frontend/app/api/facilities/merge/exclusions/route.ts",
+        "line": 53,
+        "table": "facility_merge_exclusions",
+        "target": [
+          "match_type",
+          "facility_ids_key"
+        ],
+        "action": "change → (group_id, match_type, facility_ids_key)"
+      },
+      {
+        "file": "frontend/app/api/finance/logos/[code]/route.ts",
+        "line": 35,
+        "table": "finance_logos",
+        "target": [
+          "logo_code"
+        ],
+        "action": "change → (tenant_id, logo_code)"
+      },
+      {
+        "file": "frontend/app/api/finance/statements/route.ts",
+        "line": 164,
+        "table": "bank_transactions",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/app/api/finance/statements/route.ts",
+        "line": 246,
+        "table": "card_transactions",
+        "target": [
+          "dedup_key"
+        ],
+        "action": "change → (tenant_id, dedup_key)"
+      },
+      {
+        "file": "frontend/app/api/mail/settings/route.ts",
+        "line": 73,
+        "table": "mail_settings",
+        "target": [
+          "key"
+        ],
+        "action": "change → (tenant_id, key)"
+      },
+      {
+        "file": "frontend/app/api/payroll/rates/route.ts",
+        "line": 49,
+        "table": "payroll_insurance_rates",
+        "target": [
+          "kind",
+          "valid_from"
+        ],
+        "action": "change → (tenant_id, kind, valid_from)"
+      },
+      {
+        "file": "frontend/app/api/quotes/admin/situation-codes/route.ts",
+        "line": 36,
+        "table": "quote_situation_codes",
+        "target": [
+          "code"
+        ],
+        "action": "change → (tenant_id, code)"
+      },
+      {
+        "file": "scraper/lib/facility-enrichment/runner.ts",
+        "line": 73,
+        "table": "facility_quality_profile_cache",
+        "target": [
+          "source",
+          "identifier"
+        ],
+        "action": "change → (group_id, source, identifier)"
+      },
+      {
+        "file": "scraper/lib/facility-enrichment/source-guard.ts",
+        "line": 13,
+        "table": "facility_quality_source_requests",
+        "target": [
+          "source",
+          "day"
+        ],
+        "action": "change → (group_id, source, day)"
+      }
+    ],
+    "review": [
+      {
+        "file": "frontend/lib/ai/budget.ts",
+        "line": 286,
+        "table": "ai_budget_alerts",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/approval/actions.ts",
+        "line": 211,
+        "table": "approval_action_runs",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/approval/final-rules.ts",
+        "line": 69,
+        "table": "approval_final_rules",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/approval/fixed-line.ts",
+        "line": 356,
+        "table": "approval_line_role_users",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/barobill/hometax.ts",
+        "line": 184,
+        "table": null,
+        "target": [],
+        "action": "unknown-table"
+      },
+      {
+        "file": "frontend/lib/barobill/sync.ts",
+        "line": 7,
+        "table": null,
+        "target": [],
+        "action": "unknown-table"
+      },
+      {
+        "file": "frontend/lib/bid/bid-sink.ts",
+        "line": 186,
+        "table": null,
+        "target": [
+          "source_slug",
+          "external_id"
+        ],
+        "action": "unknown-table"
+      },
+      {
+        "file": "frontend/lib/catalog/refresh/service.ts",
+        "line": 322,
+        "table": "catalog_pending_changes",
+        "target": [
+          "doc_id",
+          "source",
+          "(ref->>'key'"
+        ],
+        "action": "target-not-in-registry — 검토"
+      },
+      {
+        "file": "frontend/lib/db.ts",
+        "line": 12,
+        "table": null,
+        "target": [],
+        "action": "unknown-table"
+      },
+      {
+        "file": "frontend/lib/finance/journal.ts",
+        "line": 7,
+        "table": null,
+        "target": [],
+        "action": "unknown-table"
+      },
+      {
+        "file": "frontend/lib/finance/vat-filing-basis.ts",
+        "line": 91,
+        "table": "vat_filing_subjects",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/finance/vat-filing-documents.ts",
+        "line": 34,
+        "table": null,
+        "target": [],
+        "action": "unknown-table"
+      },
+      {
+        "file": "frontend/lib/intel/briefing-runner.ts",
+        "line": 161,
+        "table": "intel_profile_seen_revisions",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 144,
+        "table": "intel_service_assessments",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 145,
+        "table": "intel_priority_assessments",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 216,
+        "table": "sales_project_members",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 219,
+        "table": "intel_business_links",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 309,
+        "table": "intel_project_signals",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 310,
+        "table": "intel_business_links",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/intel/project-intelligence.ts",
+        "line": 355,
+        "table": "intel_business_links",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/mail/import/store.ts",
+        "line": 150,
+        "table": "mail_messages",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/mail/mailbox.ts",
+        "line": 72,
+        "table": "mail_folders",
+        "target": [
+          "mailbox_id",
+          "system_kind"
+        ],
+        "action": "target-not-in-registry — 검토"
+      },
+      {
+        "file": "frontend/lib/mail/spam.ts",
+        "line": 75,
+        "table": "mail_spam_senders",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/payroll/ledger-import.ts",
+        "line": 463,
+        "table": "payroll_item_defs",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/todo/deps.ts",
+        "line": 110,
+        "table": "todo_item_deps",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/todo/rules.ts",
+        "line": 168,
+        "table": "todo_rule_runs",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/lib/todo/snapshots.ts",
+        "line": 27,
+        "table": "todo_board_progress_snapshots",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      },
+      {
+        "file": "frontend/app/api/facilities/manual/route.ts",
+        "line": 200,
+        "table": "facility_service_categories",
+        "target": [],
+        "action": "no-target (DO NOTHING 전체) — 검토"
+      }
+    ]
+  },
+  "moduleCaches": [
+    {
+      "file": "frontend/lib/ai/budget.ts",
+      "line": 389,
+      "name": "gateCache",
+      "decl": "let gateCache: { at: number; blockAll: boolean; blockNoncritical: boolean; blockedFeatures: Set<string>; blockedModels: Set<string> } | null"
+    },
+    {
+      "file": "frontend/lib/ai/budget.ts",
+      "line": 423,
+      "name": "orgPctCache",
+      "decl": "let orgPctCache: { at: number; pct: number | null } | null = null;\r"
+    },
+    {
+      "file": "frontend/lib/ai/pricing.ts",
+      "line": 41,
+      "name": "cache",
+      "decl": "let cache: { at: number; prices: Record<string, ModelPrice> } | null = null;\r"
+    },
+    {
+      "file": "frontend/lib/ai/settings.ts",
+      "line": 56,
+      "name": "cache",
+      "decl": "let cache: { at: number; value: AiSettings } | null = null;\r"
+    },
+    {
+      "file": "frontend/lib/catalog/illustrations.ts",
+      "line": 113,
+      "name": "svgCache",
+      "decl": "const svgCache = new Map<string, string>();\r"
+    },
+    {
+      "file": "frontend/lib/contracts/service-categories-server.ts",
+      "line": 21,
+      "name": "cache",
+      "decl": "let cache: { at: number; list: ContractServiceType[]; fromTable: boolean } | null = null;\r"
+    },
+    {
+      "file": "frontend/lib/contracts/service-categories-server.ts",
+      "line": 0,
+      "name": "(set…Snapshot 호출)",
+      "decl": "전역 스냅샷 갱신"
+    },
+    {
+      "file": "frontend/lib/ieps/permit-industries-server.ts",
+      "line": 16,
+      "name": "cache",
+      "decl": "let cache: { at: number; list: IntegratedPermitIndustry[]; fromTable: boolean } | null = null;\r"
+    },
+    {
+      "file": "frontend/lib/ieps/permit-industries-server.ts",
+      "line": 0,
+      "name": "(set…Snapshot 호출)",
+      "decl": "전역 스냅샷 갱신"
+    },
+    {
+      "file": "frontend/lib/intel/briefing-scheduler.ts",
+      "line": 16,
+      "name": "cacheKey",
+      "decl": "const cacheKey = \"internal/intel-briefing-wakeup.json\";\r"
+    },
+    {
+      "file": "frontend/lib/mail/inbound.ts",
+      "line": 28,
+      "name": "cachedQueueUrl",
+      "decl": "let cachedQueueUrl: string | null = null;\r"
+    }
+  ],
+  "rawPoolUsage": [
+    {
+      "file": "scraper/lib/facility-quality/postgres.ts",
+      "line": 28,
+      "what": "new Pool("
+    }
+  ],
+  "hardcoded": {
+    "companyName": {
+      "frontend/lib/catalog/ai/prompts.ts": [
+        42,
+        81
+      ],
+      "frontend/lib/catalog/render/components/pages-front.tsx": [
+        20,
+        469
+      ],
+      "frontend/lib/catalog/render/components/pages-research.tsx": [
+        2,
+        18
+      ],
+      "frontend/lib/deliverable/format.ts": [
+        127,
+        127
+      ],
+      "frontend/lib/mail/signatures.ts": [
+        14,
+        14
+      ],
+      "frontend/lib/quote/pdf.ts": [
+        253,
+        314
+      ],
+      "frontend/lib/quote/xlsx.ts": [
+        148,
+        199
+      ],
+      "frontend/lib/assets/types.ts": [
+        24
+      ],
+      "frontend/lib/bonus/send.ts": [
+        175
+      ],
+      "frontend/lib/catalog/reference-2026-06.ts": [
+        2
+      ],
+      "frontend/lib/catalog/render/components/pages-trust.tsx": [
+        10
+      ],
+      "frontend/lib/catalog/render/data.ts": [
+        664
+      ],
+      "frontend/lib/catalog/render/master-content.ts": [
+        486
+      ],
+      "frontend/lib/catalog/templates.ts": [
+        87
+      ],
+      "frontend/lib/contracts/certificate.ts": [
+        5
+      ],
+      "frontend/lib/emergency-contacts-export.ts": [
+        17
+      ],
+      "frontend/lib/finance/income-ledger.ts": [
+        229
+      ],
+      "frontend/lib/letter/types.ts": [
+        32
+      ],
+      "frontend/lib/payroll/rounds.ts": [
+        524
+      ],
+      "frontend/lib/payroll/statements.ts": [
+        260
+      ],
+      "frontend/lib/proposal/ai/prompts.ts": [
+        20
+      ],
+      "frontend/lib/proposal/content/power.ts": [
+        31
+      ],
+      "frontend/lib/proposal/templates.ts": [
+        47
+      ],
+      "frontend/lib/survey/defaults.ts": [
+        100
+      ],
+      "frontend/components/mail/MailComposePage.tsx": [
+        94
+      ],
+      "frontend/components/mail/MailSignatureManager.tsx": [
+        233
+      ],
+      "scraper/lib/filings/config.ts": [
+        192
+      ]
+    },
+    "fixedIds": {
+      "tpl-system-admin": [
+        "frontend/app/(app)/admin/users/page.tsx",
+        "frontend/components/admin/users/PermissionManagementPanel.tsx",
+        "frontend/lib/admin/permissions.ts",
+        "frontend/lib/ai/budget.ts",
+        "frontend/lib/auth/guards.ts",
+        "frontend/lib/auth/users.ts",
+        "frontend/lib/ops/integration-watch.ts"
+      ],
+      "frm-agreement": [
+        "frontend/lib/agreement/types.ts",
+        "frontend/lib/approval/docs.ts",
+        "frontend/lib/approval/linkage.ts",
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-leave-request": [
+        "frontend/components/approval/ApprovalDraftBoard.tsx",
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/components/calendar/DayActionModal.tsx",
+        "frontend/lib/approval/absence-routing.ts",
+        "frontend/lib/approval/absence-store.ts",
+        "frontend/lib/approval/docs.ts",
+        "frontend/lib/approval/leave.ts",
+        "frontend/lib/approval/notify.ts",
+        "frontend/lib/approval/precheck.ts",
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-official-letter": [
+        "frontend/lib/approval/docs.ts",
+        "frontend/lib/approval/linkage.ts",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/letter/types.ts"
+      ],
+      "frm-internal-notice": [
+        "frontend/lib/approval/docs.ts",
+        "frontend/lib/approval/linkage.ts",
+        "frontend/lib/notice/types.ts"
+      ],
+      "frm-quotation": [
+        "frontend/lib/approval/docs.ts",
+        "frontend/lib/approval/linkage.ts",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/quote/types.ts"
+      ],
+      "frm-expense-report": [
+        "frontend/components/approval/ApprovalDraftBoard.tsx",
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/components/finance/CardPickerModal.tsx",
+        "frontend/components/finance/ExpenseSettlementPanel.tsx",
+        "frontend/components/finance/ReceiptPickerModal.tsx",
+        "frontend/lib/approval/expense-sources.ts",
+        "frontend/lib/approval/meal-return.ts",
+        "frontend/lib/approval/overtime-meal.ts",
+        "frontend/lib/approval/precheck.ts",
+        "frontend/lib/approval/ref-link.ts",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/finance/expense-meal-actions.ts",
+        "frontend/lib/finance/expense-settlement.ts",
+        "frontend/lib/finance/journal.ts"
+      ],
+      "frm-expense-personal": [
+        "frontend/components/approval/ApprovalDraftBoard.tsx",
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/components/finance/ExpenseSettlementPanel.tsx",
+        "frontend/components/finance/ReceiptPickerModal.tsx",
+        "frontend/lib/approval/expense-sources.ts",
+        "frontend/lib/approval/meal-return.ts",
+        "frontend/lib/approval/overtime-meal.ts",
+        "frontend/lib/approval/precheck.ts",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/finance/expense-meal-actions.ts",
+        "frontend/lib/finance/expense-settlement.ts",
+        "frontend/lib/finance/expense-vat-bundle.ts",
+        "frontend/lib/finance/journal.ts"
+      ],
+      "frm-biz-trip-report": [
+        "frontend/components/approval/ApprovalDraftBoard.tsx",
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/components/finance/ExpenseSettlementPanel.tsx",
+        "frontend/lib/approval/expense-sources.ts",
+        "frontend/lib/approval/precheck.ts",
+        "frontend/lib/approval/ref-link.ts",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/finance/card-evidence.ts",
+        "frontend/lib/finance/expense-settlement.ts",
+        "frontend/lib/finance/journal.ts",
+        "frontend/lib/payroll/trip-allowance.ts"
+      ],
+      "frm-overtime-request": [
+        "frontend/components/approval/ApprovalDraftBoard.tsx",
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/lib/approval/overtime.ts",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/payroll/overtime.ts"
+      ],
+      "frm-education-report": [
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/lib/approval/ref-link.ts"
+      ],
+      "frm-resignation": [
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-leave-absence": [
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-hr-appointment": [
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-certificate-request": [
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-absence-statement": [
+        "frontend/components/approval/ApprovalDraftBoard.tsx",
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-labor-contract": [
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/payroll/rounds.ts"
+      ],
+      "frm-bonus-payment-plan": [
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/payroll/bonus-ledger.ts"
+      ],
+      "frm-bonus-plan": [
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/bonus/draft.ts"
+      ],
+      "frm-annual-leave-pay": [
+        "frontend/components/approval/ApprovalDraftBoard.tsx",
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-expert-fee": [
+        "frontend/lib/approval/semantics.ts"
+      ],
+      "frm-biz-trip-request": [
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/components/calendar/DayActionModal.tsx",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/approval/trip.ts",
+        "frontend/lib/finance/card-evidence.ts"
+      ],
+      "frm-education-request": [
+        "frontend/components/approval/ApprovalHomeBoard.tsx",
+        "frontend/components/calendar/DayActionModal.tsx",
+        "frontend/lib/approval/semantics.ts",
+        "frontend/lib/approval/trip.ts"
+      ],
+      "tpl-dept-lead": [
+        "frontend/components/admin/users/PermissionManagementPanel.tsx",
+        "frontend/lib/org/posts.ts",
+        "frontend/lib/todo/visibility.ts"
+      ],
+      "tpl-sales-staff": [
+        "frontend/lib/sales/staff-access.ts"
+      ],
+      "tpl-exec": [
+        "frontend/components/admin/users/PermissionManagementPanel.tsx",
+        "frontend/lib/todo/visibility.ts"
+      ],
+      "tpl-staff-basic": [
+        "frontend/components/admin/users/PermissionManagementPanel.tsx"
+      ],
+      "tpl-hr": [
+        "frontend/components/admin/users/PermissionManagementPanel.tsx"
+      ],
+      "tpl-data-review": [
+        "frontend/components/admin/users/PermissionManagementPanel.tsx"
+      ],
+      "tpl-admin-rbac": [
+        "frontend/components/admin/users/PermissionManagementPanel.tsx"
+      ],
+      "tpl-sales": [
+        "frontend/components/admin/users/PermissionManagementPanel.tsx"
+      ],
+      "frm-purchase-request": [
+        "frontend/components/approval/ApprovalHomeBoard.tsx"
+      ]
+    },
+    "kesiDeptIds": {
+      "frontend/lib/bonus/shared.ts": [
+        32,
+        33,
+        34,
+        35,
+        36,
+        48
+      ],
+      "frontend/lib/finance/card-dept.ts": [
+        16,
+        17,
+        20,
+        18,
+        19,
+        21
+      ],
+      "frontend/lib/bonus/statements.ts": [
+        574,
+        592
+      ]
+    }
+  },
+  "contractCategoryLabelBranches": {
+    "frontend/lib/approval/trip.ts": [
+      10,
+      14,
+      15,
+      10,
+      16,
+      16,
+      10
+    ],
+    "frontend/lib/intel/project-intelligence-rules.ts": [
+      55,
+      57,
+      57,
+      55,
+      57,
+      57
+    ],
+    "frontend/lib/work-plan/constants.ts": [
+      8,
+      8,
+      9,
+      10,
+      10,
+      11
+    ],
+    "frontend/lib/approval/docs.ts": [
+      257,
+      258,
+      259,
+      259,
+      260
+    ],
+    "frontend/lib/bonus/shared.ts": [
+      17,
+      26,
+      19,
+      27,
+      75
+    ],
+    "frontend/lib/quote/types.ts": [
+      14,
+      15,
+      16,
+      16,
+      17
+    ],
+    "frontend/app/(app)/contracts/downloads/page.tsx": [
+      173,
+      324,
+      324,
+      329,
+      335
+    ],
+    "frontend/components/staffing/StaffingRecordsBoard.tsx": [
+      27,
+      27,
+      31,
+      40,
+      40
+    ],
+    "frontend/lib/ieps/contract-tree-style.ts": [
+      32,
+      36,
+      40,
+      44
+    ],
+    "frontend/lib/staffing/records.ts": [
+      15,
+      99,
+      15,
+      101
+    ],
+    "frontend/lib/agreement/catalog.ts": [
+      307,
+      314,
+      315
+    ],
+    "frontend/lib/approval/ref-link.ts": [
+      115,
+      115,
+      115
+    ],
+    "frontend/lib/todo/work-types.ts": [
+      22,
+      24,
+      25
+    ],
+    "frontend/components/dashboard/ConceptSummaryCards.tsx": [
+      17,
+      44,
+      59
+    ],
+    "frontend/lib/catalog/appendix.ts": [
+      97,
+      100
+    ],
+    "frontend/lib/contracts/purchase/options.ts": [
+      237,
+      239
+    ],
+    "frontend/lib/ieps/contracts.ts": [
+      1435,
+      1437
+    ],
+    "frontend/lib/ieps/facility-service.ts": [
+      37,
+      39
+    ],
+    "frontend/lib/recruit/meta.ts": [
+      102,
+      6
+    ],
+    "frontend/lib/sales/types.ts": [
+      71,
+      73
+    ],
+    "frontend/components/contracts/billing/OrdersStatusSection.tsx": [
+      890,
+      890
+    ],
+    "frontend/components/dashboard/RegionStatsCharts.tsx": [
+      53,
+      53
+    ],
+    "frontend/components/facilities/FacilityOrdersModal.tsx": [
+      297,
+      299
+    ],
+    "frontend/components/sales/bid/BidPackageBoard.tsx": [
+      659,
+      131
+    ],
+    "frontend/lib/catalog/metrics.ts": [
+      28
+    ],
+    "frontend/lib/contracts/certificate.ts": [
+      14
+    ],
+    "frontend/lib/filings/store.ts": [
+      200
+    ],
+    "frontend/lib/ieps/integrated-permit.ts": [
+      11
+    ],
+    "frontend/lib/proposal/content/general.ts": [
+      84
+    ],
+    "frontend/lib/proposal/content/inspection.ts": [
+      131
+    ],
+    "frontend/lib/proposal/content/power.ts": [
+      132
+    ],
+    "frontend/lib/staffing/record-bundle.ts": [
+      109
+    ],
+    "frontend/app/(app)/data/status/page.tsx": [
+      27
+    ],
+    "frontend/components/approval/QuoteBoard.tsx": [
+      220
+    ],
+    "frontend/components/contracts/agreements/AgreementBoard.tsx": [
+      199
+    ],
+    "frontend/components/contracts/dashboard/types.ts": [
+      16
+    ],
+    "frontend/components/dashboard/CollectionOptionsCard.tsx": [
+      44
+    ]
+  },
+  "internalTicks": [
+    {
+      "file": "frontend/app/api/internal/adt-events-ingest/route.ts",
+      "usesDb": true,
+      "crossTenantLoopNeeded": true
+    },
+    {
+      "file": "frontend/app/api/internal/ai-budget-tick/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/approval-remind-tick/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/bid-collect-tick/route.ts",
+      "usesDb": true,
+      "crossTenantLoopNeeded": true
+    },
+    {
+      "file": "frontend/app/api/internal/bid-notify-test/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/bid-notify-tick/route.ts",
+      "usesDb": true,
+      "crossTenantLoopNeeded": true
+    },
+    {
+      "file": "frontend/app/api/internal/card-slip-tick/route.ts",
+      "usesDb": true,
+      "crossTenantLoopNeeded": true
+    },
+    {
+      "file": "frontend/app/api/internal/catalog-refresh-tick/route.ts",
+      "usesDb": true,
+      "crossTenantLoopNeeded": true
+    },
+    {
+      "file": "frontend/app/api/internal/file-retention-tick/route.ts",
+      "usesDb": true,
+      "crossTenantLoopNeeded": true
+    },
+    {
+      "file": "frontend/app/api/internal/gosi-eum-ingest/route.ts",
+      "usesDb": true,
+      "crossTenantLoopNeeded": true
+    },
+    {
+      "file": "frontend/app/api/internal/integration-watch-tick/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/intel-briefing-tick/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/mail-import-tick/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/mail-inbound-tick/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/org-snapshot/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    },
+    {
+      "file": "frontend/app/api/internal/todo-remind-tick/route.ts",
+      "usesDb": false,
+      "crossTenantLoopNeeded": false
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 멀티 테넌트 전환 + (주)에코씨앤엠 사업장 계정 구축 계획 (2026-12-01)
 
-> 상태: **계획 확정(2026-12-01, §9 결정 전부 완료)** — 코드·DB 변경 없음. 다음은 MT-0부터 착수한다. (12-01 반영: 결정 1 사업장 정보 그룹 공유, 에코씨앤엠 계약 대분류 '기술진단' 단일 §6-1, 권오종 부사장 에코씨앤엠 소속 변경·KESI 회사소개서 게재 유지 §6-2, 결정 3 기능 범위 권장안·기능 스위치 1단계 도입 §6)
+> 상태: **계획 확정(2026-12-01, §9 결정 전부 완료)** — 코드·DB 변경 없음. 다음은 MT-0부터 착수한다. (12-01 MT-0 1차 결과 반영: 재무 계약 → MT-F 신설·[인벤토리](multi-tenant-inventory-2026-12-01.md) / 12-01 반영: 결정 1 사업장 정보 그룹 공유, 에코씨앤엠 계약 대분류 '기술진단' 단일 §6-1, 권오종 부사장 에코씨앤엠 소속 변경·KESI 회사소개서 게재 유지 §6-2, 결정 3 기능 범위 권장안·기능 스위치 1단계 도입 §6)
 > 목표 두 가지를 한 번에 설계한다.
 > 1. 자회사 **(주)에코씨앤엠**을 한국환경안전연구원(KESI)과 데이터가 완전히 분리된 별도 사업장 계정으로 운영하고, **로그인 화면의 목록 상자**에서 회사를 골라 들어간다.
 > 2. 향후 **상용화(SaaS)** 를 위해 "회사 2개 하드코딩"이 아니라 **테넌트 N개를 받는 구조**를 이번에 깔아 둔다. 에코씨앤엠은 그 구조의 첫 번째 추가 테넌트(파일럿)다.
@@ -12,7 +12,7 @@
 | 항목 | 현황 | 멀티 테넌트 관점 |
 |---|---|---|
 | 회사 구분 | DB·코드 어디에도 테넌트/회사 열이 없다. `legal_entities`(003)는 021·022에서 거래처 사업장(`facilities`)으로 흡수·삭제됨 | 완전 단일 회사 구조 |
-| 표 수 | `infra/aws/*.sql` 385개 마이그레이션, `CREATE TABLE` 약 **482개** (intel 32·vat 30·finance 29·facility 29·contract 23·approval 23·catalog 21·mail 19 …) | 표마다 소속(테넌트/공용) 분류 필요 |
+| 표 수 | `infra/aws/*.sql` 385개 마이그레이션, 표 **479개**(MT-0 정적 파싱, 삭제 표 제외 — intel 32·vat 30·finance 29·facility 29·contract 23·approval 23·catalog 21·mail 19 …) | 표마다 소속(테넌트/공용) 분류 필요 |
 | DB 접근 | 앱 코드는 `frontend/lib/db.ts` 의 `getDb()`·`withDbWrite()`·`withDbRead()` **한 곳**을 거친다(469개 파일이 import). 별도 풀은 `lib/db-postgres.ts`(사용처 1곳)·`scripts/*.mjs` 점검 스크립트 | **단일 관문** → 여기서 테넌트를 주입하면 대부분의 SQL을 고치지 않아도 된다 |
 | DB 역할 | 265에서 런타임 역할 `mcm_app`(앱)·`mcm_worker`(시설 품질 워커)·`adt_writer` 분리, 마이그레이션은 소유자 역할로 실행 | `mcm_app`이 표 소유자가 아니므로 **RLS(행 수준 보안)가 그대로 적용**된다 |
 | 고유 제약 | `UNIQUE` 약 242곳, 코드의 `ON CONFLICT` 294곳. 로그인 키 `users.email`(실제로는 사번)이 전역 UNIQUE | 자연 키는 `(tenant_id, …)`로 바꿔야 하고, 그 키를 쓰는 `ON CONFLICT` 대상도 같이 바뀐다 |
@@ -103,11 +103,11 @@ CREATE POLICY group_shared ON facilities
 배포 원칙: **확장(expand) → 이주 → 수축(contract)**. 어느 단계에서 멈춰도 KESI 단독 운영이 그대로 돌아가야 한다. 각 단계는 별도 PR·별도 배포이며, SQL은 CLAUDE.md 규칙(멱등, 새 번호, `staging-apply-migrations.ps1 -Files a,b` 쉼표 구분, 적용 전 실제 스키마 전체 리허설)을 따른다.
 
 ### MT-0 인벤토리·리허설 (배포 없음, 약 3~4일)
-1. **표 분류 등록부** 작성: 482개 표를 T/P/G/S로 분류하는 스크립트(마이그레이션 SQL 파싱 + 스테이징 `pg_class` 대조) → 사람이 검토해 확정.
+1. **표 분류 등록부** 작성: 479개 표를 T/P/G/S로 분류하는 스크립트(마이그레이션 SQL 파싱 + 스테이징 `pg_class` 대조) → 사람이 검토해 확정.
 2. **키 인벤토리**: T 표의 PK·UNIQUE 중 "자연 키"(사번, 문서번호, 연도+순번, `'default'` 단일 행, `tpl-*` 같은 고정 시드 ID)를 목록화. 무작위 ID(`crypto.randomUUID` 등) PK는 그대로 둔다.
 3. **`ON CONFLICT` 294곳** 중 2번의 자연 키를 대상으로 하는 곳 목록화.
 4. **채번(문서번호·견적번호·공문번호 등) 카운터 표** 목록화 → 테넌트별 카운터로 바꿀 대상.
-5. **함수 175개·뷰 2개·트리거** 점검: 다른 표를 조회하는 함수가 RLS 아래에서도 맞게 동작하는지, 뷰는 `security_invoker`가 필요한지(Aurora PG 15 이상인지 확인), 재무 설치 계약(`recognition-definition-contract.json`, `closing-integrity.ts`의 `pg_attribute` 검사)이 열 추가에 영향받는지. ⚠ 재무 감시 표 FK 사고(331) 전례가 있으므로 **재무 표는 열 추가만 하고 FK·함수 정의는 건드리지 않는** 방향으로 리허설한다.
+5. **함수 175개·뷰 2개·트리거** 점검: 다른 표를 조회하는 함수가 RLS 아래에서도 맞게 동작하는지, 뷰는 `security_invoker`가 필요한지(Aurora PG 15 이상인지 확인), 재무 설치 계약이 영향받는지. → **MT-0 결과(12-01): 재무 계약은 49개 표의 열 목록·순서·인덱스·트리거·제약과 74개 표의 `rowSecurity:false`·정책 없음, 함수 177개를 고정한다 — 열 하나만 더해도 재무 쓰기가 멈춘다. 재무 표는 MT-F에서 계약 개정과 함께 처리**([인벤토리 §3](multi-tenant-inventory-2026-12-01.md)).
 6. **`mcm_app`·`mcm_worker`·`adt_writer` 역할 속성** 확인(`rolbypassrls=false`, 표 비소유).
 7. **스테이징 스키마 전체 복제본에서 MT-1·MT-3·MT-4 SQL 리허설**(메모리 "실제 앱 스테이징 스키마 리허설" 절차) + 대표 화면 쿼리 실행 계획 비교(`tenant_id` 선두 인덱스 효과).
 8. **그룹 공유(P) 경계 판정**: §3-2의 애매한 표를 하나씩 판정하고, P 표를 참조하는 T 표(계약·견적·계산서 등)와 반대로 T 표를 참조하는 P 표(담당자 `user_id` 등) 목록을 만든다 → §3-3 대응 대상.
@@ -118,7 +118,8 @@ CREATE POLICY group_shared ON facilities
   - 'ecocnm'은 `status='provisioning'`, `login_visible=false`로 넣어 둔다(아직 안 보임).
 - `tenant_groups` 표 신설(`'kesi-group'`), `tenants.group_id`.
 - 모든 P 표에 `group_id text NOT NULL DEFAULT 'kesi-group'`, `created_tenant_id`·`updated_tenant_id text`(기존 행은 'kesi').
-- 모든 T 표에 `tenant_id text NOT NULL DEFAULT 'kesi'`. P·T 모두 **FK는 달지 않는다**(재무 설치 계약 영향 회피·대량 표 잠금 회피, 무결성은 RLS·기본값으로 보장).
+- 모든 T 표에 `tenant_id text NOT NULL DEFAULT 'kesi'`. P·T 모두 **FK는 달지 않는다**(대량 표 잠금 회피, 무결성은 RLS·기본값으로 보장).
+- ⚠ **재무 계약 표 74개와 `audit_log`는 MT-1에서 제외**한다(열 추가만으로도 재무 설치 계약이 깨짐) → MT-F.
 - `tenant_id` 선두 인덱스: 행 수가 많은 표만 선별(등록부에 표시). 대형 표는 `CREATE INDEX CONCURRENTLY`가 트랜잭션 밖에서만 되므로 별도 파일로 분리.
 - **동작 변화 없음** — 기존 코드·고정 revision 754 배치 모두 열을 모르고 INSERT 해도 기본값 'kesi'가 들어간다. ADT·intel 표도 열 추가만이므로 스케줄 동반 전환이 필요 없다(리허설로 확인).
 
@@ -143,16 +144,27 @@ CREATE POLICY group_shared ON facilities
 - 자연 키 UNIQUE → `(tenant_id, …)` 복합 고유 인덱스. **순서**: ① 새 복합 인덱스 추가(옛 것과 공존) → ② `ON CONFLICT (tenant_id, …)`로 바꾼 코드 배포 → ③ 옛 단일 UNIQUE 삭제. (옛 인덱스를 먼저 지우면 배포 사이에 `ON CONFLICT`가 깨진다.)
 - 로그인 키 `users.email`(사번) → `(tenant_id, email)` 고유. 아이디 찾기·비번 재설정도 테넌트 조건 포함.
 - 단일 행·고정 시드 ID 표(`company_profile`의 `'default'`, 권한 템플릿 `tpl-*`, 설정 키 표 등) → PK `(tenant_id, id)`. 이 표를 참조하는 FK가 있으면 같이 복합 FK로(MT-0 목록 기준, 소수 예상).
+  - **MT-0 결과(12-01)**: 복합 PK 56개 — 코드가 ID 문자열을 직접 쓰는 시드 표 8개(결재 양식 `frm-*` 28종·34파일, 권한 템플릿 `tpl-*` 13종·10파일, 계약 분류) + 자연 키 PK 48개. 부서·직급·직원처럼 새 회사가 무작위 ID로 새로 만드는 표는 그대로 둔다. 범위화할 고유 키 49개, 앱 `ON CONFLICT` 91곳 수정. `users.email_local`·`mailboxes.address`는 전역 유지(공용 도메인). 목록: `infra/aws/ops/tenant-table-registry.json`·`code-inventory.json`.
+  - 재무 계약 표는 제외(MT-F).
 - 채번 카운터 → 테넌트별 키. 문서번호 접두어도 테넌트 설정에서.
 - ⚠ 결재 문서 번호 반납(346)·전결 등 기존 채번 로직 회귀 시험 필수.
 - P 표의 자연 키(사업자번호·IEPS 사업장 코드 등) → `(group_id, …)` 복합 고유. 같은 확장→코드→수축 순서.
 - **그룹 공유 보조 함수**(소유자 권한, 반환 열 최소화): `facility_group_references(facility_id)`(사업장 삭제·병합 막기용, 그룹 전 회사의 계약·견적·계산서 참조 건수와 회사명), `group_member_directory()`(그룹 내 직원 이름·회사·재직 여부). 사업장 삭제 막기(PR #199)와 사업장 화면의 담당자·수정자 표시를 이 함수로 바꾼다.
 
 ### MT-4 RLS 적용 (SQL + 배치 재고정, 약 3~4일)
-1. T 표 전부 `ENABLE ROW LEVEL SECURITY` + `tenant_isolation` 정책, 기본값을 `current_setting('app.tenant_id')`로 전환. P 표는 `group_shared` 정책, 기본값 `current_setting('app.group_id')`.
+1. T 표 전부(재무 계약 74표·`audit_log` 제외 → MT-F) `ENABLE ROW LEVEL SECURITY` + `tenant_isolation` 정책, 기본값을 `current_setting('app.tenant_id')`로 전환. P 표는 `group_shared` 정책, 기본값 `current_setting('app.group_id')`.
    - 과도기 정책: `USING (tenant_id = COALESCE(current_setting('app.tenant_id', true), 'kesi'))` 로 먼저 켜서 누락 경로가 있어도 KESI 운영이 멈추지 않게 하고, 앱 경고 로그 0 확인 후 **엄격 정책(COALESCE 제거)으로 교체**. 에코씨앤엠 실데이터는 엄격 정책 이후에만 넣는다.
 2. **고정 revision 배치(ADT·intel)**: 754 이미지는 테넌트 변수를 설정하지 않으므로 RLS 엄격 전환 **전에** MT-2 이후 이미지로 스케줄을 재고정해야 한다 → CLAUDE.md "ADT·intel이 쓰는 표의 스키마 변경 = 스케줄 동반 전환" 대상. `staging-protect-pinned-image.ps1`로 새 revision 보호 태그 필수. 시설 품질 워커(`mcm_worker`)·`adt_writer`도 같은 방식으로 테넌트 설정 또는 G 표 한정 권한으로 정리.
 3. **격리 시험 스위트**(`npm run test:tenant-isolation`, 일회용 로컬 PG): 테넌트 A·B에 같은 사번·같은 문서번호를 만들고 모든 T 표에서 B 문맥으로 A 행이 0건인지, 문맥 없이 INSERT가 실패하는지, 주요 API를 B 세션으로 호출해 A 데이터가 안 섞이는지 확인. 그룹 공유 시험: 같은 그룹 A·B는 사업장을 함께 보고 계약은 따로 보는지, **다른 그룹 C는 사업장도 0건**인지, B의 계약이 걸린 사업장을 A가 삭제하지 못하는지. ⚠ 로컬 시험은 AWS 자격증명을 끊고 실행(메모리 "로컬 시험 AWS 자격증명" 사고 참고).
+
+### MT-F 재무 설치 계약 개정 (SQL + Next 같은 점검 시간대, 약 5~7일) — MT-0에서 신설(12-01)
+재무 기능은 정의 계약(`frontend/lib/finance/*-definition-contract.json` 7개 + DB 검사 함수 `finance_assert_*_definitions`)으로 설치 상태를 고정한다 — 49개 표의 열 목록·순서·인덱스·트리거·제약, 74개 표의 RLS 꺼짐·정책 없음, 함수 177개. 그래서 재무 표는 일반 단계에서 빼고 여기서 한꺼번에 바꾼다.
+1. 리허설 DB(스테이징 스키마 사본)에 재무 74표·`audit_log`의 `tenant_id` 열·고유 키 범위화·RLS 정책을 적용한다. 함수 본문은 바꾸지 않는다(RLS가 범위를 처리 — 리허설에서 재무 쓰기 경로 전체로 확인).
+2. 그 상태에서 **새 계약을 다시 뽑는다**(JSON + 검사 함수 SQL). 계약 버전 문자열을 올린다.
+3. 스테이징 적용: 구조 변경 + 새 검사 함수 SQL → 바로 이어서 새 계약 JSON을 담은 Next 배포. 그 사이 재무 쓰기는 잠시 막히고 조회는 된다(점검 시간대 공지).
+4. 회귀 시험: 전표·부가세 신고·카드 지출결의·세금계산서 발행·인식 검토·마감 완결성 검사.
+5. 이후 에코씨앤엠 재무 기능을 켠다(기능 스위치).
+- `audit_log`가 여기에 묶이므로 MT-F 전까지 감사 로그는 회사 구분이 없다 → MT-2에서 감사 로그 화면에 행위자 소속 회사 필터를 임시로 둔다.
 
 ### MT-5 로그인 목록 상자 + 에코씨앤엠 개설 (Next·모바일, 약 1주 + 자료 입력)
 1. **로그인 화면**(`app/(auth)/login/page.tsx`): 사번 위에 `CdSelect` "회사" 목록 상자.
@@ -311,7 +323,7 @@ CREATE POLICY group_shared ON facilities
 | 테넌트 문맥 누락 → 남의 회사 데이터 노출 | RLS 기본 거부(fail-closed), 과도기 COALESCE 정책은 KESI 단독 기간에만, 격리 시험 스위트 |
 | 풀 연결에 이전 요청의 테넌트 값이 남음 | 매 대여마다 설정 + 반납 전 RESET, 풀 직접 사용 금지 검사 |
 | 고정 revision 배치(754)가 RLS 엄격 전환 후 쓰기 실패 | MT-4 전에 스케줄 재고정 + 보호 태그, 전환 순서를 런북에 고정 |
-| 재무 설치 계약·감시 표 검사가 열 추가/키 변경에 깨짐(331 전례) | MT-0 전체 스키마 리허설, 재무 표는 열 추가만·FK 없음, 재무 쓰기 경로 회귀 시험 |
+| 재무 설치 계약·감시 표 검사가 열 추가/키 변경/RLS에 깨짐(331 전례, MT-0에서 확인: 49표 구조·74표 RLS 속성·177함수 고정) | 재무 74표·`audit_log`는 MT-1/3/4에서 제외하고 MT-F에서 리허설 DB로 새 계약을 다시 뽑아 SQL·Next를 같은 점검 시간대에 적용, 재무 쓰기 경로 회귀 시험 |
 | `ON CONFLICT` 대상 불일치로 저장 실패 | 확장(새 인덱스) → 코드 → 수축(옛 인덱스) 순서 |
 | 소유자 역할 운영 SQL이 RLS 우회 | 런북 경고, 운영 점검 스크립트에 tenant 조건 강제 |
 | 성능 저하 | `tenant_id` 선두 인덱스는 대형 표만, MT-0에서 실행 계획 비교 |
@@ -330,8 +342,9 @@ CREATE POLICY group_shared ON facilities
 | MT-2 앱 테넌트 문맥 + 기능 스위치 | 9~12일 | Next(+모바일 토큰) |
 | MT-3 키 재정의 + 그룹 공유 보조 함수 + 계약 분류 속성 데이터화(§6-1) | 8~9일 | SQL·Next 2회 |
 | MT-4 RLS·배치 재고정·격리 시험 | 3~4일 | SQL·배치 |
+| MT-F 재무 설치 계약 개정(재무 74표·`audit_log`) | 5~7일 | SQL+Next 같은 점검 시간대 |
 | MT-5 로그인·개설·소속 이동 도구(회사소개서 게재 유지 포함)·에코씨앤엠 입력 | 8~9일 + 자료 입력 | Next·OTA |
-| **합계** | **약 7~8주** | |
+| **합계** | **약 8~9주** | |
 
 ## 9. 결정 필요 사항
 1. ~~사업장 마스터 공유 범위~~ → **결정(2026-12-01): 그룹 공유.** 테넌트 그룹 층 도입, 사업장·연락처·영업 정보는 P 등급(§3-1~3-3). 계약·견적·계산서 등 거래 내용은 회사별(T).
@@ -353,3 +366,7 @@ CREATE POLICY group_shared ON facilities
 6. ~~에코씨앤엠 '기술진단' 세분류~~ → **결정(12-01): '하수처리시설'·'하수관로'·'시설및관로'** 3개(§6-1). 대분류 '기술진단' 1개.
 
 **→ 12-01 기준 §9 결정 사항 전부 확정. 다음은 MT-0(인벤토리·리허설).**
+
+### MT-0 1차 결과로 생긴 결정 (12-01, [인벤토리 §7](multi-tenant-inventory-2026-12-01.md))
+7. **에코씨앤엠 재무 개시 시점**: (권장) MT-5에서 재무를 끈 채 먼저 열고 MT-F 완료 후 켠다 / MT-F까지 끝낸 뒤 한 번에 연다(약 1~1.5주 늦어짐).
+8. **영업건(`sales_*` 7표) 공유 범위**: 결정 1대로 그룹 공유(KESI 영업건이 에코씨앤엠에도 보임) / 영업건·영업 활동은 회사별, 사업장·연락처만 공유.

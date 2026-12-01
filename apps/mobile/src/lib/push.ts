@@ -68,7 +68,8 @@ function errorMessage(e: unknown): string {
 export async function registerForPush(promptIfNeeded = false): Promise<PushRegisterResult> {
   let stage: PushRegisterStage = "permission";
   try {
-    if (!Device.isDevice) return { ok: false, reason: "unsupported" };
+    // 웹(PC 위젯·브라우저)은 Expo 푸시 토큰을 받을 수 없다. 위젯에서는 권한 요청이 Tauri ACL 로 거부됐다(2026-12-01).
+    if (Platform.OS === "web" || !Device.isDevice) return { ok: false, reason: "unsupported" };
 
     const current = await Notifications.getPermissionsAsync();
     let status = current.status;

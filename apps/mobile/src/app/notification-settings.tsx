@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Switch, Text, View } from 'react-native';
+import { Platform, Switch, Text, View } from 'react-native';
 
 import { Button, EmptyState, ListRow, Screen, SectionTitle, SkeletonList, useToast } from '@/components/ui';
 import { apiJson } from '@/lib/api';
+import { IS_IN_WIDGET } from '@/lib/platform';
 import { registerForPush, type PushRegisterStage } from '@/lib/push';
 import { useTheme } from '@/theme/useTheme';
 
@@ -111,27 +112,10 @@ export default function NotificationsScreen() {
     );
   }
 
-  return (
-    <Screen scroll padded={false}>
-      <View className="gap-2 p-4">
-        <View className="flex-row items-center gap-2 rounded-card border border-cd-border bg-cd-card p-4">
-          <View className="flex-1">
-            <Text className="text-[15px] font-bold text-cd-text">
-              {prefs.deviceCount > 0 ? '알림 받는 중' : '알림이 꺼져 있습니다'}
-            </Text>
-            <Text className="text-[12px] text-cd-faint">
-              {prefs.deviceCount > 0
-                ? `등록된 기기 ${prefs.deviceCount}대`
-                : '이 기기에서 알림을 받으려면 켜 주세요'}
-            </Text>
-          </View>
-          {prefs.deviceCount > 0 ? null : (
-            <Button label="켜기" size="sm" onPress={enableDevice} loading={enabling} />
-          )}
-        </View>
-      </View>
-
-      <SectionTitle>받을 알림</SectionTitle>
+  /** 이벤트별 수신 스위치 + 방해금지 — 휴대폰 푸시 설정이라 웹에서도 같은 내용을 제목만 바꿔 보여 준다. */
+  const renderPrefs = (eventsTitle: string) => (
+    <>
+      <SectionTitle>{eventsTitle}</SectionTitle>
       {prefs.events.map((e) => (
         <ListRow
           key={e.key}
@@ -164,6 +148,61 @@ export default function NotificationsScreen() {
       <Text className="px-4 py-6 text-[11px] leading-4 text-cd-faint">
         긴급 결재도 방해금지 시간에는 발송되지 않습니다. 중요한 알림을 놓치지 않으려면 해제해 두세요.
       </Text>
+    </>
+  );
+
+  // 웹(PC 위젯·브라우저)은 휴대폰 푸시를 등록할 수 없다 — [켜기] 대신 PC 알림 위치와 휴대폰 상태만 안내한다(2026-12-01).
+  // 위젯에서 [켜기]를 누르면 Tauri 알림 플러그인이 권한 요청을 가로채 ACL 로 거부했다.
+  if (Platform.OS === 'web') {
+    return (
+      <Screen scroll padded={false}>
+        <View className="gap-2 p-4">
+          <View className="gap-1 rounded-card border border-cd-border bg-cd-card p-4">
+            <Text className="text-[15px] font-bold text-cd-text">
+              {IS_IN_WIDGET ? 'PC 알림은 Windows 설정에서 켜고 끕니다' : '이 화면에서는 알림을 켤 수 없습니다'}
+            </Text>
+            <Text className="text-[12px] text-cd-faint">
+              {IS_IN_WIDGET
+                ? 'Windows 설정 > 시스템 > 알림 > MCM'
+                : '휴대폰 앱이나 PC 위젯에서 알림을 받습니다'}
+            </Text>
+          </View>
+          <View className="gap-1 rounded-card border border-cd-border bg-cd-card p-4">
+            <Text className="text-[15px] font-bold text-cd-text">
+              {prefs.deviceCount > 0 ? '휴대폰 알림 받는 중' : '휴대폰 알림이 꺼져 있습니다'}
+            </Text>
+            <Text className="text-[12px] text-cd-faint">
+              {prefs.deviceCount > 0
+                ? `등록된 휴대폰 ${prefs.deviceCount}대`
+                : '휴대폰 앱의 알림 설정에서 켜 주세요'}
+            </Text>
+          </View>
+        </View>
+        {renderPrefs('휴대폰으로 받을 알림')}
+      </Screen>
+    );
+  }
+
+  return (
+    <Screen scroll padded={false}>
+      <View className="gap-2 p-4">
+        <View className="flex-row items-center gap-2 rounded-card border border-cd-border bg-cd-card p-4">
+          <View className="flex-1">
+            <Text className="text-[15px] font-bold text-cd-text">
+              {prefs.deviceCount > 0 ? '알림 받는 중' : '알림이 꺼져 있습니다'}
+            </Text>
+            <Text className="text-[12px] text-cd-faint">
+              {prefs.deviceCount > 0
+                ? `등록된 기기 ${prefs.deviceCount}대`
+                : '이 기기에서 알림을 받으려면 켜 주세요'}
+            </Text>
+          </View>
+          {prefs.deviceCount > 0 ? null : (
+            <Button label="켜기" size="sm" onPress={enableDevice} loading={enabling} />
+          )}
+        </View>
+      </View>
+      {renderPrefs('받을 알림')}
     </Screen>
   );
 }

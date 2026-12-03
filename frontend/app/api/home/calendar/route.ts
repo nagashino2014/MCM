@@ -1,5 +1,5 @@
 // 홈 캘린더 일정(HC-A) — 휴가(annual_leave_ledger) + 출장/교육(결재 문서) + 차량(자산 이용 현황).
-// ?month=YYYY-MM&scopes=self,dept,refs,vehicle  (refs 는 home_layouts.calendar_refs 를 사용)
+// ?month=YYYY-MM&scopes=self,dept,refs,vehicle  (refs 는 일정 메뉴와 같은 calendar_prefs.refs 를 사용 — 2026-12-03 통합)
 // 영업 일정은 기존 /api/sales/schedule 을 그대로 쓰고, 여기서는 인적·차량 일정을 담당한다.
 // 출장·교육은 통합 일정(lib/calendar/queries.ts)과 같은 판정 — 상신부터(in_progress|approved).
 // 차량(scope=vehicle)은 출장신청서 상신 건의 법인차량 + 직접 예약(lib/assets/usage)에서 온다(G6-C).
@@ -8,7 +8,7 @@
 import { NextResponse } from "next/server";
 import { authErrorToResponse, requireSession } from "@/lib/auth/guards";
 import { getDb, rowsToObjects } from "@/lib/db";
-import { loadHomeSettings } from "@/lib/home/layout";
+import { expandRefs, loadCalendarPrefs } from "@/lib/calendar/prefs";
 import { listAssetUsage } from "@/lib/assets/usage";
 import { EDUCATION_FORM_ID, TRIP_FORM_ID, extractTripDestination, parsePeriod } from "@/lib/approval/trip";
 import { addDaysYmd, leaveDates, periodEndFromNote } from "@/lib/approval/leave-dates";
@@ -84,8 +84,9 @@ export async function GET(req: Request) {
     }
 
     if (scopes.has("refs")) {
-      const { calendarRefs } = await loadHomeSettings(ctx.userId);
-      for (const id of calendarRefs) if (!targets.has(id)) targets.set(id, "refs");
+      // 일정 메뉴·모바일과 같은 선택(개인 + 부서·전사 일괄 조건)을 인원으로 확장한다.
+      const { refs } = await loadCalendarPrefs(ctx.userId);
+      for (const id of await expandRefs(refs)) if (!targets.has(id)) targets.set(id, "refs");
     }
 
     // 차량 — 자산 이용 현황(출장 유래 + 직접 예약) 중 법인차량. 기간을 일자별로 전개한다

@@ -5,6 +5,7 @@ import { Button, EmptyState, ListRow, Screen, SectionTitle, SkeletonList, useToa
 import { apiJson } from '@/lib/api';
 import { IS_IN_WIDGET } from '@/lib/platform';
 import { registerForPush, type PushRegisterStage } from '@/lib/push';
+import { postToShell, shellSupports } from '@/lib/use-widget-bridge';
 import { useTheme } from '@/theme/useTheme';
 
 interface PrefEvent {
@@ -49,6 +50,38 @@ export default function NotificationsScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // PC 위젯 시험 알림(셸 1.6.1~) — 셸이 hello 의 caps 로 'test-toast' 를 밝히면 버튼을 보이고, 결과를 회신받아 토스트로 알린다.
+  const [testCap, setTestCap] = useState(() => shellSupports('test-toast'));
+  const [testing, setTesting] = useState(false);
+  useEffect(() => {
+    if (!IS_IN_WIDGET) return;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== window.parent || !e.data) return;
+      const d = e.data as { type?: string; caps?: unknown; ok?: boolean; error?: string };
+      if (d.type === 'mcm:widget-hello') {
+        setTestCap(Array.isArray(d.caps) && d.caps.includes('test-toast'));
+      } else if (d.type === 'mcm:test-toast-result') {
+        setTesting(false);
+        if (d.ok) toast.show('시험 알림을 보냈습니다. 화면 오른쪽 아래를 확인해 주세요.', 'success');
+        else toast.show(`시험 알림을 띄우지 못했습니다: ${d.error || '알 수 없는 오류'}`, 'error');
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+    // toast 는 매 렌더 새 객체 — 의존성에서 제외
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const sendTestToast = () => {
+    if (!postToShell({ type: 'mcm:test-toast' })) {
+      toast.show('위젯과 연결되지 않았습니다. 위젯을 다시 열어 주세요.', 'error');
+      return;
+    }
+    setTesting(true);
+    // 셸이 회신하지 못하는 경우(오류로 멈춤 등)에도 버튼이 계속 돌지 않게 한다.
+    setTimeout(() => setTesting(false), 8000);
+  };
 
   /** 낙관적 갱신 후 저장(실패하면 서버 응답으로 되돌린다). */
   const save = async (next: Prefs, body: Record<string, unknown>) => {
@@ -157,15 +190,25 @@ export default function NotificationsScreen() {
     return (
       <Screen scroll padded={false}>
         <View className="gap-2 p-4">
-          <View className="gap-1 rounded-card border border-cd-border bg-cd-card p-4">
-            <Text className="text-[15px] font-bold text-cd-text">
-              {IS_IN_WIDGET ? 'PC 알림은 Windows 설정에서 켜고 끕니다' : '이 화면에서는 알림을 켤 수 없습니다'}
-            </Text>
-            <Text className="text-[12px] text-cd-faint">
-              {IS_IN_WIDGET
-                ? 'Windows 설정 > 시스템 > 알림 > MCM'
-                : '휴대폰 앱이나 PC 위젯에서 알림을 받습니다'}
-            </Text>
+          <View className="flex-row items-center gap-2 rounded-card border border-cd-border bg-cd-card p-4">
+            <View className="flex-1 gap-1">
+              <Text className="text-[15px] font-bold text-cd-text">
+                {IS_IN_WIDGET ? 'PC 알림은 Windows 설정에서 켜고 끕니다' : '이 화면에서는 알림을 켤 수 없습니다'}
+              </Text>
+              <Text className="text-[12px] text-cd-faint">
+                {IS_IN_WIDGET
+                  ? 'Windows 설정 > 시스템 > 알림 > MCM'
+                  : '휴대폰 앱이나 PC 위젯에서 알림을 받습니다'}
+              </Text>
+              {IS_IN_WIDGET && !testCap ? (
+                <Text className="text-[12px] text-cd-faint">
+                  설정 목록에 MCM 이 없으면 웹 홈 오른쪽 위 ‘PC 앱 설치’에서 최신 위젯을 다시 설치해 주세요.
+                </Text>
+              ) : null}
+            </View>
+            {IS_IN_WIDGET && testCap ? (
+              <Button label="시험 알림 보내기" size="sm" variant="soft" onPress={sendTestToast} loading={testing} />
+            ) : null}
           </View>
           <View className="gap-1 rounded-card border border-cd-border bg-cd-card p-4">
             <Text className="text-[15px] font-bold text-cd-text">

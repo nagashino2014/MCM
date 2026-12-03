@@ -98,7 +98,7 @@ export const MAIL_ARTICLES: ManualArticle[] = [
         blocks: [
           { kind: "p", text: "새 메일, 내 차례가 된 결재·합의, 내가 올린 문서의 완료·반려, 메신저 새 메시지를 화면 오른쪽 아래(시계 위) Windows 알림으로 띄웁니다. 알림을 누르면 그 메일·문서·대화방이 열립니다." },
           { kind: "list", items: [
-            "데스크탑 위젯(1.6.0 이상): 따로 켤 것이 없습니다. 위젯이 켜져 있으면(창을 닫아 트레이에 있어도) 15초 안에 알림이 뜹니다. 대화 알림을 누르면 그 방의 개별 대화창이 열립니다. 끄려면 Windows 설정 > 시스템 > 알림 > MCM 에서 끕니다.",
+            "데스크탑 위젯(1.6.0 이상): 따로 켤 것이 없습니다. 위젯이 켜져 있으면(창을 닫아 트레이에 있어도) 15초 안에 알림이 뜹니다. 대화 알림을 누르면 그 방의 개별 대화창이 열립니다. 끄려면 Windows 설정 > 시스템 > 알림 > MCM 에서 끕니다. 그 목록에는 알림이 한 번이라도 뜬 뒤에야 MCM 이 나타납니다. 위젯 1.6.1 이상은 위젯의 알림 설정에서 [[시험 알림 보내기]]로 바로 띄워 볼 수 있고, 버튼이 없으면 웹 홈 오른쪽 위 ‘PC 앱 설치’에서 다시 설치합니다.",
             "웹 브라우저: [[메일 설정]]의 PC 알림 칸이나 오른쪽 위 계정 메뉴의 [[PC 알림]]에서 켭니다. 브라우저마다 따로 켜며, 앱 탭이 하나라도 열려 있어야 합니다(최소화·다른 탭 포함). 보통 1~2분 안에 뜹니다.",
           ] },
           { kind: "steps", items: [
@@ -137,8 +137,8 @@ export const MAIL_ARTICLES: ManualArticle[] = [
       },
     ],
     keywords: ["메일", "이메일", "받은편지함", "스팸", "수신 확인", "읽음 확인", "보관", "카테고리", "자동 분류", "주소록", "차단", "용량", "여러 개 선택", "Shift", "전체답장", "첨부 전체 저장", "ZIP", "첨부 아이콘", "첨부 미리보기", "미리보기", "개인문서함으로 저장", "주소 태그", "압축", "아웃룩", "IMAP", "SMTP", "앱 비밀번호", "외부 메일 프로그램", "알림", "PC 알림", "새 메일 알림"],
-    sources: ["components/mail/MailBoard.tsx", "components/mail/MailFolderPane.tsx", "components/mail/MailListPane.tsx", "components/mail/MailViewerPane.tsx", "components/mail/MailAttachmentList.tsx", "components/mail/MailAttachmentPreviewModal.tsx", "components/mail/MailSenderMenu.tsx", "components/mail/MailAddressLink.tsx", "components/directory/QuickContactModal.tsx", "components/mail/MailReceiptsPane.tsx", "components/mail/MailSettingsPane.tsx", "components/mail/MailExternalClientSection.tsx", "components/notify/PcNotifySection.tsx"],
-    reviewedAt: "2026-11-27",
+    sources: ["components/mail/MailBoard.tsx", "components/mail/MailFolderPane.tsx", "components/mail/MailListPane.tsx", "components/mail/MailViewerPane.tsx", "components/mail/MailAttachmentList.tsx", "components/mail/MailAttachmentPreviewModal.tsx", "components/mail/MailSenderMenu.tsx", "components/mail/MailAddressLink.tsx", "components/directory/QuickContactModal.tsx", "components/mail/MailReceiptsPane.tsx", "components/mail/MailSettingsPane.tsx", "components/mail/MailExternalClientSection.tsx", "components/notify/PcNotifySection.tsx", "../apps/mobile/src/app/notification-settings.tsx"],
+    reviewedAt: "2026-12-03",
   },
   {
     id: "mail.compose",

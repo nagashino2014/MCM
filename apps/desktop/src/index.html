@@ -60,7 +60,7 @@
       const sayHello = () => {
         try {
           // caps = 이 셸이 지원하는 기능. 웹앱은 여기에 없는 기능은 요청하지 않는다(옛 셸과의 호환, 2026-11-06).
-          appFrame.contentWindow.postMessage({ type: "mcm:widget-hello", caps: ["chat-popup"] }, APP_ORIGIN);
+          appFrame.contentWindow.postMessage({ type: "mcm:widget-hello", caps: ["chat-popup", "test-toast"] }, APP_ORIGIN);
         } catch (_) {
           /* 아직 로드 전 — 아래 재시도가 처리한다 */
         }
@@ -225,6 +225,27 @@
         }
         if (d.type === "mcm:open-chat") {
           await openChatWindow(d.roomId, d.name);
+          return;
+        }
+        // 시험 알림(1.6.1) — 알림 설정의 [시험 알림 보내기]. 창을 보고 있어도 띄운다. 첫 알림이 떠야 Windows 설정 > 알림 목록에 MCM 이 생긴다.
+        if (d.type === "mcm:test-toast") {
+          let ok = true;
+          let error = "";
+          try {
+            await invoke("show_toast", {
+              title: "MCM 시험 알림",
+              body: "이 알림이 보이면 PC 알림이 정상입니다.",
+              target: { kind: "home" },
+            });
+          } catch (err) {
+            ok = false;
+            error = String(err);
+          }
+          try {
+            appFrame.contentWindow.postMessage({ type: "mcm:test-toast-result", ok, error }, APP_ORIGIN);
+          } catch (_) {
+            /* 결과 회신 실패는 무시 — 알림 자체는 이미 시도했다 */
+          }
           return;
         }
         if (d.type === "mcm:unread") {

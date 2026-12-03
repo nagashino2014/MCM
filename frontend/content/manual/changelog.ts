@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-03", kind: "신규", title: "PC 위젯 1.6.1 — 시험 알림 보내기",
+    body: "위젯의 알림 설정에 [시험 알림 보내기]가 생겼습니다. 누르면 창을 보고 있어도 Windows 알림을 하나 띄우며, 이 알림이 한 번 뜬 뒤부터 Windows 설정 > 시스템 > 알림 목록에 MCM 이 나타납니다. 버튼이 보이지 않으면 웹 홈 오른쪽 위 ‘PC 앱 설치’에서 새 위젯(1.6.1)을 다시 설치해 주세요.",
+    articles: ["mail.box", "start.mobile"],
+  },
+  {
     date: "2026-12-01", kind: "수정", title: "PC 위젯 — 알림 설정의 [켜기] 오류",
     body: "PC 위젯에서 알림 설정의 [켜기]를 누르면 ‘권한 확인’ 오류가 나던 문제를 고쳤습니다. [켜기]는 휴대폰 앱 전용이라 PC 에서는 보이지 않고, 대신 PC 알림을 켜고 끄는 곳(Windows 설정 > 시스템 > 알림 > MCM)과 휴대폰 알림 상태를 안내합니다. 아래 스위치는 휴대폰 알림에 적용됩니다.",
     articles: ["start.mobile"],

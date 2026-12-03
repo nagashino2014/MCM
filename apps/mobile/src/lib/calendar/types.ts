@@ -132,6 +132,8 @@ export interface CalendarEvent {
   /** 정기 회의 미시행 건 */
   canceled?: boolean;
   status: 'in_progress' | 'approved' | null;
+  /** 일정의 당사자 employeeId — '선택' 인원별 숨김 판정용(웹 12-03 추가, 옛 서버 응답에는 없다). */
+  subjectIds?: string[];
 }
 
 /** 현재 사용자의 직접 등록 권한(서버 판정, /api/calendar 응답 access). */
@@ -144,11 +146,33 @@ export interface CalendarRefs {
   employeeIds: string[];
   deptIds: string[];
   all: boolean;
+  /** 화면에서 숨긴 '선택' 대상 — employeeId 또는 부서·전사 일괄 묶음(REFS_BULK_KEY). 선택 목록과는 별개다. */
+  hiddenIds?: string[];
 }
 
 export interface CalendarPrefs {
   tags: CalendarTagKey[];
   refs: CalendarRefs;
+}
+
+/** GET·PUT /api/calendar/prefs 응답 — 선택 인원의 이름·직급이 함께 온다. */
+export interface CalendarPrefsResponse extends CalendarPrefs {
+  refPeople?: CalendarPerson[];
+}
+
+/** '선택' 개인 지정 상한 — 웹 MAX_CALENDAR_REF_PEOPLE 과 같다(서버가 저장 시 자른다). */
+export const MAX_CALENDAR_REF_PEOPLE = 12;
+/** 부서·전사 일괄로 들어온 '선택' 일정의 숨김 키. */
+export const REFS_BULK_KEY = '@bulk';
+
+/**
+ * '선택' 일정이 선택 인원 목록의 어느 줄에 속하는지 — 개별 지정 인원(여럿이면 모두) 또는 부서·전사 일괄 묶음.
+ * 다른 태그의 일정은 빈 배열(숨김 대상 아님). 웹 CalendarBoard 의 refsKeysOf 와 같은 규칙.
+ */
+export function refsKeysOf(ev: CalendarEvent, employeeIds: string[]): string[] {
+  if (ev.tag !== 'refs') return [];
+  const own = (ev.subjectIds ?? []).filter((id) => employeeIds.includes(id));
+  return own.length ? own : [REFS_BULK_KEY];
 }
 
 export const DEFAULT_CALENDAR_PREFS: CalendarPrefs = {

@@ -21,12 +21,15 @@ export function SegmentedTabs<T extends string>({
   value,
   onChange,
   flat,
+  bare,
 }: {
   items: SegmentItem<T>[];
   value: T;
   onChange: (v: T) => void;
   /** 카드·시트 안에 놓이면 그림자를 뺀다. */
   flat?: boolean;
+  /** 바깥 여백(좌우 16·상하 8) 없이 — 이미 여백이 있는 화면 본문 안에 놓을 때(일정 주간/월간 전환). */
+  bare?: boolean;
 }) {
   const { c, dark } = useTheme();
   return (
@@ -36,7 +39,7 @@ export function SegmentedTabs<T extends string>({
       horizontal
       showsHorizontalScrollIndicator={false}
       style={{ flexGrow: 0, flexShrink: 0 }}
-      contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 8 }}>
+      contentContainerStyle={bare ? undefined : { paddingHorizontal: 16, paddingVertical: 8 }}>
       <View
         accessibilityRole="tablist"
         style={[{ borderColor: c.cardBorder, borderWidth: 1 }, flat ? null : dark ? SHADOW_CARD.dark : SHADOW_CARD.light]}

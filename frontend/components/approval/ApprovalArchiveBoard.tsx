@@ -5,6 +5,7 @@
 // '전자결재'/'발송공문' 최상위 탭(135) + 양식별 문서 조회와 동일한 검색 옵션(연도·YYYYMM·검색어).
 // 설계: docs/e-approval-blueprint.md §5-4·§8-8, docs/official-letter-blueprint.md.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Archive, FolderOpen, Search } from "lucide-react";
 import { useCdashTheme } from "@/components/cdash/useCdashTheme";
@@ -63,7 +64,7 @@ const TABS = [
   ["org", "전사 문서함"],
 ] as const;
 
-const short = (s: string | null) => (s ? s.slice(0, 10) : "-");
+const short = (s: string | null) => (s ? kstDate(s) : "-");
 
 function expiryOf(row: ArchiveRow): { text: string; expired: boolean } | null {
   if (!row.retentionYears || !row.completedAt) return null;

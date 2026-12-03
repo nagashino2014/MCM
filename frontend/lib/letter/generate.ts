@@ -3,6 +3,7 @@
 // PDF 가 공식 산출물이고 HWPX 는 편집용 사본 — 템플릿(letter.hwpx) 미배치 등으로 HWPX 생성이
 // 실패해도 PDF 만으로 발송을 진행한다(경고만 기록).
 
+import { kstDate } from "@/lib/kst-time";
 import { getDoc } from "@/lib/approval/docs";
 import { putContractDocument, sanitizeFilename } from "@/lib/storage/contract-document-storage";
 import { composeLetter } from "./compose";
@@ -34,7 +35,7 @@ export async function generateLetterArtifacts(docId: string, opts: { persist?: b
   // 시행일 — 수동 지정(field_values.issue_date)이 있으면 그 값이 우선한다(2026-09-11 사용자 요청).
   const issueDate = ISO_DATE_RE.test(values.issue_date ?? "")
     ? (values.issue_date as string)
-    : (doc.completedAt ?? doc.submittedAt ?? new Date().toISOString()).slice(0, 10);
+    : kstDate(doc.completedAt ?? doc.submittedAt ?? new Date().toISOString());
   const layout = composeLetter(values, {
     letterNo: doc.docNo,
     drafterName: doc.drafterName,

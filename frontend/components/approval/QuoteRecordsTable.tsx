@@ -5,6 +5,7 @@
 // 팝업: iframe PDF + PDF/xlsx 다운로드 + 발송 상태·재발송(직접 제출 건은 수동 메일 발송) +
 // 수신처·참조 사후 편집 + 수주 결과(pending/won/lost/dropped) 기입.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { useSession } from "next-auth/react";
@@ -23,7 +24,7 @@ import {
   type QuotationRow,
 } from "@/lib/quote/types";
 
-const short = (s: string | null) => (s ? s.slice(0, 10) : "-");
+const short = (s: string | null) => (s ? kstDate(s) : "-");
 const won = (n: number | null) => (n != null ? n.toLocaleString("ko-KR") : "-");
 
 function statusBadge(status: QuoteSendStatus) {

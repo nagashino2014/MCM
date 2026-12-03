@@ -4,6 +4,7 @@
 // 값은 field_key 기반 구조화 저장(field_values). 결재선은 순차 단계 리스트(합의/승인)로 구성한다.
 // 설계: docs/e-approval-blueprint.md §5-2.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -2081,7 +2082,7 @@ export function ApprovalDraftBoard() {
                   </span>
                   <span className="text-[11px] cd-text-faint">
                     {c.formName}
-                    {c.submittedAt ? ` · 상신 ${c.submittedAt.slice(0, 10)}` : ""}
+                    {c.submittedAt ? ` · 상신 ${kstDate(c.submittedAt)}` : ""}
                   </span>
                 </div>
                 <span

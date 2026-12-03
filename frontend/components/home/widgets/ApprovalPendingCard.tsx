@@ -1,5 +1,6 @@
 "use client";
 
+import { kstDate } from "@/lib/kst-time";
 import { ClipboardCheck } from "lucide-react";
 import { HomeCard, HomeRow } from "../HomeCard";
 import { useHomeWidget } from "../useHomeWidget";
@@ -15,7 +16,7 @@ interface PendingDoc {
   submittedAt: string | null;
 }
 
-const short = (s: string | null) => (s ? s.slice(0, 10) : "-");
+const short = (s: string | null) => (s ? kstDate(s) : "-");
 
 // 양식 파트별 색 바(핸드오프 2a) — 인사/업무/회계 3파트, 긴급은 주황 오버라이드.
 const FOLDER_BAR: Record<string, string> = {

@@ -3,6 +3,7 @@
 // 문서 원본은 approval_docs.field_values 이고 이 테이블은 발송·산출물 메타 전용이다.
 // ⚠ lib/approval/docs.ts 와의 순환 import 금지 — 여기서는 db 만 사용한다.
 
+import { kstDate } from "@/lib/kst-time";
 import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
 import {
@@ -106,7 +107,7 @@ export async function markLetterPendingOnApproval(txn: PgDatabase, docId: string
       JSON.stringify(values.recipients ?? []),
       JSON.stringify(values.cc_refs ?? []),
       r.drafter_name != null ? String(r.drafter_name) : null,
-      now.slice(0, 10),
+      kstDate(now),
       now,
     ]
   );

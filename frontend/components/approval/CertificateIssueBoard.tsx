@@ -4,6 +4,7 @@
 // 재직·경력증명서(및 연말정산 PDF 보유 원천징수영수증)는 승인 시 자동 발급·전송되므로(certificates.ts)
 // 이 화면은 주로 세무 서류 스캔 업로드([스캔 PDF 업로드]→직인본)와 자동 발급 실패 건 수동 처리(재생성)·이력 확인용.
 
+import { kstDate } from "@/lib/kst-time";
 import { useCallback, useEffect, useState } from "react";
 import { BadgeCheck, Download, FileUp, Send, Stamp } from "lucide-react";
 import { useCdashTheme } from "@/components/cdash/useCdashTheme";
@@ -192,7 +193,7 @@ export function CertificateIssueBoard() {
                           </button>
                         )}
                         {i.status === "delivered" && i.deliveredAt && (
-                          <span className="text-[11px] cd-text-faint">전달 {i.deliveredAt.slice(0, 10)}</span>
+                          <span className="text-[11px] cd-text-faint">전달 {kstDate(i.deliveredAt)}</span>
                         )}
                       </div>
                     </td>

@@ -8,13 +8,13 @@
 import { escapeHtml, plainToHtml } from "@/lib/text-html";
 import { getMessageDetail } from "./messages";
 import { listSignatures } from "./signatures";
+import { kstParts } from "@/lib/kst-time";
 
 function fmtQuoteHeader(from: string | null, at: string | null): string {
   const when = at ? new Date(at) : null;
-  const date =
-    when && !Number.isNaN(when.getTime())
-      ? `${when.getFullYear()}년 ${when.getMonth() + 1}월 ${when.getDate()}일 ${String(when.getHours()).padStart(2, "0")}:${String(when.getMinutes()).padStart(2, "0")}`
-      : "";
+  // 서버(TZ=UTC)에서 만드는 문구라 getHours() 대신 KST 로 계산한다.
+  const k = when && !Number.isNaN(when.getTime()) ? kstParts(when) : null;
+  const date = k ? `${k.year}년 ${k.month}월 ${k.day}일 ${String(k.hour).padStart(2, "0")}:${String(k.minute).padStart(2, "0")}` : "";
   return escapeHtml(`${date} ${from ?? ""} 님이 작성:`.trim());
 }
 

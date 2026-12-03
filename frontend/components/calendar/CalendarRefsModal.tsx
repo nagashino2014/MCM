@@ -1,7 +1,8 @@
 "use client";
 
 // 일정 메뉴(G6-C) '선택' 대상 지정 모달 — 홈 CalendarRefPickerModal 의 확장판.
-// 홈(최대 10명·개인만)과 달리 인원 무제한 + 부서 일괄 + 전사 일괄을 지원한다.
+// 홈 위젯(개인만)과 같은 선택을 저장하되, 여기서는 부서 일괄 + 전사 일괄도 지정할 수 있다.
+// 개별 인원은 홈과 같이 최대 12명(2026-12-03) — 부서·전사 일괄은 제한 없음.
 // 저장 값은 조건({employeeIds, deptIds, all}) — 조회 시점에 인원으로 확장돼 인사이동이 자동 반영된다.
 
 import { useEffect, useState } from "react";
@@ -11,7 +12,7 @@ import { CdButton } from "@/components/cdash/CdButton";
 import { CdAvatar } from "@/components/cdash/CdAvatar";
 import OrganizationTree from "@/components/admin/users/OrganizationTree";
 import type { DepartmentRow, OrganizationEmployeeRow, OrganizationSnapshot } from "@/components/admin/users/types";
-import type { CalendarRefs } from "@/lib/calendar/types";
+import { MAX_CALENDAR_REF_PEOPLE, type CalendarRefs } from "@/lib/calendar/types";
 
 /** 조직도 스냅샷은 세션 중 1회만 받는다(OrgPickerModal 과 같은 관례). */
 let snapshotCache: OrganizationSnapshot | null = null;
@@ -80,6 +81,7 @@ export function CalendarRefsModal({
   const addPerson = (emp: OrganizationEmployeeRow) => {
     setPeople((prev) => {
       if (prev.some((p) => p.employeeId === emp.employeeId)) return prev;
+      if (prev.length >= MAX_CALENDAR_REF_PEOPLE) return prev;
       const deptName = snapshot?.departments.find((d) => d.deptId === emp.deptId)?.deptName ?? null;
       return [...prev, { employeeId: emp.employeeId, name: emp.name, positionName: emp.positionName, deptName }];
     });
@@ -90,6 +92,8 @@ export function CalendarRefsModal({
 
   const deptLabel = (id: string) => snapshot?.departments.find((d) => d.deptId === id)?.deptName ?? id;
   const selectedCount = people.length + deptIds.length;
+  const overLimit = people.length > MAX_CALENDAR_REF_PEOPLE;
+  const atLimit = people.length >= MAX_CALENDAR_REF_PEOPLE;
 
   return (
     <CdModal open={open} onClose={onClose} title="선택 대상 지정" size="lg">
@@ -117,6 +121,9 @@ export function CalendarRefsModal({
               <span className="text-[13px] font-extrabold cd-text">선택한 대상</span>
               <span className="text-[11px] font-extrabold rounded-md px-[7px] py-0.5" style={{ background: "var(--cd-primary-soft)", color: "var(--cd-primary)" }}>
                 {selectedCount}
+              </span>
+              <span className="ml-auto text-[11px] font-semibold" style={{ color: atLimit ? "var(--cd-warning)" : "var(--cd-faint)" }}>
+                개인 {people.length} / {MAX_CALENDAR_REF_PEOPLE}
               </span>
             </div>
 
@@ -171,9 +178,17 @@ export function CalendarRefsModal({
           </div>
         </div>
 
+        {atLimit && !all && (
+          <p className="text-[12px] font-semibold" style={{ color: overLimit ? "var(--cd-error)" : "var(--cd-warning)" }}>
+            {overLimit
+              ? `개인은 최대 ${MAX_CALENDAR_REF_PEOPLE}명까지 저장됩니다. ${people.length - MAX_CALENDAR_REF_PEOPLE}명을 빼 주세요.`
+              : `개인은 최대 ${MAX_CALENDAR_REF_PEOPLE}명까지 지정할 수 있습니다. 더 많이 보려면 부서 일괄을 쓰세요.`}
+          </p>
+        )}
+
         <div className="flex items-center gap-2 pt-1 border-t cd-hairline-c">
           <p className="text-[11px] cd-text-faint flex-1">
-            선택한 대상의 휴가·출장·교육 일정이 캘린더의 &lsquo;선택&rsquo; 태그로 표시됩니다. 인원 수 제한이 없습니다.
+            선택한 대상의 휴가·출장·교육 일정이 캘린더의 &lsquo;선택&rsquo; 태그로 표시됩니다. 홈 캘린더와 같은 선택을 씁니다.
           </p>
           <CdButton size="sm" onClick={onClose}>
             취소
@@ -181,6 +196,7 @@ export function CalendarRefsModal({
           <CdButton
             size="sm"
             variant="primary"
+            disabled={overLimit}
             onClick={() => onSave({ all, deptIds, employeeIds: people.map((p) => p.employeeId) })}
           >
             저장

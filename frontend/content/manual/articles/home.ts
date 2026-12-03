@@ -25,7 +25,7 @@ export const HOME_ARTICLES: ManualArticle[] = [
             "권한이 없는 카드는 목록에 나오지 않습니다. 예를 들어 영업 카드는 영업 담당자에게만 보입니다.",
             "캘린더 카드의 태그(본인·영업·부서·선택 등)를 눌러 보이는 일정을 고릅니다.",
           ] },
-          { kind: "tip", text: "홈 캘린더의 ‘선택’ 대상(최대 10명)과 일정 메뉴의 ‘선택’ 대상은 서로 다른 설정입니다." },
+          { kind: "tip", text: "홈 캘린더의 ‘선택’ 대상(개인 최대 12명)은 일정 메뉴·휴대폰 앱의 ‘선택’ 대상과 같은 설정입니다. 한 곳에서 바꾸면 다른 곳에도 반영됩니다." },
         ],
       },
       {
@@ -82,6 +82,6 @@ export const HOME_ARTICLES: ManualArticle[] = [
       "components/home/widgets/InvoiceInboxCard.tsx",
       "components/contracts/TaxInvoiceIssueModal.tsx",
     ],
-    reviewedAt: "2026-11-20",
+    reviewedAt: "2026-12-03",
   },
 ];

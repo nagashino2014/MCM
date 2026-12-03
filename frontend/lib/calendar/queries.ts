@@ -202,6 +202,7 @@ export async function listCalendarEvents(params: {
         summary: stripHtml(doc.values.reason),
         docId: doc.docId,
         status: doc.status,
+        subjectIds: doc.employeeId ? [doc.employeeId] : [],
       });
     }
 
@@ -244,6 +245,7 @@ export async function listCalendarEvents(params: {
         summary: r.note != null ? String(r.note) : null,
         docId: null,
         status: null,
+        subjectIds: [String(r.employee_id)],
       });
     }
 
@@ -273,6 +275,7 @@ export async function listCalendarEvents(params: {
         summary: stripHtml(doc.values.purpose),
         docId: doc.docId,
         status: doc.status,
+        subjectIds: doc.employeeId ? [doc.employeeId] : [],
       });
     }
 
@@ -300,6 +303,7 @@ export async function listCalendarEvents(params: {
         summary: stripHtml(doc.values.edu_content),
         docId: doc.docId,
         status: doc.status,
+        subjectIds: doc.employeeId ? [doc.employeeId] : [],
       });
     }
   }
@@ -431,6 +435,8 @@ export async function listCalendarEvents(params: {
         canEdit: canEditEntry(r, access),
         canceled: r.isCanceled,
         status: null,
+        // 미팅은 대상 집합에 든 참석자, 회의·면접은 집합에 든 참석자(없으면 빈 배열 — 사람별 숨김 대상 아님).
+        subjectIds: r.attendeeIds.filter((id) => targets.has(id)),
       });
     }
   }

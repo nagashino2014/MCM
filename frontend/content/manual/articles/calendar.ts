@@ -10,6 +10,8 @@ export const CALENDAR_ARTICLES: ManualArticle[] = [
     audience: ["staff", "head", "exec", "admin"],
     summary: [
       "내 일정·부서 일정·회의·면접·차량·할 일을 한 달력에서 봅니다. 위쪽 태그로 보이는 종류를 고릅니다.",
+      "달력 왼쪽 위 [[주간]] · [[월간]]으로 보기를 바꿉니다. 주간은 종일 일정과 시간대별 일정을 나눠 보여 줍니다.",
+      "왼쪽 ‘선택 인원’ 목록에서 체크를 풀면 그 사람 일정만 잠시 숨깁니다. 이 선택은 홈 캘린더와 같습니다.",
       "날짜 칸을 누르면 출장·휴가·교육 신청(전자결재)이나 회의·면접·미팅 등록을 시작합니다.",
       "할 일 막대를 다른 날짜로 끌어 놓으면 할 날(마감일)이 바뀝니다.",
     ],
@@ -21,11 +23,40 @@ export const CALENDAR_ARTICLES: ManualArticle[] = [
           { kind: "image", src: "/manual/shots/calendar.webp", alt: "일정 화면 — 월 달력과 태그" },
           { kind: "p", text: "달력 위 태그(본인·부서·영업·선택·차량·회의·면접·할 일)를 눌러 켜고 끕니다. 고른 상태는 저장되어 다음에도 유지됩니다." },
           { kind: "list", items: [
-            "‘선택’은 내가 지정한 사람·부서의 일정입니다. 부서 단위로 지정하면 인사이동이 자동 반영되고, [[전사 전체]]를 켜면 개별 선택은 무시됩니다.",
+            "‘선택’은 내가 지정한 사람·부서의 일정입니다. 개인은 최대 12명까지 지정하고, 더 많이 보려면 부서 단위로 지정합니다. 부서 단위는 인사이동이 자동 반영되고, [[전사 전체]]를 켜면 개별 선택은 무시됩니다.",
+            "‘선택’ 대상은 홈 캘린더·휴대폰 앱과 같은 설정입니다. 어느 곳에서 바꾸든 다른 곳에도 반영됩니다.",
             "‘영업’은 영업 권한이 있을 때만, ‘면접’은 참석자·면접 관리자에게만 보입니다.",
             "태그마다 색이 다릅니다 — ‘본인’은 밝은 파랑, ‘선택’은 남색, ‘할 일’은 연보라.",
             "‘할 일’은 날짜가 있는 하위 작업(마일스톤)이 있으면 상위 막대 대신 ‘상위 제목 - 하위 제목’ 하위 작업만 표시됩니다.",
             "한 칸에 다 보이지 않으면 날짜 칸 아래 ‘+N’을 누릅니다. 그날의 일정이 모두 담긴 목록 창이 열리고, 일정을 누르면 아래 목록의 그 일정 카드로 갑니다(날짜 칸의 빈 곳을 누르면 종전처럼 일정 추가 메뉴가 열립니다).",
+          ] },
+        ],
+      },
+      {
+        id: "week",
+        title: "주간 화면",
+        blocks: [
+          { kind: "p", text: "달력 왼쪽 위 [[주간]]을 누르면 일요일부터 토요일까지 한 주를 7열로 봅니다. [[월간]]을 누르면 월 달력으로 돌아가고, 고른 보기는 이 PC 에 기억됩니다." },
+          { kind: "list", items: [
+            "맨 위 ‘종일’ 줄에는 시각이 없는 일정(휴가·출장·교육·차량·할 일)과 여러 날에 걸친 일정이 막대로 놓입니다.",
+            "그 아래 시간 축에는 회의·면접·미팅·영업처럼 시각이 있는 일정이 시작~종료 시각만큼의 길이로 놓입니다. 종료 시각이 없으면 1시간으로 그립니다.",
+            "같은 시간에 겹친 일정은 칸을 나눠 나란히 보입니다.",
+            "이번 주를 볼 때는 오늘 열이 옅게 칠해지고, 현재 시각에 붉은 선이 그어집니다.",
+            "오른쪽 위 화살표로 앞·뒤 주로 옮기고, [[오늘]]을 누르면 이번 주로 돌아옵니다. 빈 칸을 누르면 그날 일정 추가 메뉴가 열립니다.",
+          ] },
+          { kind: "tip", text: "할 일 막대를 끌어 날짜를 옮기는 기능은 월간 화면에서만 됩니다." },
+        ],
+      },
+      {
+        id: "people",
+        title: "선택 인원 목록",
+        blocks: [
+          { kind: "p", text: "달력 왼쪽(좁은 화면에서는 위쪽)에 ‘선택’으로 지정한 사람이 이름·점·체크박스로 나열됩니다. 숫자는 지금 보는 달·주에 걸린 그 사람의 일정 수입니다." },
+          { kind: "list", items: [
+            "체크를 풀면 그 사람의 ‘선택’ 일정만 달력과 아래 목록에서 숨깁니다. 선택 목록에서 빼는 것과는 달라서, 다시 체크하면 바로 보입니다. 체크 상태도 저장됩니다.",
+            "‘전체’ 체크로 한꺼번에 보이거나 숨깁니다. 부서·전사 일괄로 지정한 대상은 한 줄로 묶여 함께 숨겨집니다.",
+            "연필 단추나 위쪽 [[선택 대상 지정]]으로 사람을 더하거나 뺍니다.",
+            "‘선택’ 태그가 꺼져 있으면 목록이 흐려지고, [[켜기]]로 바로 켭니다.",
           ] },
         ],
       },
@@ -58,8 +89,8 @@ export const CALENDAR_ARTICLES: ManualArticle[] = [
         ],
       },
     ],
-    keywords: ["일정", "캘린더", "달력", "회의", "면접", "미팅", "정기 회의", "출장 신청", "휴가 신청"],
-    sources: ["components/calendar/CalendarBoard.tsx", "components/calendar/ScheduleCalendar.tsx", "components/calendar/DayActionModal.tsx", "components/calendar/MeetingRulesModal.tsx", "components/calendar/CalendarEntryModal.tsx", "components/calendar/CalendarRefsModal.tsx"],
-    reviewedAt: "2026-11-27",
+    keywords: ["일정", "캘린더", "달력", "주간", "월간", "선택 인원", "관심 캘린더", "회의", "면접", "미팅", "정기 회의", "출장 신청", "휴가 신청"],
+    sources: ["components/calendar/CalendarBoard.tsx", "components/calendar/ScheduleCalendar.tsx", "components/calendar/ScheduleWeekView.tsx", "components/calendar/CalendarPeoplePanel.tsx", "components/calendar/DayActionModal.tsx", "components/calendar/MeetingRulesModal.tsx", "components/calendar/CalendarEntryModal.tsx", "components/calendar/CalendarRefsModal.tsx"],
+    reviewedAt: "2026-12-03",
   },
 ];

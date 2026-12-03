@@ -1,10 +1,13 @@
 // 일정 메뉴(G6-C) 사용자 설정 로드/저장 — lib/home/layout.ts 의 upsert 패턴 동형.
 // 저장 테이블: calendar_prefs (infra/aws/125_calendar_prefs.sql)
+// '선택' 대상(refs)은 홈 캘린더 위젯·일정 메뉴·모바일 앱이 함께 쓰는 단일 원천이다(2026-12-03, 382 에서 홈 값 병합).
 
 import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
 import {
   CALENDAR_TAG_KEYS,
   DEFAULT_CALENDAR_PREFS,
+  MAX_CALENDAR_REF_PEOPLE,
+  REFS_BULK_KEY,
   type CalendarPrefs,
   type CalendarRefs,
   type CalendarTagKey,
@@ -32,11 +35,13 @@ function normalizeRefs(value: unknown): CalendarRefs {
   const v = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const strArr = (x: unknown) =>
     Array.isArray(x) ? [...new Set(x.filter((s) => typeof s === "string" && s.trim()).map(String))] : [];
-  return {
-    employeeIds: strArr(v.employeeIds),
-    deptIds: strArr(v.deptIds),
-    all: v.all === true,
-  };
+  const employeeIds = strArr(v.employeeIds);
+  const deptIds = strArr(v.deptIds);
+  const all = v.all === true;
+  // 숨김은 지금 선택에 남아 있는 대상만 — 목록에서 뺀 사람의 숨김 표시는 버린다.
+  const hasBulk = all || deptIds.length > 0;
+  const hiddenIds = strArr(v.hiddenIds).filter((id) => (id === REFS_BULK_KEY ? hasBulk : employeeIds.includes(id)));
+  return { employeeIds, deptIds, all, hiddenIds };
 }
 
 export async function loadCalendarPrefs(userId: string): Promise<CalendarPrefs> {
@@ -51,11 +56,21 @@ export async function loadCalendarPrefs(userId: string): Promise<CalendarPrefs> 
   };
 }
 
+/**
+ * 새로 저장하는 개별 인원은 상한(12명)까지만 받는다. 읽을 때는 자르지 않는다 —
+ * 상한 이전(무제한)에 저장된 값이 조용히 사라지지 않게, 화면이 초과를 알리고 줄이게 한다.
+ */
+function clampRefs(refs: CalendarRefs): CalendarRefs {
+  if (refs.employeeIds.length <= MAX_CALENDAR_REF_PEOPLE) return refs;
+  const employeeIds = refs.employeeIds.slice(0, MAX_CALENDAR_REF_PEOPLE);
+  return { ...refs, employeeIds, hiddenIds: (refs.hiddenIds ?? []).filter((id) => id === REFS_BULK_KEY || employeeIds.includes(id)) };
+}
+
 export async function saveCalendarPrefs(userId: string, input: Partial<CalendarPrefs>): Promise<void> {
   const current = await loadCalendarPrefs(userId);
   const next: CalendarPrefs = {
     tags: input.tags ? normalizeTags(input.tags) : current.tags,
-    refs: input.refs ? normalizeRefs(input.refs) : current.refs,
+    refs: input.refs ? clampRefs(normalizeRefs(input.refs)) : current.refs,
   };
   await withDbWrite(async (db) => {
     await db.run(

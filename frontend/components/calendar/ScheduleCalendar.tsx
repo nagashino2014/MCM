@@ -5,8 +5,9 @@
 // 날짜 셀 클릭(onDayClick)은 일정 메뉴에서는 일정 추가 메뉴, 휴무일 지정 화면에서는 휴무일 지정으로 쓴다.
 // 복수 태그 동시 표시로 밀도가 높아 레인을 3→4로 늘렸다. 초과분은 셀 하단 "+N" — 누르면 그날 일정 전체 목록(2026-11-27 직원 요청 38).
 // 드래그 재일정(onEventDrop): canDrag 가 true 인 바(할 일)는 다른 날짜 셀로 끌어 놓을 수 있다 — HTML5 DnD, 셀은 drop 대상.
+// headerStart: 연·월 제목 앞에 놓는 슬롯(일정 메뉴의 '주간 / 월간' 전환, 2026-12-03).
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { CALENDAR_TAG_LABELS, TAG_COLOR, TAG_INK, type CalendarEvent } from "@/lib/calendar/types";
 import { CdModal } from "@/components/cdash/CdModal";
@@ -41,6 +42,7 @@ export function ScheduleCalendar({
   holidayRev = 0,
   canDrag,
   onEventDrop,
+  headerStart,
 }: {
   events: CalendarEvent[];
   /** 표시 연도 — 데이터 로드가 월 단위라 부모가 소유한다. */
@@ -59,6 +61,8 @@ export function ScheduleCalendar({
   canDrag?: (ev: CalendarEvent) => boolean;
   /** 바를 다른 날짜 셀에 놓았을 때(같은 날짜면 호출하지 않는다). */
   onEventDrop?: (ev: CalendarEvent, iso: string) => void;
+  /** 헤더 좌측(연·월 앞) 슬롯. */
+  headerStart?: ReactNode;
 }) {
   const now = new Date();
   const [openMenu, setOpenMenu] = useState<null | "year" | "month">(null);
@@ -170,6 +174,8 @@ export function ScheduleCalendar({
     <div className="cd-card-bg rounded-2xl border cd-border-c p-3 min-w-0">
       <div className="relative flex items-center justify-between mb-3">
         {/* 좌측 연·월 타이틀 그룹 + 오늘 */}
+        <div className="flex items-center gap-2 min-w-0 flex-wrap">
+        {headerStart && <div className="shrink-0">{headerStart}</div>}
         <div className="relative flex items-center gap-1">
           <button type="button" onClick={(e) => { e.stopPropagation(); setOpenMenu(openMenu === "year" ? null : "year"); }}
             className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl hover:bg-[color:var(--cd-surface)] transition">
@@ -212,6 +218,7 @@ export function ScheduleCalendar({
               </div>
             </div>
           )}
+        </div>
         </div>
 
         <div className="flex items-center gap-2.5 shrink-0">

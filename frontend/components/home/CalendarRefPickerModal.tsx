@@ -2,7 +2,7 @@
 
 // 홈 캘린더 '참조 지정' 모달(HC-A) — 좌: 조직도 트리, 우: 선택된 인원 카드 + 태그.
 // 트리에서 인원(자식 노드)을 누를 때마다 우측에 태그가 생기고, 태그의 × 로 제거한다.
-// 최대 10명. 저장은 home_layouts.calendar_refs(사용자 설정)로 서버에 남는다.
+// 최대 12명(2026-12-03 10→12). 저장은 일정 메뉴·모바일과 같은 calendar_prefs.refs(/api/calendar/prefs)로 서버에 남는다.
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
@@ -11,8 +11,9 @@ import { CdButton } from "@/components/cdash/CdButton";
 import { CdAvatar } from "@/components/cdash/CdAvatar";
 import OrganizationTree from "@/components/admin/users/OrganizationTree";
 import type { OrganizationEmployeeRow, OrganizationSnapshot } from "@/components/admin/users/types";
+import { MAX_CALENDAR_REF_PEOPLE } from "@/lib/calendar/types";
 
-export const MAX_CALENDAR_REFS = 10;
+export const MAX_CALENDAR_REFS = MAX_CALENDAR_REF_PEOPLE;
 
 /** 조직도 스냅샷은 세션 중 1회만 받는다(OrgPickerModal 과 같은 관례). */
 let snapshotCache: OrganizationSnapshot | null = null;
@@ -27,11 +28,14 @@ export interface CalendarRef {
 export function CalendarRefPickerModal({
   open,
   initial,
+  hasBulk = false,
   onClose,
   onSave,
 }: {
   open: boolean;
   initial: string[];
+  /** 일정 메뉴에서 부서·전사 일괄 대상도 지정해 두었는지 — 안내 문구용(여기서는 개별 인원만 고친다). */
+  hasBulk?: boolean;
   onClose: () => void;
   onSave: (employeeIds: string[]) => void;
 }) {
@@ -79,7 +83,8 @@ export function CalendarRefPickerModal({
           deptName: deptName(e.deptId),
         }))
     );
-    setNotice(null);
+    // 상한 이전(일정 메뉴 무제한 시절)에 더 많이 지정해 둔 경우 — 줄여야 저장할 수 있다.
+    setNotice(initial.length > MAX_CALENDAR_REFS ? `최대 ${MAX_CALENDAR_REFS}명까지 저장됩니다. ${initial.length - MAX_CALENDAR_REFS}명을 빼 주세요.` : null);
   }, [open, snapshot, initial]);
 
   const add = (emp: OrganizationEmployeeRow) => {
@@ -167,12 +172,18 @@ export function CalendarRefPickerModal({
 
         <div className="flex items-center gap-2 pt-1 border-t cd-hairline-c">
           <p className="text-[11px] cd-text-faint flex-1">
-            선택한 인원의 휴가 일정이 캘린더의 &lsquo;선택&rsquo; 태그로 표시됩니다.
+            선택한 인원의 휴가 일정이 캘린더의 &lsquo;선택&rsquo; 태그로 표시됩니다. 일정 메뉴와 같은 선택을 씁니다.
+            {hasBulk && " 일정 메뉴에서 지정한 부서·전사 일괄 대상도 함께 표시됩니다."}
           </p>
           <CdButton size="sm" onClick={onClose}>
             취소
           </CdButton>
-          <CdButton size="sm" variant="primary" onClick={() => onSave(picked.map((p) => p.employeeId))}>
+          <CdButton
+            size="sm"
+            variant="primary"
+            disabled={picked.length > MAX_CALENDAR_REFS}
+            onClick={() => onSave(picked.map((p) => p.employeeId))}
+          >
             저장
           </CdButton>
         </div>

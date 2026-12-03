@@ -2,7 +2,8 @@
 
 // 홈 우측 상단 — 월 캘린더 카드(HC-A).
 // 좌상단 톱니 '참조 지정' + 연·월 + 오늘 pill + 월 이동, 그 아래 태그 7종(본인·영업·부서·선택·차량·회의·면접).
-// 선택한 한 종류만 격자/오늘 일정에 반영되며, 선택 태그와 참조 인원은 서버(home_layouts)에 저장된다.
+// 선택한 한 종류만 격자/오늘 일정에 반영되며, 선택 태그는 서버(home_layouts)에 저장된다.
+// 참조 인원은 일정 메뉴·모바일 앱과 같은 선택(calendar_prefs.refs, /api/calendar/prefs)을 쓴다(2026-12-03 통합).
 // 데이터원: 영업=/api/sales/schedule, 인적(휴가)·차량=/api/home/calendar (차량은 G6-C에서 연결).
 // 회의·면접=/api/calendar — 일정 메뉴와 같은 조회·열람 권한을 사용한다.
 
@@ -12,7 +13,14 @@ import { ChevronLeft, ChevronRight, Settings2, X } from "lucide-react";
 import { ACTIVITY_TYPE_META, type SalesActivityType } from "@/lib/sales/types";
 import { CALENDAR_TAGS, HOME_CALENDAR_H, HOME_TODAY_LIMIT, type CalendarTagKey } from "@/lib/home/widgets";
 import { homeCalendarEntryDays } from "@/lib/home/calendar-events";
-import { TAG_COLOR, TAG_COLOR_STRONG, TAG_INK, type CalendarEvent } from "@/lib/calendar/types";
+import {
+  DEFAULT_CALENDAR_PREFS,
+  TAG_COLOR,
+  TAG_COLOR_STRONG,
+  TAG_INK,
+  type CalendarEvent,
+  type CalendarRefs,
+} from "@/lib/calendar/types";
 import { CalendarRefPickerModal } from "@/components/home/CalendarRefPickerModal";
 
 interface Activity {
@@ -86,7 +94,11 @@ export function ScheduleCalendarCard() {
   const [calendarEntries, setCalendarEntries] = useState<CalendarEvent[]>([]);
   // 태그는 단일 선택 — 여러 종류를 겹쳐 켜면 격자에 일정이 넘쳐 읽히지 않는다.
   const [tag, setTag] = useState<CalendarTagKey>("self");
-  const [refs, setRefs] = useState<string[]>([]);
+  // 일정 메뉴와 공유하는 '선택' 조건 전체(부서·전사 일괄·숨김 포함) — 위젯은 개별 인원만 고치고 나머지는 그대로 돌려 저장한다.
+  const [refsCond, setRefsCond] = useState<CalendarRefs>({ ...DEFAULT_CALENDAR_PREFS.refs });
+  const refs = refsCond.employeeIds;
+  // 참조 인원을 바꾸면 '선택' 일정을 다시 받는다(서버가 저장된 선택으로 조회하므로 저장 완료 뒤).
+  const [refsRev, setRefsRev] = useState(0);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [salesDenied, setSalesDenied] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
@@ -109,7 +121,14 @@ export function ScheduleCalendarCard() {
         if (!d || !alive) return;
         // 저장 스키마는 배열이지만 단일 선택이므로 첫 값만 쓴다.
         if (Array.isArray(d.calendarTags) && d.calendarTags.length > 0) setTag(d.calendarTags[0]);
-        if (Array.isArray(d.calendarRefs)) setRefs(d.calendarRefs);
+      })
+      .catch(() => {
+        /* 기본값 유지 */
+      });
+    fetch("/api/calendar/prefs", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.refs && alive) setRefsCond(d.refs as CalendarRefs);
       })
       .catch(() => {
         /* 기본값 유지 */
@@ -119,7 +138,7 @@ export function ScheduleCalendarCard() {
     };
   }, []);
 
-  const persist = (next: { calendarTags?: CalendarTagKey[]; calendarRefs?: string[] }) => {
+  const persist = (next: { calendarTags?: CalendarTagKey[] }) => {
     fetch("/api/home/layout", {
       method: "PUT",
       headers: { "content-type": "application/json" },
@@ -213,7 +232,7 @@ export function ScheduleCalendarCard() {
     return () => {
       alive = false;
     };
-  }, [month, leaveScope]);
+  }, [month, leaveScope, refsRev]);
 
   // 회의·면접·할 일 — 서버가 참석자·관리자·담당 열람 범위를 판정한 통합 일정만 표시한다.
   useEffect(() => {
@@ -579,16 +598,30 @@ export function ScheduleCalendarCard() {
       <CalendarRefPickerModal
         open={pickerOpen}
         initial={refs}
+        hasBulk={refsCond.all || refsCond.deptIds.length > 0}
         onClose={() => setPickerOpen(false)}
         onSave={(ids) => {
-          setRefs(ids);
+          const next: CalendarRefs = { ...refsCond, employeeIds: ids };
+          setRefsCond(next);
           setPickerOpen(false);
+          // 일정 메뉴·모바일과 같은 저장소 — 개별 인원만 바꾸고 부서·전사 일괄·숨김은 그대로 둔다.
+          fetch("/api/calendar/prefs", {
+            method: "PUT",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ refs: next }),
+          })
+            .then((r) => (r.ok ? r.json() : null))
+            .then((d) => {
+              if (d?.refs) setRefsCond(d.refs as CalendarRefs);
+              setRefsRev((v) => v + 1);
+            })
+            .catch(() => {
+              /* 저장 실패는 화면 동작을 막지 않는다 */
+            });
           // 지정했는데 안 보이는 혼란을 막기 위해 '선택' 태그로 전환한다(단일 선택).
           if (ids.length > 0 && tag !== "refs") {
             setTag("refs");
-            persist({ calendarRefs: ids, calendarTags: ["refs"] });
-          } else {
-            persist({ calendarRefs: ids });
+            persist({ calendarTags: ["refs"] });
           }
         }}
       />

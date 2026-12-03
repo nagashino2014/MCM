@@ -115,18 +115,42 @@ export interface CalendarEvent {
   status: "in_progress" | "approved" | null;
   /** 할 일(kind todo) 전용 — 바가 놓인 날짜가 할 날(do_date)인지 마감일(due_date)인지. 드래그 재일정이 어느 날짜를 바꿀지 정한다. */
   dateField?: "do" | "due";
+  /**
+   * 이 일정의 주인(본인·부서·선택 대상 집합에 든 employee_id) — 휴가·출장·교육은 기안자, 미팅은 해당 참석자.
+   * 일정 메뉴 좌측 '선택 인원' 체크박스가 사람별로 숨기는 데 쓴다(2026-12-03).
+   */
+  subjectIds?: string[];
 }
 
-/** '선택' 태그 대상 조건 — 저장은 조건, 조회 시 인원으로 확장(인사이동 자동 반영). */
+/**
+ * '선택' 태그 대상 조건 — 저장은 조건, 조회 시 인원으로 확장(인사이동 자동 반영).
+ * 홈 캘린더 위젯·일정 메뉴·모바일 앱이 모두 이 값(calendar_prefs.refs) 하나를 쓴다(2026-12-03 통합 — 이전엔 홈만 home_layouts.calendar_refs).
+ */
 export interface CalendarRefs {
   employeeIds: string[];
   deptIds: string[];
   all: boolean;
+  /**
+   * 일정 메뉴 좌측 체크박스를 푼 대상 — 선택 목록에는 남기고 화면에서만 숨긴다.
+   * employee_id 또는 부서·전사 일괄 묶음(REFS_BULK_KEY).
+   */
+  hiddenIds?: string[];
 }
+
+/** 개별 지정 인원 상한(홈 위젯·일정 메뉴 공통, 2026-12-03 10→12). 부서·전사 일괄은 별도. */
+export const MAX_CALENDAR_REF_PEOPLE = 12;
+
+/** hiddenIds 안에서 '부서·전사 일괄 대상' 묶음을 가리키는 키. */
+export const REFS_BULK_KEY = "@bulk";
 
 export interface CalendarPrefs {
   tags: CalendarTagKey[];
   refs: CalendarRefs;
+}
+
+/** GET /api/calendar/prefs 응답 — 설정 + 개별 지정 인원의 이름·직급(좌측 목록·홈 위젯 표시용). */
+export interface CalendarPrefsResponse extends CalendarPrefs {
+  refPeople: CalendarPerson[];
 }
 
 export const DEFAULT_CALENDAR_PREFS: CalendarPrefs = {

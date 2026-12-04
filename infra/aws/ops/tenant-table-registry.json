@@ -59,7 +59,18 @@
         "d_date"
       ],
       "pkAction": "composite (tenant_id, e_idno, d_date) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "adt_attendance_raw_tk_e_idno_d_date",
+          "columns": [
+            "tenant_id",
+            "e_idno",
+            "d_date"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "089_adt_attendance.sql"
@@ -138,6 +149,17 @@
             "service_subtype",
             "version"
           ]
+        },
+        {
+          "name": "agreement_templates_tk_service_type_service_subtype_version",
+          "columns": [
+            "tenant_id",
+            "service_type",
+            "service_subtype",
+            "version"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -158,16 +180,6 @@
       ],
       "pkAction": "keep",
       "naturalKeys": [
-        {
-          "name": null,
-          "columns": [
-            "budget_id",
-            "ym",
-            "pct"
-          ],
-          "where": null,
-          "action": "safe"
-        },
         {
           "name": "ux_ai_budget_alerts_dedup",
           "columns": [
@@ -234,7 +246,17 @@
         "setting_key"
       ],
       "pkAction": "composite (tenant_id, setting_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "ai_settings_tk_setting_key",
+          "columns": [
+            "tenant_id",
+            "setting_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -477,7 +499,17 @@
         "action_id"
       ],
       "pkAction": "composite (tenant_id, action_id) — approval_forms 와 묶음",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "approval_form_actions_tk_action_id",
+          "columns": [
+            "tenant_id",
+            "action_id"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "202_frm_p1_forms.sql",
@@ -502,7 +534,17 @@
         "folder_id"
       ],
       "pkAction": "composite (tenant_id, folder_id) — 양식 폴더 시드",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "approval_form_folders_tk_folder_id",
+          "columns": [
+            "tenant_id",
+            "folder_id"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "084_e_approval_core.sql"
@@ -538,7 +580,18 @@
         "version"
       ],
       "pkAction": "composite (tenant_id, form_id, version) — approval_forms 와 묶음",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "approval_form_versions_tk_form_id_version",
+          "columns": [
+            "tenant_id",
+            "form_id",
+            "version"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "saved_by"
       ],
@@ -592,7 +645,17 @@
         "form_id"
       ],
       "pkAction": "composite (tenant_id, form_id) — 코드 상수 frm-*(QUOTE_FORM_ID 등)",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "approval_forms_tk_form_id",
+          "columns": [
+            "tenant_id",
+            "form_id"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "created_by"
       ],
@@ -685,7 +748,17 @@
         "form_id"
       ],
       "pkAction": "composite (tenant_id, form_id) — form_id 기준 결재선 틀",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "approval_line_templates_tk_form_id",
+          "columns": [
+            "tenant_id",
+            "form_id"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -780,6 +853,15 @@
             "tenant_id",
             "dedup_key"
           ]
+        },
+        {
+          "name": "approval_notify_log_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -800,7 +882,17 @@
         "event"
       ],
       "pkAction": "composite (tenant_id, event) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "approval_notify_settings_tk_event",
+          "columns": [
+            "tenant_id",
+            "event"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "091_approval_notify.sql",
@@ -820,7 +912,17 @@
         "org_folder"
       ],
       "pkAction": "composite (tenant_id, org_folder) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "approval_org_folder_policies_tk_org_folder",
+          "columns": [
+            "tenant_id",
+            "org_folder"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "304_approval_org_folder_policies.sql"
@@ -969,7 +1071,18 @@
         "work_date"
       ],
       "pkAction": "composite (tenant_id, adt_emp_no, work_date) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "attendance_daily_tk_adt_emp_no_work_date",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no",
+            "work_date"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "employee_id"
       ],
@@ -988,7 +1101,17 @@
         "adt_emp_no"
       ],
       "pkAction": "composite (tenant_id, adt_emp_no) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "attendance_emp_aliases_tk_adt_emp_no",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "employee_id"
       ],
@@ -1008,7 +1131,17 @@
         "adt_emp_no"
       ],
       "pkAction": "composite (tenant_id, adt_emp_no) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "attendance_ignored_emp_tk_adt_emp_no",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "created_by"
       ],
@@ -1046,7 +1179,18 @@
         "week_start"
       ],
       "pkAction": "composite (tenant_id, adt_emp_no, week_start) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "attendance_weekly_tk_adt_emp_no_week_start",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no",
+            "week_start"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "employee_id"
       ],
@@ -1137,6 +1281,15 @@
             "tenant_id",
             "account_no"
           ]
+        },
+        {
+          "name": "bank_accounts_tk_account_no",
+          "columns": [
+            "tenant_id",
+            "account_no"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -1155,7 +1308,17 @@
         "remitter_name_norm"
       ],
       "pkAction": "composite (tenant_id, remitter_name_norm) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "bank_remitter_links_tk_remitter_name_norm",
+          "columns": [
+            "tenant_id",
+            "remitter_name_norm"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "170_barobill_finance.sql"
@@ -1184,6 +1347,15 @@
             "tenant_id",
             "dedup_key"
           ]
+        },
+        {
+          "name": "bank_transactions_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -1297,6 +1469,15 @@
             "tenant_id",
             "org_name"
           ]
+        },
+        {
+          "name": "bid_package_forms_tk_org_name",
+          "columns": [
+            "tenant_id",
+            "org_name"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -1348,7 +1529,17 @@
         "bid_type"
       ],
       "pkAction": "composite (tenant_id, bid_type) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "bid_view_configs_tk_bid_type",
+          "columns": [
+            "tenant_id",
+            "bid_type"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -1473,7 +1664,18 @@
         "period_half"
       ],
       "pkAction": "composite (tenant_id, period_year, period_half) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "bonus_period_settings_tk_period_year_period_half",
+          "columns": [
+            "tenant_id",
+            "period_year",
+            "period_half"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -1715,7 +1917,17 @@
         "store_corp_num"
       ],
       "pkAction": "composite (tenant_id, store_corp_num) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "card_merchant_links_tk_store_corp_num",
+          "columns": [
+            "tenant_id",
+            "store_corp_num"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "170_barobill_finance.sql"
@@ -1796,6 +2008,16 @@
             "match_type",
             "match_value"
           ]
+        },
+        {
+          "name": "card_store_rules_tk_match_type_match_value",
+          "columns": [
+            "tenant_id",
+            "match_type",
+            "match_value"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -1971,7 +2193,18 @@
         "version"
       ],
       "pkAction": "composite (tenant_id, content_key, version) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "catalog_content_versions_tk_content_key_version",
+          "columns": [
+            "tenant_id",
+            "content_key",
+            "version"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "saved_by"
       ],
@@ -1994,7 +2227,17 @@
         "content_key"
       ],
       "pkAction": "composite (tenant_id, content_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "catalog_contents_tk_content_key",
+          "columns": [
+            "tenant_id",
+            "content_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -2077,7 +2320,17 @@
         "figure_key"
       ],
       "pkAction": "composite (tenant_id, figure_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "catalog_external_figures_tk_figure_key",
+          "columns": [
+            "tenant_id",
+            "figure_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -2177,7 +2430,17 @@
         "slot_key"
       ],
       "pkAction": "composite (tenant_id, slot_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "catalog_infographic_prefs_tk_slot_key",
+          "columns": [
+            "tenant_id",
+            "slot_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -2416,6 +2679,15 @@
             "tenant_id",
             "dm_key"
           ]
+        },
+        {
+          "name": "chat_rooms_tk_dm_key",
+          "columns": [
+            "tenant_id",
+            "dm_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -2450,7 +2722,18 @@
         "day"
       ],
       "pkAction": "composite (tenant_id, month, day) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "company_annual_holidays_tk_month_day",
+          "columns": [
+            "tenant_id",
+            "month",
+            "day"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "created_by"
       ],
@@ -2513,7 +2796,17 @@
         "holiday_date"
       ],
       "pkAction": "composite (tenant_id, holiday_date) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "company_holidays_tk_holiday_date",
+          "columns": [
+            "tenant_id",
+            "holiday_date"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "created_by"
       ],
@@ -2580,6 +2873,15 @@
             "group_id",
             "normalized_name"
           ]
+        },
+        {
+          "name": "contact_import_companies_tk_normalized_name",
+          "columns": [
+            "group_id",
+            "normalized_name"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -2609,6 +2911,15 @@
             "group_id",
             "dedupe_key"
           ]
+        },
+        {
+          "name": "contact_import_rows_tk_dedupe_key",
+          "columns": [
+            "group_id",
+            "dedupe_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -2928,7 +3239,17 @@
         "option_name"
       ],
       "pkAction": "composite (tenant_id, option_name) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "contract_industry_options_tk_option_name",
+          "columns": [
+            "tenant_id",
+            "option_name"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "011_trash_soft_delete.sql",
@@ -3091,6 +3412,15 @@
           ],
           "where": null,
           "action": "safe"
+        },
+        {
+          "name": "contract_service_subtypes_tk_subtype_id",
+          "columns": [
+            "tenant_id",
+            "subtype_id"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -3125,6 +3455,24 @@
             "tenant_id",
             "label"
           ]
+        },
+        {
+          "name": "contract_service_types_tk_type_id",
+          "columns": [
+            "tenant_id",
+            "type_id"
+          ],
+          "where": null,
+          "action": "safe"
+        },
+        {
+          "name": "contract_service_types_tk_label",
+          "columns": [
+            "tenant_id",
+            "label"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -3297,7 +3645,19 @@
         "seq"
       ],
       "pkAction": "composite (tenant_id, rule_key, year, seq) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "doc_no_pool_tk_rule_key_year_seq",
+          "columns": [
+            "tenant_id",
+            "rule_key",
+            "year",
+            "seq"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "267_internal_notice_number_format.sql"
@@ -3317,7 +3677,18 @@
         "year"
       ],
       "pkAction": "composite (tenant_id, rule_key, year) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "doc_no_sequences_tk_rule_key_year",
+          "columns": [
+            "tenant_id",
+            "rule_key",
+            "year"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "135_official_letters.sql",
@@ -3578,6 +3949,24 @@
             "tenant_id",
             "adt_emp_no"
           ]
+        },
+        {
+          "name": "employee_profiles_tk_employee_no",
+          "columns": [
+            "tenant_id",
+            "employee_no"
+          ],
+          "where": "employee_no IS NOT NULL",
+          "action": "safe"
+        },
+        {
+          "name": "employee_profiles_tk_adt_emp_no",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no"
+          ],
+          "where": "adt_emp_no IS NOT NULL",
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -3623,7 +4012,17 @@
         "category_key"
       ],
       "pkAction": "composite (tenant_id, category_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "expense_categories_tk_category_key",
+          "columns": [
+            "tenant_id",
+            "category_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "170_barobill_finance.sql",
@@ -3655,6 +4054,15 @@
             "tenant_id",
             "row_ref"
           ]
+        },
+        {
+          "name": "expense_settlement_items_tk_row_ref",
+          "columns": [
+            "tenant_id",
+            "row_ref"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -4061,6 +4469,16 @@
             "match_type",
             "facility_ids_key"
           ]
+        },
+        {
+          "name": "facility_merge_exclusions_tk_match_type_facility_ids_key",
+          "columns": [
+            "group_id",
+            "match_type",
+            "facility_ids_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -4159,7 +4577,18 @@
         "identifier"
       ],
       "pkAction": "composite (group_id, source, identifier) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "facility_quality_profile_cache_tk_source_identifier",
+          "columns": [
+            "group_id",
+            "source",
+            "identifier"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "220_facility_quality.sql"
@@ -4190,7 +4619,18 @@
         "day"
       ],
       "pkAction": "composite (group_id, source, day) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "facility_quality_source_requests_tk_source_day",
+          "columns": [
+            "group_id",
+            "source",
+            "day"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "220_facility_quality.sql"
@@ -4226,7 +4666,17 @@
         "size_tier"
       ],
       "pkAction": "composite (tenant_id, size_tier) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "file_retention_policies_tk_size_tier",
+          "columns": [
+            "tenant_id",
+            "size_tier"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -5531,7 +5981,17 @@
         "key"
       ],
       "pkAction": "composite (tenant_id, key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "intel_briefing_runtime_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "321_scheduled_intelligence_briefings.sql"
@@ -5744,6 +6204,15 @@
             "group_id",
             "candidate_key"
           ]
+        },
+        {
+          "name": "intel_facility_candidates_tk_candidate_key",
+          "columns": [
+            "group_id",
+            "candidate_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -5848,6 +6317,15 @@
             "tenant_id",
             "dedup_key"
           ]
+        },
+        {
+          "name": "intel_notification_outbox_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -5869,7 +6347,18 @@
         "request_key"
       ],
       "pkAction": "composite (tenant_id, operation_scope, request_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "intel_operation_keys_tk_operation_scope_request_key",
+          "columns": [
+            "tenant_id",
+            "operation_scope",
+            "request_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "actor_user_id"
       ],
@@ -6011,6 +6500,15 @@
             "tenant_id",
             "ingestion_key"
           ]
+        },
+        {
+          "name": "intel_projects_tk_ingestion_key",
+          "columns": [
+            "tenant_id",
+            "ingestion_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -6120,7 +6618,17 @@
         "setting_key"
       ],
       "pkAction": "composite (tenant_id, setting_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "intel_settings_tk_setting_key",
+          "columns": [
+            "tenant_id",
+            "setting_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -6153,6 +6661,16 @@
             "source",
             "external_id"
           ]
+        },
+        {
+          "name": "intel_signal_feedback_tk_source_external_id",
+          "columns": [
+            "tenant_id",
+            "source",
+            "external_id"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -6187,6 +6705,16 @@
             "source",
             "external_id"
           ]
+        },
+        {
+          "name": "intel_signals_tk_source_external_id",
+          "columns": [
+            "tenant_id",
+            "source",
+            "external_id"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -6317,7 +6845,17 @@
         "match_norm"
       ],
       "pkAction": "composite (tenant_id, match_norm) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "journal_party_accounts_tk_match_norm",
+          "columns": [
+            "tenant_id",
+            "match_norm"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "178_journal_core.sql"
@@ -6384,6 +6922,16 @@
             "kind",
             "version"
           ]
+        },
+        {
+          "name": "labor_contract_templates_tk_kind_version",
+          "columns": [
+            "tenant_id",
+            "kind",
+            "version"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -6423,7 +6971,17 @@
         "round"
       ],
       "pkAction": "composite (tenant_id, round) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "leave_notice_templates_tk_round",
+          "columns": [
+            "tenant_id",
+            "round"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "088_leave_promotion.sql"
@@ -6491,7 +7049,17 @@
         "key"
       ],
       "pkAction": "composite (tenant_id, key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "leave_types_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "086_leave_types.sql",
@@ -6581,7 +7149,17 @@
         "years"
       ],
       "pkAction": "composite (tenant_id, years) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "longevity_reward_rules_tk_years",
+          "columns": [
+            "tenant_id",
+            "years"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "223_employee_self_service.sql"
@@ -6877,6 +7455,15 @@
             "tenant_id",
             "dedup_key"
           ]
+        },
+        {
+          "name": "mail_send_log_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -6931,7 +7518,17 @@
         "key"
       ],
       "pkAction": "composite (tenant_id, key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "mail_settings_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [],
       "createdIn": "097_mail_send_log.sql"
@@ -7068,7 +7665,17 @@
         "metric_key"
       ],
       "pkAction": "composite (tenant_id, metric_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "metric_definitions_tk_metric_key",
+          "columns": [
+            "tenant_id",
+            "metric_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "created_by"
       ],
@@ -7140,6 +7747,15 @@
             "tenant_id",
             "dedup_key"
           ]
+        },
+        {
+          "name": "mobile_push_log_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -7171,6 +7787,15 @@
             "tenant_id",
             "expo_token"
           ]
+        },
+        {
+          "name": "mobile_push_tokens_tk_expo_token",
+          "columns": [
+            "tenant_id",
+            "expo_token"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -7210,6 +7835,15 @@
             "tenant_id",
             "letter_no"
           ]
+        },
+        {
+          "name": "official_letters_tk_letter_no",
+          "columns": [
+            "tenant_id",
+            "letter_no"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -7242,6 +7876,16 @@
             "fiscal_year",
             "account_code"
           ]
+        },
+        {
+          "name": "opening_balances_tk_fiscal_year_account_code",
+          "columns": [
+            "tenant_id",
+            "fiscal_year",
+            "account_code"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -7646,7 +8290,17 @@
         "template_id"
       ],
       "pkAction": "composite (tenant_id, template_id) — 코드 상수 tpl-*(tpl-system-admin·tpl-ceo 등)",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "permission_templates_tk_template_id",
+          "columns": [
+            "tenant_id",
+            "template_id"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "created_by"
       ],
@@ -7773,6 +8427,15 @@
             "group_id",
             "decision_no"
           ]
+        },
+        {
+          "name": "permits_tk_decision_no",
+          "columns": [
+            "group_id",
+            "decision_no"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -7860,6 +8523,15 @@
             "tenant_id",
             "position_name"
           ]
+        },
+        {
+          "name": "positions_tk_position_name",
+          "columns": [
+            "tenant_id",
+            "position_name"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -7942,6 +8614,16 @@
             "service_type",
             "stage_order"
           ]
+        },
+        {
+          "name": "process_stage_templates_tk_service_type_stage_order",
+          "columns": [
+            "tenant_id",
+            "service_type",
+            "stage_order"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -8100,6 +8782,15 @@
             "tenant_id",
             "storage_key"
           ]
+        },
+        {
+          "name": "purchase_contract_documents_tk_storage_key",
+          "columns": [
+            "tenant_id",
+            "storage_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -8247,6 +8938,15 @@
             "tenant_id",
             "quote_no"
           ]
+        },
+        {
+          "name": "quotations_tk_quote_no",
+          "columns": [
+            "tenant_id",
+            "quote_no"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -8396,22 +9096,6 @@
       "pkAction": "keep",
       "naturalKeys": [
         {
-          "name": null,
-          "columns": [
-            "service_type",
-            "service_subtype",
-            "version"
-          ],
-          "where": null,
-          "action": "scope",
-          "to": [
-            "tenant_id",
-            "service_type",
-            "service_subtype",
-            "version"
-          ]
-        },
-        {
           "name": "uq_quote_rate_sets_scope",
           "columns": [
             "service_type",
@@ -8428,6 +9112,18 @@
             "version",
             "coalesce(facility_id, '')"
           ]
+        },
+        {
+          "name": "quote_rate_sets_tk_75a3f883",
+          "columns": [
+            "tenant_id",
+            "service_type",
+            "service_subtype",
+            "version",
+            "(coalesce(facility_id, ''))"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -8450,7 +9146,17 @@
         "code"
       ],
       "pkAction": "composite (tenant_id, code) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "quote_situation_codes_tk_code",
+          "columns": [
+            "tenant_id",
+            "code"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "136_quotations.sql",
@@ -8742,7 +9448,17 @@
         "setting_key"
       ],
       "pkAction": "composite (tenant_id, setting_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "regulatory_filing_settings_tk_setting_key",
+          "columns": [
+            "tenant_id",
+            "setting_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "updated_by"
       ],
@@ -8774,6 +9490,15 @@
             "tenant_id",
             "dedup_key"
           ]
+        },
+        {
+          "name": "regulatory_filings_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -8910,6 +9635,15 @@
             "tenant_id",
             "reg_no"
           ]
+        },
+        {
+          "name": "rule_documents_tk_reg_no",
+          "columns": [
+            "tenant_id",
+            "reg_no"
+          ],
+          "where": "kind = 'internal' AND reg_no IS NOT NULL",
+          "action": "safe"
         }
       ],
       "personColumns": [],
@@ -9186,7 +9920,17 @@
         "key"
       ],
       "pkAction": "composite (tenant_id, key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "semantic_concepts_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "114_semantic_concepts.sql",
@@ -9508,7 +10252,17 @@
         "email"
       ],
       "pkAction": "composite (tenant_id, email) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "tax_invoice_issuer_emails_tk_email",
+          "columns": [
+            "tenant_id",
+            "email"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [
         "created_by"
       ],
@@ -9813,7 +10567,18 @@
         "kind_key"
       ],
       "pkAction": "composite (tenant_id, type_key, kind_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "todo_milestone_kinds_tk_type_key_kind_key",
+          "columns": [
+            "tenant_id",
+            "type_key",
+            "kind_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "302_todo_work_types.sql"
@@ -9905,7 +10670,17 @@
         "type_key"
       ],
       "pkAction": "composite (tenant_id, type_key) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "todo_work_types_tk_type_key",
+          "columns": [
+            "tenant_id",
+            "type_key"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "302_todo_work_types.sql"
@@ -10049,7 +10824,17 @@
         "rank_from"
       ],
       "pkAction": "composite (tenant_id, rank_from) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "trip_lodging_allowance_rules_tk_rank_from",
+          "columns": [
+            "tenant_id",
+            "rank_from"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "224_approval_link_integrity.sql"
@@ -10160,6 +10945,24 @@
           "where": "email_local IS NOT NULL",
           "action": "keep-global",
           "why": "메일 주소 앞자리 = 전역 유일(관리 전용 계정은 NULL)"
+        },
+        {
+          "name": "users_tk_email",
+          "columns": [
+            "tenant_id",
+            "email"
+          ],
+          "where": null,
+          "action": "safe"
+        },
+        {
+          "name": "users_tk_login_id",
+          "columns": [
+            "tenant_id",
+            "login_id"
+          ],
+          "where": "login_id IS NOT NULL",
+          "action": "safe"
         }
       ],
       "personColumns": [
@@ -11423,7 +12226,17 @@
         "target_year"
       ],
       "pkAction": "composite (tenant_id, target_year) — 자연 키 PK",
-      "naturalKeys": [],
+      "naturalKeys": [
+        {
+          "name": "yearend_rule_policies_tk_target_year",
+          "columns": [
+            "tenant_id",
+            "target_year"
+          ],
+          "where": null,
+          "action": "safe"
+        }
+      ],
       "personColumns": [],
       "seededIn": [
         "242_yearend_rule_policies.sql"

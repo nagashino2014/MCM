@@ -51,7 +51,7 @@ export async function recordSignalFeedback(
         signal_type, signal_grade, industry_relevance, summary, url,
         max_similarity, similar_signal_id, detail_note, deleted_by, created_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
-     ON CONFLICT (source, external_id) DO UPDATE
+     ON CONFLICT (tenant_id, source, external_id) DO UPDATE
        SET reason = EXCLUDED.reason,
            max_similarity = EXCLUDED.max_similarity,
            similar_signal_id = EXCLUDED.similar_signal_id,

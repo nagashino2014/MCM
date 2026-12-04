@@ -103,7 +103,7 @@ async function claimSend(dedupKey: string, mailboxId: string): Promise<string | 
       await db.exec(
         `INSERT INTO mail_send_log (send_id, mailbox_id, dedup_key, created_at)
          VALUES ($1, $2, $3, $4)
-         ON CONFLICT (dedup_key) DO NOTHING
+         ON CONFLICT (tenant_id, dedup_key) DO NOTHING
          RETURNING send_id`,
         [newId("msl"), mailboxId, dedupKey, new Date().toISOString()]
       )

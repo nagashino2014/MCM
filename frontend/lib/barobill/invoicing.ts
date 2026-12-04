@@ -217,7 +217,7 @@ export async function saveIssuerEmail(email: string, label: string | null, actor
     await db.run(
       `INSERT INTO tax_invoice_issuer_emails (email, label, created_by)
        VALUES ($1, $2, $3)
-       ON CONFLICT (email) DO UPDATE SET label = EXCLUDED.label`,
+       ON CONFLICT (tenant_id, email) DO UPDATE SET label = EXCLUDED.label`,
       [address, label?.trim() || null, actorUserId],
     );
   });

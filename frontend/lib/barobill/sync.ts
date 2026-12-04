@@ -60,7 +60,7 @@ export async function syncRegistry(): Promise<{ accounts: number; cards: number 
       await db.run(
         `INSERT INTO bank_accounts (account_id, bank_code, bank_name, account_no, account_alias, collect_cycle, barobill_status, created_at)
          VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7, $8)
-         ON CONFLICT (account_no) DO UPDATE SET
+         ON CONFLICT (tenant_id, account_no) DO UPDATE SET
            bank_code = EXCLUDED.bank_code, bank_name = EXCLUDED.bank_name,
            collect_cycle = EXCLUDED.collect_cycle, barobill_status = EXCLUDED.barobill_status,
            updated_at = $8`,
@@ -164,7 +164,7 @@ export async function syncBankAccount(
             remitter_name_raw, remitter_name_norm, trans_type, trans_office, remark1, remark2,
             bank_ref, dedup_key, raw_json, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), NULLIF($11, ''), NULLIF($12, ''), $13, $14, $15::jsonb, $16)
-         ON CONFLICT (dedup_key) DO NOTHING`,
+         ON CONFLICT (tenant_id, dedup_key) DO NOTHING`,
         [
           hashId("btx", dedupKey),
           accountId,

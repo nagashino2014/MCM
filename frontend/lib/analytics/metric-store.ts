@@ -51,7 +51,7 @@ export async function saveMetric(item: Omit<MetricItem, "version" | "updatedAt">
     await txn.run(
       `INSERT INTO metric_definitions (metric_key, label, description, definition, visibility, created_by, version, active, created_at, updated_at)
        VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $9)
-       ON CONFLICT (metric_key) DO UPDATE SET
+       ON CONFLICT (tenant_id, metric_key) DO UPDATE SET
          label = EXCLUDED.label, description = EXCLUDED.description, definition = EXCLUDED.definition,
          visibility = EXCLUDED.visibility, version = EXCLUDED.version, active = EXCLUDED.active, updated_at = EXCLUDED.updated_at`,
       [

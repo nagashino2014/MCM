@@ -61,7 +61,7 @@ export async function POST(req: NextRequest) {
            $2,
            $2
          )
-         ON CONFLICT (option_name) DO NOTHING`,
+         ON CONFLICT (tenant_id, option_name) DO NOTHING`,
         [optionName, now]
       );
     });

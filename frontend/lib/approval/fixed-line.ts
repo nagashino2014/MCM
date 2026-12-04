@@ -313,7 +313,7 @@ export async function saveLineTemplate(
       await txn.run(
         `INSERT INTO approval_line_templates (form_id, steps, enforce_when, enabled, updated_by, updated_at)
          VALUES ($1, $2::jsonb, $3::jsonb, $4, $5, $6)
-         ON CONFLICT (form_id) DO UPDATE SET
+         ON CONFLICT (tenant_id, form_id) DO UPDATE SET
            steps = EXCLUDED.steps, enforce_when = EXCLUDED.enforce_when, enabled = EXCLUDED.enabled,
            updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,
         [formId, JSON.stringify(steps), enforceWhen ? JSON.stringify(enforceWhen) : null, input.enabled ? 1 : 0, actorUserId, now]

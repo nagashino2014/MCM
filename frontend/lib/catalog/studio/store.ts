@@ -191,7 +191,7 @@ export async function saveInfographicPref(slotKey: string, infoType: string, var
   await withDbWrite(async (txn) => {
     await txn.run(
       `INSERT INTO catalog_infographic_prefs (slot_key, info_type, variant, updated_at, updated_by) VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (slot_key) DO UPDATE SET info_type = EXCLUDED.info_type, variant = EXCLUDED.variant, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
+       ON CONFLICT (tenant_id, slot_key) DO UPDATE SET info_type = EXCLUDED.info_type, variant = EXCLUDED.variant, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
       [slotKey, infoType, variant, new Date().toISOString(), actorUserId]
     );
   });

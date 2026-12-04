@@ -60,7 +60,7 @@ export async function saveAnnualHoliday(
     await db.run(
       `INSERT INTO company_annual_holidays (month, day, name, reason, created_by, created_at, updated_at)
        VALUES ($1,$2,$3,$4,$5, now()::text, now()::text)
-       ON CONFLICT (month, day) DO UPDATE SET
+       ON CONFLICT (tenant_id, month, day) DO UPDATE SET
          name = EXCLUDED.name, reason = EXCLUDED.reason, updated_at = now()::text`,
       [input.month, input.day, input.name, input.reason, actorUserId ?? null]
     );
@@ -199,7 +199,7 @@ export async function saveCompanyHoliday(
     await db.run(
       `INSERT INTO company_holidays (holiday_date, name, reason, note, created_by, created_at, updated_at)
        VALUES ($1::date,$2,$3,$4,$5, now()::text, now()::text)
-       ON CONFLICT (holiday_date) DO UPDATE SET
+       ON CONFLICT (tenant_id, holiday_date) DO UPDATE SET
          name = EXCLUDED.name, reason = EXCLUDED.reason, note = EXCLUDED.note, updated_at = now()::text`,
       [input.date, input.name, input.reason, input.note ?? null, actorUserId ?? null]
     );

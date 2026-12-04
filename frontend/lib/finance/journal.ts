@@ -834,7 +834,7 @@ async function applyConfirm(
         await db.run(
           `INSERT INTO journal_party_accounts (match_norm, account_code, label_snapshot, confirm_count, last_confirmed_at, created_at)
            VALUES ($1, $2, $3, 1, $4, $4)
-           ON CONFLICT (match_norm) DO UPDATE SET
+           ON CONFLICT (tenant_id, match_norm) DO UPDATE SET
              account_code = EXCLUDED.account_code,
              label_snapshot = EXCLUDED.label_snapshot,
              confirm_count = journal_party_accounts.confirm_count + 1,

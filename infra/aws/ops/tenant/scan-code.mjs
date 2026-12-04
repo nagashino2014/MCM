@@ -64,7 +64,13 @@ for (const f of files) {
     if (reg) {
       const joined = target.join("+");
       const key = reg.naturalKeys.find((k) => k.columns.join("+") === joined);
+      // MT-3 에서 이미 회사·그룹 열을 붙인 대상: 범위화된 고유 키 또는 복합 PK 와 같으면 "scoped".
+      const scopeCol = reg.class === "P" ? "group_id" : "tenant_id";
+      const scopedKey = target[0] === scopeCol && (
+        reg.naturalKeys.some((k) => k.action === "scope" && k.to.join("+") === joined) ||
+        (reg.pkAction.startsWith("composite") && [scopeCol, ...reg.pk].join("+") === joined));
       if (reg.class === "G" || reg.class === "S") action = `class-${reg.class}`;
+      else if (scopedKey) action = "scoped";
       else if (key) action = key.action === "scope" ? `change → (${key.to.join(", ")})` : key.action;
       else if (target.length && target.join(",") === reg.pk.join(",")) action = reg.pkAction.startsWith("composite") ? `change → ${reg.pkAction.split(" — ")[0].replace("composite ", "")}` : "pk-safe";
       else if (!target.length) action = "no-target (DO NOTHING 전체) — 검토";

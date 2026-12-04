@@ -82,7 +82,7 @@ export async function createBonusPlanDraft(
     await db.run(
       `INSERT INTO bonus_period_settings (period_year, period_half, plan_doc_id, updated_by, updated_at)
        VALUES ($1, $2, $3, $4, now()::text)
-       ON CONFLICT (period_year, period_half) DO UPDATE SET
+       ON CONFLICT (tenant_id, period_year, period_half) DO UPDATE SET
          plan_doc_id = EXCLUDED.plan_doc_id,
          updated_by = EXCLUDED.updated_by,
          updated_at = EXCLUDED.updated_at`,

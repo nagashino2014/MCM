@@ -126,7 +126,7 @@ export async function ingestEumGosiItems(
               industry, industry_relevance, created_at, updated_at)
            VALUES ($1,'gosi',$2,NULL,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,NULL,'unmatched','direct','new',
                    'industrial-complex','direct',$11,$11)
-           ON CONFLICT (source, external_id) DO NOTHING
+           ON CONFLICT (tenant_id, source, external_id) DO NOTHING
            RETURNING signal_id`,
           [
             signalId, p.externalId, p.title, p.signalType, p.grade,
@@ -247,7 +247,7 @@ export async function collectGosiSignals(opts: CollectGosiOptions = {}): Promise
               industry, industry_relevance, created_at, updated_at)
            VALUES ($1,'gosi',$2,NULL,$3,$4,$5,$6,$7,$8::jsonb,$9,$10,NULL,'unmatched','direct','new',
                    'industrial-complex','direct',$11,$11)
-           ON CONFLICT (source, external_id) DO NOTHING
+           ON CONFLICT (tenant_id, source, external_id) DO NOTHING
            RETURNING signal_id`,
           [
             signalId, p.externalId, p.title, p.signalType, p.grade,

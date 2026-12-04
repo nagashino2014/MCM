@@ -216,7 +216,7 @@ async function claim(params: {
         `INSERT INTO mobile_push_log
            (push_id, user_id, event_key, dedup_key, target_ref, title, body, link, created_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-         ON CONFLICT (dedup_key) DO NOTHING
+         ON CONFLICT (tenant_id, dedup_key) DO NOTHING
          RETURNING push_id`,
         [
           "mpsh-" + crypto.randomUUID().replace(/-/g, "").slice(0, 14),

@@ -154,7 +154,7 @@ export async function executeClaimedBriefing(run: ClaimedRun, generate = generat
         await tx.run("INSERT INTO intel_rag_briefing_shares(share_id,briefing_id,recipient_user_id,shared_by,created_at) VALUES($1,$2,$3,$4,$5) ON CONFLICT(briefing_id,recipient_user_id) DO NOTHING", [briefingId("irsh"), bid, rcpt.userId, run.profile.ownerUserId, new Date().toISOString()]);
         for (const channel of rcpt.channels.filter(c => json<string[]>(active.channels).includes(c))) {
           if (status === "no_change" && !run.profile.notifyNoChange) continue;
-          await tx.run(`INSERT INTO intel_notification_outbox(delivery_id,dedup_key,profile_id,briefing_id,user_id,channel,kind,payload) VALUES($1,$2,$3,$4,$5,$6,'briefing',$7::jsonb) ON CONFLICT(dedup_key) DO NOTHING`, [briefingId("ibd"), `briefing:${bid}:${rcpt.userId}:${channel}`, run.profileId, bid, rcpt.userId, channel, JSON.stringify({ title: run.profile.name, text: generated.report.trends.slice(0, 3).join("\n"), runId: run.runId, link: `/sales/rag?tab=scheduled&runId=${run.runId}` })]);
+          await tx.run(`INSERT INTO intel_notification_outbox(delivery_id,dedup_key,profile_id,briefing_id,user_id,channel,kind,payload) VALUES($1,$2,$3,$4,$5,$6,'briefing',$7::jsonb) ON CONFLICT(tenant_id,dedup_key) DO NOTHING`, [briefingId("ibd"), `briefing:${bid}:${rcpt.userId}:${channel}`, run.profileId, bid, rcpt.userId, channel, JSON.stringify({ title: run.profile.name, text: generated.report.trends.slice(0, 3).join("\n"), runId: run.runId, link: `/sales/rag?tab=scheduled&runId=${run.runId}` })]);
         }
       }
       // 수동 생성은 정기 증분 기준을 소모하지 않는다.

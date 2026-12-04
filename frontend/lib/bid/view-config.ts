@@ -99,7 +99,7 @@ export async function setViewColumns(bidType: BidType, columns: ViewColumn[], up
     await db.run(
       `INSERT INTO bid_view_configs (bid_type, columns, updated_at, updated_by)
        VALUES ($1, $2::jsonb, $3, $4)
-       ON CONFLICT (bid_type) DO UPDATE SET columns = EXCLUDED.columns, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
+       ON CONFLICT (tenant_id, bid_type) DO UPDATE SET columns = EXCLUDED.columns, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
       [bidType, JSON.stringify(cols), new Date().toISOString(), updatedBy]
     );
   });

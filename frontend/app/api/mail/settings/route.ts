@@ -70,7 +70,7 @@ export async function PUT(req: NextRequest) {
       await withDbWrite(async (db) => {
         await db.run(
           `INSERT INTO mail_settings (key, value, updated_at) VALUES ('total_pool_gb', $1, $2)
-           ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
+           ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
           [String(Math.max(1, Math.round(Number(body.totalPoolGb)))), new Date().toISOString()]
         );
       });

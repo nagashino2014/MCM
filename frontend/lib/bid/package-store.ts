@@ -445,7 +445,7 @@ export async function saveForm(params: {
          (form_id, org_name, display_name, original_filename, content_type, byte_size, storage_key,
           form_profile, created_by, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6, $7, NULL, $8, $9, $9)
-       ON CONFLICT (org_name) DO UPDATE SET
+       ON CONFLICT (tenant_id, org_name) DO UPDATE SET
          display_name = EXCLUDED.display_name,
          original_filename = EXCLUDED.original_filename,
          content_type = EXCLUDED.content_type,

@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
         `INSERT INTO facility_merge_exclusions
           (match_type, match_value, facility_ids_key, facility_ids_json, reason, created_at, created_by)
          VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7)
-         ON CONFLICT (match_type, facility_ids_key) DO UPDATE SET
+         ON CONFLICT (group_id, match_type, facility_ids_key) DO UPDATE SET
            match_value = excluded.match_value,
            facility_ids_json = excluded.facility_ids_json,
            reason = excluded.reason,

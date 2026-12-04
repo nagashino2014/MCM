@@ -205,7 +205,7 @@ export async function saveBonusSettings(
           calc_method, salary_apply_rate, salary_multiplier, updated_by, updated_at)
        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7, $8::jsonb,
                COALESCE($9, 'base'), $10, COALESCE($11, 1.0), $12, now()::text)
-       ON CONFLICT (period_year, period_half) DO UPDATE SET
+       ON CONFLICT (tenant_id, period_year, period_half) DO UPDATE SET
          apply_rate = EXCLUDED.apply_rate,
          contrib_support_pct = EXCLUDED.contrib_support_pct,
          contrib_exec_pct = EXCLUDED.contrib_exec_pct,

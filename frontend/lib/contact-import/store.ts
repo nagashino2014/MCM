@@ -105,7 +105,7 @@ export async function ingestContactFile(
         `INSERT INTO contact_import_rows
            (batch_id, company_id, dedupe_key, person_name, title, department, office_phone, mobile_phone, fax_number, email, address, created_at, updated_at)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$12,$11,$11)
-         ON CONFLICT (dedupe_key) DO UPDATE SET
+         ON CONFLICT (group_id, dedupe_key) DO UPDATE SET
            title = COALESCE(contact_import_rows.title, EXCLUDED.title),
            department = COALESCE(contact_import_rows.department, EXCLUDED.department),
            office_phone = COALESCE(contact_import_rows.office_phone, EXCLUDED.office_phone),

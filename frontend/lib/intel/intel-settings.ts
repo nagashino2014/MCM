@@ -175,7 +175,7 @@ export async function saveIntelSettings(
   await db.run(
     `INSERT INTO intel_settings (setting_key, setting_json, updated_at, updated_by)
      VALUES ($1, $2::jsonb, $3, $4)
-     ON CONFLICT (setting_key) DO UPDATE
+     ON CONFLICT (tenant_id, setting_key) DO UPDATE
        SET setting_json = EXCLUDED.setting_json,
            updated_at = EXCLUDED.updated_at,
            updated_by = EXCLUDED.updated_by`,

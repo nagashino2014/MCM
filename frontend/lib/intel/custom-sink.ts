@@ -168,7 +168,7 @@ export async function collectCustomSource(
               facility_id, match_status, match_type, status,
               industry, industry_relevance, relevance_note, created_at, updated_at)
            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,'direct','new',$14,$15,$16,$17,$17)
-           ON CONFLICT (source, external_id) DO NOTHING
+           ON CONFLICT (tenant_id, source, external_id) DO NOTHING
            RETURNING signal_id`,
           [
             signalId, sourceKey, m.externalId, m.companyName, m.reportName, signalType, grade,

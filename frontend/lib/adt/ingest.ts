@@ -118,7 +118,7 @@ async function recomputeWeek(
         overtime_minutes, overtime_night_minutes, overtime_day_minutes, excess_minutes,
         night_minutes, days_worked, over_limit, updated_at)
      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now())
-     ON CONFLICT (adt_emp_no, week_start) DO UPDATE SET
+     ON CONFLICT (tenant_id, adt_emp_no, week_start) DO UPDATE SET
         employee_id=EXCLUDED.employee_id, emp_name=EXCLUDED.emp_name,
         worked_minutes=EXCLUDED.worked_minutes, standard_minutes=EXCLUDED.standard_minutes,
         overtime_minutes=EXCLUDED.overtime_minutes, overtime_night_minutes=EXCLUDED.overtime_night_minutes,
@@ -181,7 +181,7 @@ export async function ingestStaging(db: PgDatabase, opts: { batchLimit?: number 
           late_minutes, early_minutes, is_leave_day,
           vendor_over_raw, vendor_night_raw, vendor_total_raw, vendor_allow_raw, source, updated_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20, now())
-       ON CONFLICT (adt_emp_no, work_date) DO UPDATE SET
+       ON CONFLICT (tenant_id, adt_emp_no, work_date) DO UPDATE SET
           employee_id=EXCLUDED.employee_id, emp_name=EXCLUDED.emp_name, dept_snapshot=EXCLUDED.dept_snapshot,
           pos_snapshot=EXCLUDED.pos_snapshot, in_at=EXCLUDED.in_at, out_at=EXCLUDED.out_at,
           present_minutes=EXCLUDED.present_minutes, break_minutes=EXCLUDED.break_minutes,

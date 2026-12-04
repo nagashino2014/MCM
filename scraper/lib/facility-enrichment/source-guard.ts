@@ -10,7 +10,7 @@ export function createSourceGuard(db: Database) {
   async function budget(source: string) {
     const max = dailyLimit(source);
     const reserved = await rows(db, `INSERT INTO facility_quality_source_requests(source,day,requests) VALUES($1,CURRENT_DATE,1)
-      ON CONFLICT(source,day) DO UPDATE SET requests=facility_quality_source_requests.requests+1 WHERE facility_quality_source_requests.requests<$2 RETURNING requests`, [source, max]);
+      ON CONFLICT(group_id,source,day) DO UPDATE SET requests=facility_quality_source_requests.requests+1 WHERE facility_quality_source_requests.requests<$2 RETURNING requests`, [source, max]);
     if (!reserved.length) throw new ProviderError("quota", "일일 조회 한도 도달");
   }
   const navigate: Navigate = async (page: Page, url, source) => {

@@ -161,7 +161,7 @@ export async function POST(req: NextRequest) {
                 remitter_name_raw, remitter_name_norm, trans_type, trans_office, remark1, remark2,
                 bank_ref, dedup_key, source, raw_json, created_at)
              VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), NULLIF($8, ''), NULLIF($9, ''), NULLIF($10, ''), NULLIF($11, ''), NULLIF($12, ''), $13, $14, 'excel', $15::jsonb, $16)
-             ON CONFLICT (dedup_key) DO NOTHING`,
+             ON CONFLICT (tenant_id, dedup_key) DO NOTHING`,
             [
               hashId("btx", dedupKey),
               target.id,

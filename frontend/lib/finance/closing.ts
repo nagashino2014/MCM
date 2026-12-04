@@ -138,7 +138,7 @@ export async function saveOpeningBalance(year: number, accountCode: string, amou
     await db.run(
       `INSERT INTO opening_balances (ob_id, fiscal_year, account_code, amount, memo, created_at)
        VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6)
-       ON CONFLICT (fiscal_year, account_code) DO UPDATE SET amount = EXCLUDED.amount, memo = EXCLUDED.memo, updated_at = $6`,
+       ON CONFLICT (tenant_id, fiscal_year, account_code) DO UPDATE SET amount = EXCLUDED.amount, memo = EXCLUDED.memo, updated_at = $6`,
       [hashId("ob", `${year}:${accountCode}`), year, accountCode, amount, memo ?? "", KST_NOW()],
     );
   });

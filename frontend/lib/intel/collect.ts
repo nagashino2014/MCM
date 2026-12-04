@@ -234,7 +234,7 @@ export async function collectDartSignals(opts: CollectOptions = {}): Promise<Col
               facility_id, match_status, match_type, status,
               industry, industry_relevance, created_at, updated_at)
            VALUES ($1,'dart',$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13,$14,$15,$16,'matched',$17,'new',$18,$19,$20,$20)
-           ON CONFLICT (source, external_id) DO NOTHING
+           ON CONFLICT (tenant_id, source, external_id) DO NOTHING
            RETURNING signal_id`,
           [
             signalId, d.receiptNo, d.corpCode, d.corpName, brn, d.reportName, cls.signalType, cls.grade,
@@ -297,7 +297,7 @@ export async function collectDartSignals(opts: CollectOptions = {}): Promise<Col
               disclosed_at, url, raw_json, summary, counterparty,
               match_status, status, industry, industry_relevance, relevance_note, created_at, updated_at)
            VALUES ($1,'dart',$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,'unmatched','new',$13,$14,$15,$16,$16)
-           ON CONFLICT (source, external_id) DO NOTHING
+           ON CONFLICT (tenant_id, source, external_id) DO NOTHING
            RETURNING signal_id`,
           [
             id("isig"), d.receiptNo, d.corpCode, cls.ordererName, d.reportName, cls.signalType, grade,

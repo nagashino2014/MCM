@@ -22,7 +22,7 @@ export async function registerPushToken(input: {
       `INSERT INTO mobile_push_tokens
          (token_id, user_id, expo_token, platform, device_id, app_version, created_at, last_seen_at)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$7)
-       ON CONFLICT (expo_token) DO UPDATE SET
+       ON CONFLICT (tenant_id, expo_token) DO UPDATE SET
          user_id = EXCLUDED.user_id,
          platform = EXCLUDED.platform,
          device_id = EXCLUDED.device_id,

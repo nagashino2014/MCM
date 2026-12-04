@@ -131,7 +131,7 @@ export async function saveNotifySettings(items: NotifyEventSetting[]): Promise<v
       await db.run(
         `INSERT INTO approval_notify_settings (event, email_enabled, alimtalk_enabled, push_enabled, remind_after_hours, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6)
-         ON CONFLICT (event) DO UPDATE SET email_enabled = EXCLUDED.email_enabled,
+         ON CONFLICT (tenant_id, event) DO UPDATE SET email_enabled = EXCLUDED.email_enabled,
            alimtalk_enabled = EXCLUDED.alimtalk_enabled, push_enabled = EXCLUDED.push_enabled,
            remind_after_hours = EXCLUDED.remind_after_hours, updated_at = EXCLUDED.updated_at`,
         [
@@ -189,7 +189,7 @@ async function claimDedup(dedupKey: string, docId: string, stepId: string | null
       await db.exec(
         `INSERT INTO approval_notify_log (notify_id, doc_id, step_id, event, recipient_user_id, dedup_key, created_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7)
-         ON CONFLICT (dedup_key) DO NOTHING
+         ON CONFLICT (tenant_id, dedup_key) DO NOTHING
          RETURNING notify_id`,
         ["antf-" + crypto.randomUUID().replace(/-/g, "").slice(0, 14), docId, stepId, event, userId, dedupKey, new Date().toISOString()]
       )

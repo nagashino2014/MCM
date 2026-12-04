@@ -226,6 +226,7 @@ CREATE POLICY group_shared ON facilities
   - `386_tenant_keys_contract.sql`(지금 적용 가능): PK 교체 40 · 옛 단일 고유 키 삭제 32 · 복합 FK 12. 385 인덱스를 **같은 이름 그대로** PK로 승격(`PRIMARY KEY USING INDEX`)해 385 재실행 때 중복 인덱스가 안 생긴다. 그 PK를 가리키던 FK 12개(결재 양식·폴더·동작, 권한 템플릿 3, 회사소개서 본문, 계약 분류, 할 일 유형)는 한 트랜잭션에서 지우고 `(tenant_id, 열)` 복합 FK로 다시 단다(NOT VALID → VALIDATE). `ON DELETE SET NULL`은 `SET NULL (열)`로 회사 열을 비우지 않는다(PG15+).
   - `387_tenant_keys_contract_batch.sql`(**선행 필수**): PK 교체 10 · 옛 키 삭제 3 — 고정 revision 754(소스 `123fd75e`의 intel-batch·adt-ingest 번들을 esbuild 메타파일로 추적)가 옛 키로 `ON CONFLICT` 하는 표 11개(ai_settings·intel_settings·intel_signals·intel_signal_feedback·mobile_push_log, ADT 원본·일별·주별·제외 사번·휴무일 2)와 시설 품질 worker 표 2개. **ADT·intel 두 스케줄을 MT-3 1차 이후 revision으로 재고정(보호 태그)하고 worker를 재배포한 뒤에만** 적용한다.
   - 적용 순서: MT-3 1차 next 배포가 서비스에 올라간 뒤 386 → (재고정·worker 재배포) → 387.
+  - **386 적용(12-04)**: PR #238 머지(`048a029c`) 후 적용. 읽기 전용 확인 — 회사 포함 PK 44(386의 40 + 기존 4), 복합 FK 12개 모두 검증됨, 옛 FK·옛 단일 키 0, 387 대상 표의 옛 PK 유지, 무효 인덱스 0, 재무 검사 함수 7개 OK. 앱 배포 없음(next:871 그대로). 387은 보류.
   - 리허설(오늘 덤프한 스테이징 스키마+383~387): 적용·재적용 멱등, 회사 포함 PK 54(대상 50+기존 4), 복합 FK 12개 모두 검증됨, 두 회사가 같은 키를 따로 가짐, 회사를 넘는 FK 거부, 옛 단일 키 0, 재무 검사 함수 7개 OK, `test:tenant-context` 15개 통과.
   - ⚠ 수축 뒤 `users.email`은 회사 안에서만 유일 — 로그인·아이디 찾기·비번 재설정이 회사 조건 없이 이메일로 찾으면 다른 회사 계정과 겹칠 수 있다 → **MT-5 로그인 목록 상자와 함께 회사 조건을 넣기 전에는 다른 회사 계정을 만들지 않는다**. 다른 단일 행 조회(양식 ID 등)는 MT-4 RLS가 회사로 거른다.
   - 남은 MT-3: 386·387 적용(위 순서), 로그인·아이디 찾기·비번 재설정의 회사 조건(MT-5 로그인 목록과 함께), 채번 접두어 회사 설정, 그룹 공유 보조 함수, 계약 분류 속성 데이터화(§6-1), KESI 부서 ID 14곳.

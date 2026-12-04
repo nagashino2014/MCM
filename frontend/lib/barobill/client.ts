@@ -7,6 +7,8 @@
 //   · 반환 음수(1~5자리) = 오류코드 → getErrString으로 메시지 조회
 // - 요금이 실제 발생하는 운영(prod) 전환은 BAROBILL_ENV=prod + 운영 CERTKEY(ECS 태스크 정의 주입)로만.
 
+import { assertIntegration } from "@/lib/tenant/integrations";
+
 const HOSTS = {
   test: "https://testws.baroservice.com",
   prod: "https://ws.baroservice.com",
@@ -94,6 +96,8 @@ export async function soapCall(
   params: Record<string, unknown>,
   options?: { env?: BarobillEnv; timeoutMs?: number },
 ): Promise<string> {
+  // 바로빌 자격증명은 KESI 것뿐 — 다른 회사 문맥이면 호출 전에 막는다(멀티 테넌트 MT-2, KESI 명의 발행 방지).
+  await assertIntegration("barobill");
   const env = options?.env ?? getBarobillConfig().env;
   const url = `${HOSTS[env]}/${service}.asmx`;
   const controller = new AbortController();

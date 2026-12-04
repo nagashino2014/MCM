@@ -10,7 +10,10 @@ process.env.AUTH_SECRET = "tenant-test-secret-0123456789abcdef0123456789";
 import { DEFAULT_TENANT_ID, explicitTenantId, isValidTenantId, runWithTenant } from "../lib/tenant/context";
 import { tenantFromRequestHeaders } from "../lib/tenant/request-tenant";
 import { signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken } from "../lib/auth/mobile-token";
-import { perTenantTick } from "../lib/tenant/route-scope";
+import { perTenantTick, tenantTickMark } from "../lib/tenant/route-scope";
+import { IntegrationNotConfiguredError, integrationAvailable } from "../lib/tenant/integrations";
+import { soapCall } from "../lib/barobill/client";
+import { sendAlimtalk } from "../lib/notify/kakao-solapi";
 import {
   TENANT_FEATURES, TENANT_FEATURE_KEYS, featureOffMarks, featureOfPath, featureOfPermission, featureOfTick, featuresOffOf, isPathFeatureOff,
 } from "../config/tenant-features";
@@ -196,6 +199,27 @@ test("문서 양식·직인: KESI 는 public 파일, 다른 회사는 KESI 파�
   }
 });
 
+test("회사 명의 연동: KESI 만 바로빌·알림톡, 다른 회사는 호출 전에 막힘", async () => {
+  assert.equal(await runWithTenant("kesi", () => integrationAvailable("barobill")), true);
+  assert.equal(await runWithTenant("ecocnm", () => integrationAvailable("barobill")), false);
+  // 네트워크 전에 막힌다(자격증명이 있어도 KESI 명의로 나가지 않게)
+  Object.assign(process.env, { BAROBILL_CERTKEY: "x", BAROBILL_CORPNUM: "5578600306", BAROBILL_ID: "x" });
+  await assert.rejects(runWithTenant("ecocnm", () => soapCall("TI", "GetErrString", {})), IntegrationNotConfiguredError);
+  Object.assign(process.env, { SOLAPI_API_KEY: "k", SOLAPI_API_SECRET: "s", SOLAPI_KAKAO_PF_ID: "p", SOLAPI_KAKAO_TEMPLATE_ID: "t" });
+  const r = await runWithTenant("ecocnm", () => sendAlimtalk({ to: ["01012345678"], text: "x" }));
+  assert.deepEqual(r, { ok: false, skipped: "이 회사의 알림톡 연동 미설정" });
+  for (const k of ["BAROBILL_CERTKEY", "BAROBILL_CORPNUM", "BAROBILL_ID", "SOLAPI_API_KEY", "SOLAPI_API_SECRET", "SOLAPI_KAKAO_PF_ID", "SOLAPI_KAKAO_TEMPLATE_ID"]) delete process.env[k];
+});
+
+test("틱 처리 표시는 회사별", () => {
+  const mark = tenantTickMark("test-tick");
+  runWithTenant("kesi", () => mark.set("2026-12-04T10"));
+  assert.equal(runWithTenant("kesi", () => mark.get()), "2026-12-04T10");
+  assert.equal(runWithTenant("ecocnm", () => mark.get()), undefined); // KESI 가 처리했어도 다른 회사는 아직
+  runWithTenant("kesi", () => mark.set(undefined));
+  assert.equal(runWithTenant("kesi", () => mark.get()), undefined);
+});
+
 const url = process.env.TENANT_TEST_DATABASE_URL;
 
 test("일회용 PostgreSQL: 연결마다 회사 세션 변수", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
@@ -302,4 +326,28 @@ test("일회용 PostgreSQL: 회사 표기·회사 프로필은 그 회사 행만
     assert.equal((await getCompanyProfile()).companyName, "");
     await assert.rejects(saveCompanyProfile({ ...(await getCompanyProfile()) }, null), /아직 저장할 수 없습니다/);
   });
+});
+
+test("일회용 PostgreSQL: 회사 데이터 캐시는 회사별(계약 분류·AI 설정)", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
+  Object.assign(process.env, { DATABASE_URL: url, PGSSL: "disable", PG_POOL_MAX: "2" });
+  const { loadContractServiceTypesWithSource, invalidateContractServiceCache } = await import("../lib/contracts/service-categories-server");
+  const { loadAiSettings, invalidateAiSettingsCache } = await import("../lib/ai/settings");
+  invalidateContractServiceCache();
+  invalidateAiSettingsCache();
+  const kesi = await runWithTenant("kesi", () => loadContractServiceTypesWithSource());
+  assert.ok(kesi.list.length > 0);
+  // 같은 프로세스에서 다른 회사가 KESI 캐시를 받지 않는다(조회는 회사 문맥으로 다시)
+  const { getDb } = await import("../lib/db");
+  const db = await getDb();
+  const seen: string[] = [];
+  const spy = { exec: async (sql: string, p?: unknown[]) => (seen.push(sql), db.exec(sql, p)) } as unknown as typeof db;
+  await runWithTenant("ecocnm", () => loadContractServiceTypesWithSource(spy));
+  assert.ok(seen.length > 0, "다른 회사는 KESI 캐시를 쓰지 않고 다시 조회");
+  seen.length = 0;
+  await runWithTenant("kesi", () => loadContractServiceTypesWithSource(spy));
+  assert.equal(seen.length, 0, "KESI 는 자기 캐시를 쓴다");
+  // AI 설정도 회사마다 따로 읽는다
+  const a = await runWithTenant("kesi", () => loadAiSettings());
+  const b = await runWithTenant("ecocnm", () => loadAiSettings());
+  assert.ok(a && b);
 });

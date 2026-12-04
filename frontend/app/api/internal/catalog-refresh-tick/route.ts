@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, rowsToObjects } from "@/lib/db";
 import { runCatalogRefresh } from "@/lib/catalog/refresh/service";
-import { perTenantTick } from "@/lib/tenant/route-scope";
+import { perTenantTick, tenantTickMark } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -15,7 +15,8 @@ export const maxDuration = 120;
  *    같은 시(KST) 안의 두 번째 호출도 프로세스 메모리로 거른다. ?force=1 은 운영 점검용(시간대·중복 판정 생략).
  */
 const RUN_HOURS = { from: 9, to: 18 };
-const g = globalThis as { __catalogRefreshHour?: string };
+// 이번 시간 처리함 표시 — 회사별(멀티 테넌트 MT-2).
+const doneHour = tenantTickMark("catalog-refresh-tick");
 
 async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
@@ -28,9 +29,9 @@ async function handlePOST(req: NextRequest) {
   const force = req.nextUrl.searchParams.get("force") === "1";
   if (!force) {
     if (hour < RUN_HOURS.from || hour > RUN_HOURS.to) return NextResponse.json({ ok: true, skipped: "outside-window" });
-    if (g.__catalogRefreshHour === slot) return NextResponse.json({ ok: true, skipped: "done-this-hour" });
+    if (doneHour.get() === slot) return NextResponse.json({ ok: true, skipped: "done-this-hour" });
   }
-  g.__catalogRefreshHour = slot;
+  doneHour.set(slot);
   try {
     const db = await getDb();
     const docs = rowsToObjects(await db.exec("SELECT doc_id FROM catalog_documents WHERE status <> 'archived' ORDER BY created_at")).map((r) => String(r.doc_id));
@@ -38,7 +39,7 @@ async function handlePOST(req: NextRequest) {
     for (const docId of docs) results.push(await runCatalogRefresh({ docId, notify: true }));
     return NextResponse.json({ ok: true, results });
   } catch (err) {
-    g.__catalogRefreshHour = undefined; // 다음 틱에 다시
+    doneHour.set(undefined); // 다음 틱에 다시
     console.error("[catalog-refresh-tick] 실패", err);
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }

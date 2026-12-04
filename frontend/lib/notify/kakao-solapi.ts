@@ -9,12 +9,15 @@
  */
 import crypto from "node:crypto";
 import type { ChannelSendResult } from "@/lib/notify/email-ses";
+import { integrationAvailable } from "@/lib/tenant/integrations";
 
 const API_URL = "https://api.solapi.com/messages/v4/send-many/detail";
 /** 알림톡 본문 상한(1,000자) 대비 여유 자르기. */
 const MAX_CONTENT = 900;
 
 export async function sendAlimtalk(input: { to: string[]; text: string }): Promise<ChannelSendResult> {
+  // 알림톡 채널·발신번호는 KESI 것뿐 — 다른 회사 문맥이면 보내지 않는다(멀티 테넌트 MT-2).
+  if (!(await integrationAvailable("solapi"))) return { ok: false, skipped: "이 회사의 알림톡 연동 미설정" };
   const apiKey = (process.env.SOLAPI_API_KEY ?? "").trim();
   const apiSecret = (process.env.SOLAPI_API_SECRET ?? "").trim();
   const pfId = (process.env.SOLAPI_KAKAO_PF_ID ?? "").trim();

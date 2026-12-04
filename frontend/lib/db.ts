@@ -12,7 +12,14 @@
  * SQL itself must use PostgreSQL syntax ($1, $2 placeholders, ON CONFLICT,
  * COALESCE, etc.). The previous SQLite-only forms (?, INSERT OR REPLACE,
  * GROUP_CONCAT) are rewritten as part of the migration.
+ *
+ * 멀티 테넌트(MT-2): 연결을 내줄 때마다 지금 회사(lib/tenant/request-tenant.ts)를 DB 세션 변수
+ * app.tenant_id·app.group_id 로 맞춘다. 연결마다 마지막으로 맞춘 값을 기억해 같은 회사면 왕복을 생략한다.
+ * RLS 는 MT-4 에서 켠다 — 그 전까지 이 변수는 아무 조회 결과도 바꾸지 않는다.
  */
+
+import { DEFAULT_GROUP_ID, DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { resolveTenantId } from "@/lib/tenant/request-tenant";
 
 type SqlExecResult = { columns: string[]; values: unknown[][] };
 
@@ -122,6 +129,102 @@ async function getPool(): Promise<PgPool> {
   }
 }
 
+/** DB 세션 변수로 옮길 회사·그룹. */
+export interface TenantBinding {
+  tenantId: string;
+  groupId: string;
+}
+
+const GROUP_TTL_MS = 5 * 60 * 1000;
+type TenantDbState = {
+  groups: Map<string, { groupId: string; at: number }>;
+  applied: WeakMap<object, string>;
+};
+const globalForTenantDb = globalThis as unknown as { __mcmTenantDb?: TenantDbState };
+const tenantDb: TenantDbState =
+  globalForTenantDb.__mcmTenantDb ??
+  (globalForTenantDb.__mcmTenantDb = { groups: new Map(), applied: new WeakMap() });
+
+/** 회사 → 그룹. tenants 는 플랫폼 표(RLS 없음)라 회사 문맥 없이 풀에서 바로 읽는다. */
+async function groupOfTenant(p: PgPool, tenantId: string): Promise<string> {
+  const hit = tenantDb.groups.get(tenantId);
+  if (hit && Date.now() - hit.at < GROUP_TTL_MS) return hit.groupId;
+  let groupId: string | undefined;
+  try {
+    const r = await p.query("SELECT group_id FROM tenants WHERE tenant_id = $1", [tenantId]);
+    groupId = r.rows[0]?.group_id as string | undefined;
+  } catch (err) {
+    // 383 이전 로컬 DB(회사 표 없음)는 기존 회사 하나로 동작한다.
+    if ((err as { code?: string })?.code === "42P01" && tenantId === DEFAULT_TENANT_ID) groupId = DEFAULT_GROUP_ID;
+    else throw err;
+  }
+  if (!groupId) throw new Error(`등록되지 않은 회사: ${tenantId}`);
+  tenantDb.groups.set(tenantId, { groupId, at: Date.now() });
+  return groupId;
+}
+
+async function resolveBinding(p: PgPool): Promise<TenantBinding> {
+  const tenantId = await resolveTenantId();
+  return { tenantId, groupId: await groupOfTenant(p, tenantId) };
+}
+
+/** 지금 코드가 쓰는 회사·그룹(S3 키·로그 등 DB 밖에서 회사가 필요할 때). */
+export async function currentTenant(): Promise<TenantBinding> {
+  return resolveBinding(await getPool());
+}
+
+/**
+ * 연결의 세션 변수를 회사에 맞춘다. 트랜잭션 밖(autocommit)에서만 부른다 —
+ * 트랜잭션 안에서 바꾼 세션 값은 ROLLBACK 때 되돌아가 기억한 값과 어긋난다.
+ */
+async function applyTenant(client: PgClient, binding: TenantBinding): Promise<void> {
+  const key = binding.tenantId + "|" + binding.groupId;
+  if (tenantDb.applied.get(client) === key) return;
+  tenantDb.applied.delete(client);
+  await client.query(
+    "SELECT set_config('app.tenant_id', $1, false), set_config('app.group_id', $2, false)",
+    [binding.tenantId, binding.groupId],
+  );
+  tenantDb.applied.set(client, key);
+}
+
+type Queryable = { query: (text: string, values?: unknown[]) => Promise<PgQueryResult> };
+
+/**
+ * 풀에서 연결을 빌려 회사를 맞춘 뒤 한 문장을 실행한다(pg-pool 의 pool.query 와 같은 반납 규칙 —
+ * 오류가 난 연결은 폐기한다).
+ */
+class TenantPoolQueryable implements Queryable {
+  constructor(private readonly pool: PgPool, private readonly binding: TenantBinding) {}
+
+  async query(text: string, values?: unknown[]): Promise<PgQueryResult> {
+    const client = await this.pool.connect();
+    let released = false;
+    let failure: Error | undefined;
+    // 대여 중에는 pool 의 유휴 오류 처리가 빠지므로 연결 오류를 직접 받는다(pool.query 와 동일).
+    const onError = (error: Error) => {
+      failure ??= error;
+    };
+    client.on("error", onError);
+    try {
+      await applyTenant(client, this.binding);
+      return await client.query(text, values);
+    } catch (err) {
+      failure ??= err instanceof Error ? err : new Error(String(err));
+      throw err;
+    } finally {
+      if (!released) {
+        released = true;
+        try {
+          client.release(failure);
+        } finally {
+          client.removeListener("error", onError);
+        }
+      }
+    }
+  }
+}
+
 /** Fail the Node runtime startup before serving requests when its DB identity is wrong. */
 export async function assertRuntimeDatabaseRole(): Promise<void> {
   await getPool();
@@ -145,9 +248,9 @@ function toExecResult(qr: PgQueryResult): SqlExecResult[] {
  * (`$1, $2, ...`).
  */
 export class PgDatabase {
-  private readonly client: PgPool | PgClient;
+  private readonly client: Queryable;
 
-  constructor(client: PgPool | PgClient) {
+  constructor(client: Queryable) {
     this.client = client;
   }
 
@@ -175,14 +278,14 @@ export class PgDatabase {
  * iterate with the familiar sql.js `step()` / `getAsObject()` pattern.
  */
 export class PgPreparedStatement {
-  private readonly client: PgPool | PgClient;
+  private readonly client: Queryable;
   private readonly sql: string;
   private currentParams: unknown[] = [];
   private buffered: Record<string, unknown>[] = [];
   private cursor = 0;
   private executed = false;
 
-  constructor(client: PgPool | PgClient, sql: string) {
+  constructor(client: Queryable, sql: string) {
     this.client = client;
     this.sql = sql;
   }
@@ -230,7 +333,7 @@ export class PgPreparedStatement {
  */
 export async function getDb(): Promise<PgDatabase> {
   const p = await getPool();
-  return new PgDatabase(p);
+  return new PgDatabase(new TenantPoolQueryable(p, await resolveBinding(p)));
 }
 
 /**
@@ -243,6 +346,7 @@ export async function withDbWrite<T>(
   options?: { accountingSnapshot?: boolean },
 ): Promise<T> {
   const p = await getPool();
+  const binding = await resolveBinding(p);
   const client = await p.connect();
   let transactionStarted = false;
   const accountingSessionLocks: number[] = [];
@@ -251,6 +355,12 @@ export async function withDbWrite<T>(
   const onClientError = (error: Error) => { discardClient ??= error; };
   client.on("error", onClientError);
   try {
+    try {
+      await applyTenant(client, binding);
+    } catch (error) {
+      discardClient = error instanceof Error ? error : new Error("Tenant session setup failed");
+      throw error;
+    }
     if (options?.accountingSnapshot) {
       // Acquire BEFORE BEGIN: a repeatable-read snapshot taken while waiting for
       // the previous accounting writer could miss its newly inserted closing.
@@ -305,12 +415,20 @@ export async function withDbWrite<T>(
  * callback은 이 db만 사용하며, 조회 결과를 쓰기 허가로 재사용하지 않는다.
  */
 export async function withDbRead<T>(fn: (db: PgDatabase) => Promise<T> | T): Promise<T> {
-  const client = await (await getPool()).connect();
+  const p = await getPool();
+  const binding = await resolveBinding(p);
+  const client = await p.connect();
   let transactionStarted = false;
   let discardClient: Error | undefined;
   const onClientError = (error: Error) => { discardClient ??= error; };
   client.on("error", onClientError);
   try {
+    try {
+      await applyTenant(client, binding);
+    } catch (error) {
+      discardClient = error instanceof Error ? error : new Error("Tenant session setup failed");
+      throw error;
+    }
     // BEGIN 응답이 불명확해도 ROLLBACK을 시도하고, 실패한 연결은 폐기한다.
     transactionStarted = true;
     await client.query("BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");

@@ -6,6 +6,7 @@ import { listEnabledCustomCollectors } from "@/lib/scraper/sources-store";
 import { logScraperRun } from "@/lib/scraper/run-log";
 import { collectBidSource } from "@/lib/bid/bid-sink";
 import { matchAndQueueBidNotices } from "@/lib/bid/match-notify";
+import { perTenantTick } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -64,7 +65,7 @@ async function runPrefetch(slots: string[]): Promise<Array<Record<string, unknow
  * instrumentation 은 edge 로도 번들되어 pg 를 직접 import 할 수 없어 라우트로 위임.
  * AUTH_SECRET 헤더 가드(외부 오호출 방지 — 디스패처 자체도 발송시각·일1회 멱등이라 이중 안전).
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) {
@@ -88,3 +89,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 활성 회사마다 한 번씩 실행한다.
+export const POST = perTenantTick("bid-notify-tick", handlePOST);

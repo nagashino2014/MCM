@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
 import { generateMissingCardSlips } from "@/lib/finance/card-slip";
+import { perTenantTick } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function kstParts(): { date: string; hour: number } {
   return { date: k.toISOString().slice(0, 10), hour: k.getUTCHours() };
 }
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) {
@@ -53,3 +54,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 활성 회사마다 한 번씩 실행한다.
+export const POST = perTenantTick("card-slip-tick", handlePOST);

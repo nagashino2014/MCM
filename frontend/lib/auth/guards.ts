@@ -15,12 +15,15 @@ import { auth } from "./config";
 import { verifyAccessToken } from "./mobile-token";
 import type { Role, UserStatus } from "./users";
 import { hasPermission, type PermissionTarget } from "./rbac";
+import { DEFAULT_TENANT_ID, isValidTenantId } from "@/lib/tenant/context";
 
 export interface AuthContext {
   userId: string;
   email: string;
   role: Role;
   status: UserStatus;
+  /** 로그인한 회사(멀티 테넌트 MT-2). DB 세션 변수는 lib/db.ts 가 따로 정하므로 화면 표시·분기용. */
+  tenantId: string;
 }
 
 /**
@@ -70,6 +73,7 @@ export async function requireSession(): Promise<AuthContext> {
       email: claims.email,
       role: claims.role,
       status: claims.status,
+      tenantId: claims.tenantId,
     };
   }
 
@@ -82,6 +86,7 @@ export async function requireSession(): Promise<AuthContext> {
     email?: string | null;
     role?: Role;
     status?: UserStatus;
+    tenantId?: string;
   };
   if (user.status && user.status !== "active") {
     throw new AuthError("비활성화된 계정입니다.", 401);
@@ -91,6 +96,7 @@ export async function requireSession(): Promise<AuthContext> {
     email: String(user.email ?? ""),
     role: (user.role ?? "member") as Role,
     status: (user.status ?? "active") as UserStatus,
+    tenantId: isValidTenantId(user.tenantId) ? user.tenantId : DEFAULT_TENANT_ID,
   };
 }
 

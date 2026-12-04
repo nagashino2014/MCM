@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyRefreshToken, signAccessToken, signRefreshToken } from "@/lib/auth/mobile-token";
 import { authErrorToResponse } from "@/lib/auth/guards";
 import { findUserByIdStrict } from "@/lib/auth/users";
+import { runWithTenant } from "@/lib/tenant/context";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,7 +38,8 @@ export async function POST(req: NextRequest) {
 
   let fresh;
   try {
-    fresh = await findUserByIdStrict(decoded.userId);
+    // refresh 토큰의 회사로 재확인(tid 없는 옛 토큰은 기존 회사) — 요청에 access 토큰이 없어 문맥을 직접 준다.
+    fresh = await runWithTenant(decoded.tenantId, () => findUserByIdStrict(decoded.userId));
   } catch (err) {
     return authErrorToResponse(err); // 503 — DB 일시 장애
   }
@@ -53,8 +55,9 @@ export async function POST(req: NextRequest) {
       role: fresh.role,
       status: fresh.status,
       mustChangePassword: fresh.mustChangePassword,
+      tenantId: decoded.tenantId,
     }),
-    signRefreshToken(fresh.userId), // 회전(rotation): 매 갱신마다 새 refresh
+    signRefreshToken(fresh.userId, decoded.tenantId), // 회전(rotation): 매 갱신마다 새 refresh
   ]);
 
   return NextResponse.json({ accessToken, refreshToken });

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { runIntegrationWatch } from "@/lib/ops/integration-watch";
 import { kstParts } from "@/lib/ops/integration-watch-core";
 import { isSyncStale, runFinanceSync } from "@/lib/barobill/sync";
+import { perTenantTick } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ const g = globalThis as { __integrationWatchSlot?: string; __integrationFinanceD
 const FIRST_HOUR = 8;
 const LAST_HOUR = 20;
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -53,3 +54,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 활성 회사마다 한 번씩 실행한다.
+export const POST = perTenantTick("integration-watch-tick", handlePOST);

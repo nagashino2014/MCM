@@ -49,6 +49,8 @@ export const edgeAuthConfig: NextAuthConfig = {
         // 권한 요약(lib/auth/perms.ts) — 메뉴 노출·화면 게이트가 읽는다(permsOf 가 [] 로 정규화).
         // 구 토큰(배포 전 발급)은 undefined 로 **그대로 둔다** — authorized 의 1차 차단 유예가 이 값으로 구 토큰을 구분한다(R-2).
         (session.user as { perms?: string[] }).perms = Array.isArray(t.perms) ? (t.perms as string[]) : undefined;
+        // 로그인한 회사(멀티 테넌트 MT-2) — Node 쪽 jwt 콜백이 채운다. DB 판정은 lib/tenant/request-tenant.ts 가 토큰에서 직접 읽는다.
+        (session.user as { tenantId?: string }).tenantId = typeof t.tenantId === "string" ? t.tenantId : undefined;
       }
       return session;
     },

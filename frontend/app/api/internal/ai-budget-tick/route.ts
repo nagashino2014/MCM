@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { evaluateBudgets } from "@/lib/ai/budget";
 import { kstToday } from "@/lib/ai/usage-stats";
+import { perTenantTick } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const maxDuration = 120;
 // callTick 은 모든 틱을 POST 로 부른다 — GET 만 두었을 때 405 로 한 번도 돌지 않았다(2026-10-30).
 const g = globalThis as { __aiBudgetTickDone?: string };
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -32,3 +33,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 활성 회사마다 한 번씩 실행한다.
+export const POST = perTenantTick("ai-budget-tick", handlePOST);

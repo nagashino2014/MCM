@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { LoginLockedError, verifyCredentials, type VerifiedUser } from "@/lib/auth/verify-credentials";
 import { LOGIN_LOCK_MESSAGES } from "@/lib/auth/login-lock";
 import { signAccessToken, signRefreshToken } from "@/lib/auth/mobile-token";
+import { DEFAULT_TENANT_ID, runWithTenant } from "@/lib/tenant/context";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -27,9 +28,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "identifier/password가 필요합니다." }, { status: 400 });
   }
 
+  // 로그인 회사 — MT-5 에서 로그인 화면의 회사 선택값을 받는다. 그 전까지는 기존 회사 하나.
+  const tenantId = DEFAULT_TENANT_ID;
   let user: VerifiedUser | null;
   try {
-    user = await verifyCredentials(identifier, password, req);
+    user = await runWithTenant(tenantId, () => verifyCredentials(identifier, password, req));
   } catch (err) {
     if (err instanceof LoginLockedError) {
       return NextResponse.json({ error: LOGIN_LOCK_MESSAGES[err.reason] }, { status: 429 });
@@ -51,8 +54,9 @@ export async function POST(req: NextRequest) {
       role: user.role,
       status: user.status,
       mustChangePassword: user.mustChangePassword,
+      tenantId,
     }),
-    signRefreshToken(user.id),
+    signRefreshToken(user.id, tenantId),
   ]);
 
   return NextResponse.json({

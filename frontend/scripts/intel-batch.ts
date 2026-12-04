@@ -22,6 +22,7 @@ import { collectBidSource } from "@/lib/bid/bid-sink"; // 백필 루프 전용(�
 import { buildChunkConfig, nextYm, totalMonths, type BackfillState } from "@/lib/scraper/backfill";
 import { logScraperRun } from "@/lib/scraper/run-log";
 import { recordHeartbeat } from "@/lib/ops/heartbeat";
+import { DEFAULT_TENANT_ID, runWithTenant } from "@/lib/tenant/context";
 
 // 외부 연동 감시(316) 심장박동 — 오류 없이 끝나고 1건 이상 훑었을 때만 성공으로 남긴다(0건으로 끝나는 조용한 실패도 잡기 위해).
 const beat = (source: string, scanned: number, error?: unknown) =>
@@ -301,7 +302,8 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((err) => {
+// 회사 문맥(멀티 테넌트 MT-2): intel 수집 배치(KESI 전용 기능) — 기존 회사로 고정.
+runWithTenant(DEFAULT_TENANT_ID, main).catch((err) => {
   console.error("[intel-batch] error", err);
   process.exit(1);
 });

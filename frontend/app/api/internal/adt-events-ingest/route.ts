@@ -3,6 +3,8 @@ import { withDbWrite } from "@/lib/db";
 import { ingestCapsEventFiles } from "@/lib/adt/events";
 import { ingestStaging } from "@/lib/adt/ingest";
 import { recordHeartbeat } from "@/lib/ops/heartbeat";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { fixedTenantRoute } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,7 +15,7 @@ export const dynamic = "force-dynamic";
  * 파싱 → adt_event_raw 적재 → (사번, 일자) 집계 → 스테이징 → 일별·주별 산정까지 동기 처리.
  * 전 단계 멱등이라 같은 파일 재전송에 안전하다.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) {
@@ -51,3 +53,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): KESI ADT 출입 단말 수집기 반입구(§6-4 회사별 수집기는 보류) — 기존 회사로 고정.
+export const POST = fixedTenantRoute(DEFAULT_TENANT_ID, handlePOST);

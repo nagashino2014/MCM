@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveLargeAttachmentDownload } from "@/lib/mail/large-attachments";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { fixedTenantRoute } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -17,7 +19,7 @@ function page(title: string, message: string, status: number): NextResponse {
  * 메일 대용량 첨부 다운로드(261) — 외부 수신자용 무인증 경로(edge-config 허용 목록).
  * 토큰은 무작위 32바이트. 확인되면 5분짜리 presigned GET 으로 넘긴다.
  */
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
+async function handleGET(_req: NextRequest, { params }: { params: Promise<{ token: string }> }) {
   try {
     const { token } = await params;
     const out = await resolveLargeAttachmentDownload(token);
@@ -29,3 +31,6 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ tok
     return page("잠시 후 다시 시도해 주세요", "파일을 준비하는 중 오류가 발생했습니다.", 500);
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 외부 수신자의 대용량 첨부 내려받기(세션 없음) — MT-4 엄격 RLS 전에 토큰→회사 판정으로 바꾼다. 그 전까지 기존 회사로 고정.
+export const GET = fixedTenantRoute(DEFAULT_TENANT_ID, handleGET);

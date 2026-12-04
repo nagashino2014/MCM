@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-01T08:21:25.504Z",
-  "filesScanned": 2257,
+  "generatedAt": "2026-12-04T01:15:47.858Z",
+  "filesScanned": 2260,
   "onConflict": {
     "summary": {
       "pk-safe": 107,
@@ -634,7 +634,7 @@
       },
       {
         "file": "frontend/lib/letter/store.ts",
-        "line": 357,
+        "line": 358,
         "table": "official_letters",
         "target": [
           "letter_no"
@@ -643,7 +643,7 @@
       },
       {
         "file": "frontend/lib/letter/store.ts",
-        "line": 382,
+        "line": 383,
         "table": "doc_no_sequences",
         "target": [
           "rule_key",
@@ -653,7 +653,7 @@
       },
       {
         "file": "frontend/lib/letter/store.ts",
-        "line": 482,
+        "line": 483,
         "table": "doc_no_sequences",
         "target": [
           "rule_key",
@@ -1234,7 +1234,7 @@
         100
       ],
       "frontend/components/mail/MailComposePage.tsx": [
-        94
+        95
       ],
       "frontend/components/mail/MailSignatureManager.tsx": [
         233

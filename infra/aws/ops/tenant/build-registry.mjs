@@ -114,6 +114,38 @@ const GLOBAL_KEEP = {
   "agreement_clause_library:body_hash": "검토: 조항 본문 해시 — 회사별 조항 라이브러리면 scope",
 };
 
+/** 재무 설치 계약(frontend/lib/finance/*-definition-contract.json)이 구조·RLS 속성을 고정한 표 — MT-1/3/4 제외, MT-F 에서 계약과 함께 */
+const FINANCE_PINNED = new Set();
+const financeDir = path.resolve(migrationsDir, "..", "..", "frontend", "lib", "finance");
+for (const f of fs.readdirSync(financeDir).filter((x) => x.endsWith("-definition-contract.json"))) {
+  const json = JSON.parse(fs.readFileSync(path.join(financeDir, f), "utf8"));
+  const c = json.contract ?? json;
+  for (const r of c.installation?.relations ?? []) FINANCE_PINNED.add(r.name);
+  for (const s of c.installation?.structures ?? []) FINANCE_PINNED.add(s.name);
+}
+
+/**
+ * 마이그레이션 적용 스크립트(staging-apply-migrations.ps1 Test-ProtectedDefinitionMutation)가 회계 보호 대상으로 보는 표.
+ * 계약 함수 이름의 첫 토큰 접두어(finance_·payroll_·vat_·r1_·prevent_·reject_ …)로 시작하는 표를 ALTER 하면
+ * 회계 유지보수 절차(-AccountingMaintenance: 앱 중지·연결 배출)로만 적용된다 → 일반 회차(MT-1)에서 빼고 MT-F 로.
+ */
+const ACCOUNTING_GUARD_PREFIXES = new Set();
+{
+  const manifest = JSON.parse(fs.readFileSync(path.join(here, "..", "accounting-definition-migrations.json"), "utf8"));
+  const repoRoot = path.resolve(migrationsDir, "..", "..");
+  for (const cf of manifest.contracts ?? []) {
+    const c = JSON.parse(fs.readFileSync(path.join(repoRoot, cf), "utf8")).contract;
+    for (const f of c.functions ?? []) {
+      const m = /^([a-z][a-z0-9]*_)/.exec(String(f.name).toLowerCase());
+      if (m) ACCOUNTING_GUARD_PREFIXES.add(m[1]);
+    }
+  }
+}
+const isAccountingGuarded = (name) => [...ACCOUNTING_GUARD_PREFIXES].some((p) => name.startsWith(p));
+
+/** S 등급이지만 주소→회사 판정을 위해 tenant_id 열을 갖는 표(§6-3) */
+const S_WITH_TENANT = new Set(["mailbox_addresses", "mail_aliases"]);
+
 // ── 시드 행 탐지(마이그레이션의 INSERT INTO … VALUES/SELECT) ────────────────
 const seeded = new Map(); // table -> Set(files)
 for (const file of fs.readdirSync(migrationsDir).filter((f) => /^\d{3}_.*\.sql$/.test(f)).sort()) {
@@ -174,11 +206,25 @@ for (const [name, t] of Object.entries(inv.tables)) {
   if (/backup|_dup_/.test(name)) flags.push("backup-cleanup-candidate");
   if (reason.startsWith("검토") || reason.includes("검토:")) flags.push("review");
   if (cls === "T" && reason === "default-T") flags.push("review-default");
+  const pinned = FINANCE_PINNED.has(name);
+  if (pinned) flags.push("finance-pinned");
+  const guarded = !pinned && isAccountingGuarded(name);
+  if (guarded) flags.push("accounting-guarded");
+
+  // MT-1(383) 처리 — 재무 설치 계약이 고정한 표와 적용 스크립트의 회계 보호 접두어 표는 MT-F 로 미룬다.
+  let mt1;
+  if (pinned) mt1 = "defer:MT-F (재무 설치 계약 고정 표)";
+  else if (guarded && (cls === "T" || cls === "P")) mt1 = "defer:MT-F (적용 스크립트 회계 보호 접두어)";
+  else if (cls === "T") mt1 = "add tenant_id";
+  else if (cls === "P") mt1 = "add group_id·created_tenant_id·updated_tenant_id";
+  else if (S_WITH_TENANT.has(name)) mt1 = "add tenant_id (S — RLS 없음, 주소→회사 판정용)";
+  else mt1 = "none";
 
   registry[name] = {
     class: cls,
     reason,
     flags,
+    mt1,
     pk,
     pkAction,
     naturalKeys,
@@ -198,5 +244,5 @@ const out = {
 };
 fs.writeFileSync(outPath, JSON.stringify(out, null, 2) + "\n");
 const flagCount = (f) => Object.values(registry).filter((r) => r.flags.includes(f)).length;
-console.log(`T=${counts.T} P=${counts.P} G=${counts.G} S=${counts.S} · seeded=${flagCount("seeded")} finance=${flagCount("finance-contract")} review=${flagCount("review")} naturalKeyTables=${Object.values(registry).filter((r) => r.naturalKeys.length && r.class !== "G").length}`);
+console.log(`T=${counts.T} P=${counts.P} G=${counts.G} S=${counts.S} · pinned=${flagCount("finance-pinned")} guarded=${flagCount("accounting-guarded")} · seeded=${flagCount("seeded")} finance=${flagCount("finance-contract")} review=${flagCount("review")} naturalKeyTables=${Object.values(registry).filter((r) => r.naturalKeys.length && r.class !== "G").length}`);
 console.log(`→ ${path.relative(process.cwd(), outPath)}`);

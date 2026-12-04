@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-01T08:21:24.476Z",
+  "generatedAt": "2026-12-04T01:15:39.024Z",
   "source": "infra/aws/NNN_*.sql 정적 파싱 — 동적 DDL 은 누락 가능, 스테이징 pg_catalog 와 대조 필요",
-  "migrationFiles": 384,
+  "migrationFiles": 385,
   "tables": {
     "absence_statement_requests": {
       "createdIn": "202_frm_p1_forms.sql",

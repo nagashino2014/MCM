@@ -15,6 +15,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "request_id"
       ],
@@ -33,6 +34,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "log_id"
       ],
@@ -51,6 +53,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "e_idno",
         "d_date"
@@ -67,6 +70,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "e_idno",
         "event_at",
@@ -85,6 +89,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "clause_id"
       ],
@@ -112,6 +117,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "template_id"
       ],
@@ -146,6 +152,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "alert_id"
       ],
@@ -185,6 +192,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "budget_id"
       ],
@@ -202,6 +210,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "model_family",
         "effective_from"
@@ -220,6 +229,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "setting_key"
       ],
@@ -237,6 +247,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "log_id"
       ],
@@ -254,6 +265,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -271,6 +283,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -289,6 +302,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "absence_id"
       ],
@@ -308,6 +322,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "run_id"
       ],
@@ -333,6 +348,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "request_id"
       ],
@@ -351,6 +367,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "request_id"
       ],
@@ -368,6 +385,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -386,6 +404,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "edit_id"
       ],
@@ -403,6 +422,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "doc_id"
       ],
@@ -422,6 +442,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_id"
       ],
@@ -451,6 +472,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "action_id"
       ],
@@ -475,6 +497,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "folder_id"
       ],
@@ -492,6 +515,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "policy_id"
       ],
@@ -508,6 +532,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "form_id",
         "version"
@@ -562,6 +587,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "form_id"
       ],
@@ -595,6 +621,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "preset_id"
       ],
@@ -613,6 +640,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -652,6 +680,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "form_id"
       ],
@@ -671,6 +700,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_id"
       ],
@@ -702,6 +732,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -732,6 +763,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "notify_id"
       ],
@@ -763,6 +795,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "event"
       ],
@@ -782,6 +815,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "org_folder"
       ],
@@ -799,6 +833,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "step_id"
       ],
@@ -817,6 +852,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "watcher_id"
       ],
@@ -834,6 +870,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "reservation_id"
       ],
@@ -851,6 +888,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "ext"
       ],
@@ -870,6 +908,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -888,6 +927,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id",
         "ext"
@@ -907,6 +947,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "file_id"
       ],
@@ -922,6 +963,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "adt_emp_no",
         "work_date"
@@ -941,6 +983,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "adt_emp_no"
       ],
@@ -960,6 +1003,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "adt_emp_no"
       ],
@@ -978,6 +1022,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -995,6 +1040,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "adt_emp_no",
         "week_start"
@@ -1013,6 +1059,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "employee_id"
       ],
@@ -1030,8 +1077,10 @@
       "reason": "default-T",
       "flags": [
         "seeded",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "id"
       ],
@@ -1052,6 +1101,7 @@
       "class": "S",
       "reason": "AWS 이관 작업 기록 — 운영",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "job_id"
       ],
@@ -1070,6 +1120,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "account_id"
       ],
@@ -1099,6 +1150,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "remitter_name_norm"
       ],
@@ -1115,6 +1167,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "txn_id"
       ],
@@ -1146,6 +1199,7 @@
         "backup-cleanup-candidate",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [],
       "pkAction": "keep",
       "naturalKeys": [],
@@ -1162,6 +1216,7 @@
         "feature-off:bid",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "category_id"
       ],
@@ -1178,6 +1233,7 @@
         "feature-off:bid",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "notice_id"
       ],
@@ -1205,6 +1261,7 @@
         "feature-off:bid",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "profile_id",
         "bid_type",
@@ -1223,6 +1280,7 @@
         "feature-off:bid",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "form_id"
       ],
@@ -1254,6 +1312,7 @@
         "feature-off:bid",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "package_id"
       ],
@@ -1284,6 +1343,7 @@
         "feature-off:bid",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "bid_type"
       ],
@@ -1301,6 +1361,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "attachment_id"
       ],
@@ -1318,6 +1379,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "post_id",
         "user_id"
@@ -1336,6 +1398,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "post_id"
       ],
@@ -1354,6 +1417,7 @@
         "feature-off:bonus",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "contract_id"
       ],
@@ -1372,6 +1436,7 @@
         "feature-off:bonus",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "allocation_id"
       ],
@@ -1402,6 +1467,7 @@
         "feature-off:bonus",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "period_year",
         "period_half"
@@ -1421,6 +1487,7 @@
         "feature-off:bonus",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "line_id"
       ],
@@ -1437,6 +1504,7 @@
         "feature-off:bonus",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "send_id"
       ],
@@ -1456,6 +1524,7 @@
         "feature-off:bonus",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "statement_id"
       ],
@@ -1486,6 +1555,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "budget_id"
       ],
@@ -1512,6 +1582,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -1540,6 +1611,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_id"
       ],
@@ -1555,8 +1627,10 @@
       "class": "T",
       "reason": "default-T",
       "flags": [
+        "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -1565,7 +1639,9 @@
       "personColumns": [
         "user_id"
       ],
-      "seededIn": [],
+      "seededIn": [
+        "382_calendar_refs_unify.sql"
+      ],
       "createdIn": "125_calendar_prefs.sql"
     },
     "card_audit_requests": {
@@ -1575,6 +1651,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "request_id"
       ],
@@ -1592,8 +1669,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "event_id"
       ],
@@ -1631,6 +1710,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "store_corp_num"
       ],
@@ -1645,8 +1725,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "card_id"
       ],
@@ -1678,6 +1760,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "run_id"
       ],
@@ -1694,6 +1777,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_id"
       ],
@@ -1725,8 +1809,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "card_txn_id"
       ],
@@ -1741,8 +1827,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "card_txn_id"
       ],
@@ -1776,6 +1864,7 @@
         "backup-cleanup-candidate",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [],
       "pkAction": "keep",
       "naturalKeys": [],
@@ -1793,6 +1882,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "advisor_id"
       ],
@@ -1813,6 +1903,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "asset_id"
       ],
@@ -1832,6 +1923,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "area_id"
       ],
@@ -1853,6 +1945,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "client_id"
       ],
@@ -1872,6 +1965,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "content_key",
         "version"
@@ -1895,6 +1989,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "content_key"
       ],
@@ -1916,6 +2011,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "doc_id"
       ],
@@ -1937,6 +2033,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "dist_id"
       ],
@@ -1955,6 +2052,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "edition_id"
       ],
@@ -1974,6 +2072,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "figure_key"
       ],
@@ -1995,6 +2094,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "person_id"
       ],
@@ -2016,6 +2116,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "set_id"
       ],
@@ -2032,6 +2133,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "font_id"
       ],
@@ -2050,6 +2152,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "asset_id"
       ],
@@ -2069,6 +2172,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "slot_key"
       ],
@@ -2087,6 +2191,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "manual_id"
       ],
@@ -2106,6 +2211,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "page_id"
       ],
@@ -2122,6 +2228,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "change_id"
       ],
@@ -2150,6 +2257,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "employee_id"
       ],
@@ -2172,6 +2280,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "doc_id"
       ],
@@ -2188,6 +2297,7 @@
         "feature-off:catalog",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "doc_id",
         "version"
@@ -2206,6 +2316,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "issue_id"
       ],
@@ -2235,6 +2346,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "attachment_id"
       ],
@@ -2250,6 +2362,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "message_id"
       ],
@@ -2267,6 +2380,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "room_id",
         "user_id"
@@ -2285,6 +2399,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "room_id"
       ],
@@ -2313,6 +2428,7 @@
       "class": "G",
       "reason": "IEPS 수집 설정 — 수집기 단위",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "id"
       ],
@@ -2328,6 +2444,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "month",
         "day"
@@ -2346,6 +2463,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "credential_id"
       ],
@@ -2362,6 +2480,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "history_id"
       ],
@@ -2389,6 +2508,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "holiday_date"
       ],
@@ -2407,6 +2527,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "profile_id"
       ],
@@ -2426,6 +2547,7 @@
       "flags": [
         "review"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "batch_id"
       ],
@@ -2441,6 +2563,7 @@
       "class": "P",
       "reason": "연락처 가져오기 업체 — contact_import_batches 와 같은 등급",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "company_id"
       ],
@@ -2469,6 +2592,7 @@
       "class": "P",
       "reason": "연락처 가져오기 행 — contact_import_batches 와 같은 등급",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -2495,6 +2619,7 @@
       "class": "P",
       "reason": "주소록 간이 등록(357) — 검토",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "quick_id"
       ],
@@ -2531,6 +2656,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "report_id"
       ],
@@ -2557,6 +2683,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "agreement_id"
       ],
@@ -2584,6 +2711,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "amendment_id"
       ],
@@ -2613,6 +2741,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "contract_id"
       ],
@@ -2630,6 +2759,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "change_id"
       ],
@@ -2646,6 +2776,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "repair_id"
       ],
@@ -2663,6 +2794,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "delete_log_id"
       ],
@@ -2680,6 +2812,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "deliverable_id"
       ],
@@ -2697,6 +2830,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "document_id"
       ],
@@ -2714,6 +2848,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "candidate_id"
       ],
@@ -2732,6 +2867,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "contract_id",
         "facility_id",
@@ -2752,6 +2888,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "batch_id"
       ],
@@ -2769,6 +2906,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -2785,6 +2923,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "option_name"
       ],
@@ -2803,6 +2942,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "invoice_id"
       ],
@@ -2820,6 +2960,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "outsourcing_id"
       ],
@@ -2837,6 +2978,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "milestone_id"
       ],
@@ -2864,6 +3006,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "stage_id"
       ],
@@ -2889,6 +3032,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "log_id"
       ],
@@ -2914,6 +3058,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "contract_id"
       ],
@@ -2932,6 +3077,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "subtype_id"
       ],
@@ -2962,6 +3108,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "type_id"
       ],
@@ -2995,6 +3142,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "grant_id"
       ],
@@ -3016,6 +3164,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "contract_id"
       ],
@@ -3033,6 +3182,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "fiscal_year"
       ],
@@ -3048,6 +3198,7 @@
       "class": "G",
       "reason": "DART 법인 코드 — 공공 수집",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "corp_code"
       ],
@@ -3063,6 +3214,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "template_id"
       ],
@@ -3081,6 +3233,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "dept_id",
         "position_id"
@@ -3100,6 +3253,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "dept_id"
       ],
@@ -3117,6 +3271,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "years"
       ],
@@ -3135,6 +3290,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_key",
         "year",
@@ -3155,6 +3311,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_key",
         "year"
@@ -3176,6 +3333,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "doc_id"
       ],
@@ -3191,6 +3349,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -3206,6 +3365,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -3244,6 +3404,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "career_id"
       ],
@@ -3261,6 +3422,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "certification_id"
       ],
@@ -3279,6 +3441,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "post_id"
       ],
@@ -3310,6 +3473,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "document_id"
       ],
@@ -3329,6 +3493,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "education_id"
       ],
@@ -3346,6 +3511,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "housing_id"
       ],
@@ -3363,6 +3529,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "event_id"
       ],
@@ -3382,6 +3549,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "employee_id"
       ],
@@ -3430,6 +3598,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "card_txn_id"
       ],
@@ -3449,6 +3618,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "category_key"
       ],
@@ -3468,6 +3638,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id"
       ],
@@ -3500,6 +3671,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "settlement_id"
       ],
@@ -3517,6 +3689,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "facility_id"
       ],
@@ -3534,6 +3707,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3547,6 +3721,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "facility_id"
       ],
@@ -3560,6 +3735,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "certificate_id"
       ],
@@ -3575,6 +3751,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3588,6 +3765,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3601,6 +3779,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "facility_id"
       ],
@@ -3614,6 +3793,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3629,6 +3809,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "candidate_id"
       ],
@@ -3659,6 +3840,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "facility_id",
         "doc_type"
@@ -3675,6 +3857,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "facility_id"
       ],
@@ -3690,6 +3873,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "company_id"
       ],
@@ -3703,6 +3887,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "division_id"
       ],
@@ -3716,6 +3901,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3738,6 +3924,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "group_id"
       ],
@@ -3751,6 +3938,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3768,6 +3956,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "fix_id"
       ],
@@ -3788,6 +3977,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "conversion_id"
       ],
@@ -3803,6 +3993,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3818,6 +4009,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "facility_id",
         "field"
@@ -3834,6 +4026,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3849,6 +4042,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3879,6 +4073,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3911,6 +4106,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "facility_id"
       ],
@@ -3926,6 +4122,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -3941,6 +4138,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "run_id",
         "facility_id"
@@ -3955,6 +4153,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "source",
         "identifier"
@@ -3969,6 +4168,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "run_id"
       ],
@@ -3984,6 +4184,7 @@
       "class": "P",
       "reason": "접두어 facility_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "source",
         "day"
@@ -4000,6 +4201,7 @@
       "flags": [
         "review"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "facility_id",
         "category"
@@ -4019,6 +4221,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "size_tier"
       ],
@@ -4038,6 +4241,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "run_id"
       ],
@@ -4053,8 +4257,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "observation_id"
       ],
@@ -4100,8 +4306,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "portion_id"
       ],
@@ -4131,8 +4339,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "document_id"
       ],
@@ -4175,8 +4385,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -4196,8 +4408,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "namespace",
         "base_key_hash"
@@ -4227,8 +4441,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "source_kind",
         "source_id"
@@ -4249,8 +4465,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "case_id"
       ],
@@ -4288,8 +4506,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "manifest_id"
       ],
@@ -4318,8 +4538,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "fence_id"
       ],
@@ -4337,8 +4559,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id",
         "member_no"
@@ -4376,8 +4600,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -4397,8 +4623,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id"
       ],
@@ -4444,8 +4672,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "journal_use_id",
         "effect_no"
@@ -4483,8 +4713,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "fence_id"
       ],
@@ -4502,8 +4734,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "release_id"
       ],
@@ -4541,8 +4775,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -4563,8 +4799,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "journal_use_id"
       ],
@@ -4609,8 +4847,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "logo_code"
       ],
@@ -4628,8 +4868,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "case_id"
       ],
@@ -4667,8 +4909,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -4688,8 +4932,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id"
       ],
@@ -4734,8 +4980,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "case_id"
       ],
@@ -4752,8 +5000,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -4770,8 +5020,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id"
       ],
@@ -4823,8 +5075,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "sync_id"
       ],
@@ -4842,8 +5096,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "use_id"
       ],
@@ -4881,8 +5137,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "use_id",
         "dependency_kind",
@@ -4903,8 +5161,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "use_id",
         "effect_no"
@@ -4948,8 +5208,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "fence_id"
       ],
@@ -4966,8 +5228,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "closing_id"
       ],
@@ -4999,6 +5263,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "fa_id"
       ],
@@ -5014,6 +5279,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -5030,8 +5296,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "hti_id"
       ],
@@ -5061,6 +5329,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -5085,6 +5354,7 @@
       "class": "G",
       "reason": "소득세 세율표 — 법정",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "bracket_id"
       ],
@@ -5100,6 +5370,7 @@
       "flags": [
         "review"
       ],
+      "mt1": "none",
       "pk": [],
       "pkAction": "keep",
       "naturalKeys": [],
@@ -5113,6 +5384,7 @@
       "flags": [
         "review"
       ],
+      "mt1": "none",
       "pk": [
         "source"
       ],
@@ -5129,6 +5401,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "action_id"
       ],
@@ -5157,6 +5430,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "audit_id"
       ],
@@ -5175,6 +5449,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "profile_id"
       ],
@@ -5193,6 +5468,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "profile_id",
         "user_id"
@@ -5212,6 +5488,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "run_id"
       ],
@@ -5249,6 +5526,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "key"
       ],
@@ -5265,6 +5543,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "delivery_id"
       ],
@@ -5294,6 +5573,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "request_id"
       ],
@@ -5322,6 +5602,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "signal_id"
       ],
@@ -5338,6 +5619,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "snapshot_id"
       ],
@@ -5363,6 +5645,7 @@
         "seeded",
         "feature-off:intel"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "link_id"
       ],
@@ -5411,6 +5694,7 @@
       "flags": [
         "feature-off:intel"
       ],
+      "mt1": "none",
       "pk": [
         "source"
       ],
@@ -5427,6 +5711,7 @@
         "feature-off:intel",
         "review"
       ],
+      "mt1": "none",
       "pk": [
         "signal_id"
       ],
@@ -5442,6 +5727,7 @@
       "flags": [
         "feature-off:intel"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "candidate_id"
       ],
@@ -5472,6 +5758,7 @@
       "flags": [
         "feature-off:intel"
       ],
+      "mt1": "none",
       "pk": [
         "observation_id"
       ],
@@ -5497,6 +5784,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "project_id",
         "user_id"
@@ -5516,6 +5804,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "attempt_id"
       ],
@@ -5542,6 +5831,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "delivery_id"
       ],
@@ -5573,6 +5863,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "operation_scope",
         "request_key"
@@ -5592,6 +5883,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "assessment_id"
       ],
@@ -5620,6 +5912,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "profile_id",
         "profile_version",
@@ -5639,6 +5932,7 @@
         "feature-off:intel",
         "review"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "event_id"
       ],
@@ -5677,6 +5971,7 @@
         "feature-off:intel",
         "review"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "project_id",
         "signal_id"
@@ -5699,6 +5994,7 @@
         "feature-off:intel",
         "review"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "project_id"
       ],
@@ -5732,6 +6028,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "share_id"
       ],
@@ -5761,6 +6058,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "briefing_id"
       ],
@@ -5788,6 +6086,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "assessment_id"
       ],
@@ -5816,6 +6115,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "setting_key"
       ],
@@ -5834,6 +6134,7 @@
         "feature-off:intel",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "feedback_id"
       ],
@@ -5867,6 +6168,7 @@
         "feature-off:intel",
         "review"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "signal_id"
       ],
@@ -5897,6 +6199,7 @@
       "flags": [
         "feature-off:intel"
       ],
+      "mt1": "none",
       "pk": [
         "revision_id"
       ],
@@ -5912,6 +6215,7 @@
       "flags": [
         "feature-off:intel"
       ],
+      "mt1": "none",
       "pk": [
         "document_id"
       ],
@@ -5937,8 +6241,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "account_code"
       ],
@@ -5956,8 +6262,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "entry_id"
       ],
@@ -5984,8 +6292,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "line_id"
       ],
@@ -6002,6 +6312,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "match_norm"
       ],
@@ -6016,8 +6327,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "entry_id"
       ],
@@ -6033,6 +6346,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "round_id"
       ],
@@ -6051,6 +6365,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "template_id"
       ],
@@ -6083,6 +6398,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "contract_id"
       ],
@@ -6102,6 +6418,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "round"
       ],
@@ -6119,6 +6436,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "notice_id"
       ],
@@ -6149,6 +6467,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -6167,6 +6486,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "key"
       ],
@@ -6186,6 +6506,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "batch_id"
       ],
@@ -6204,6 +6525,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "import_line_id"
       ],
@@ -6219,6 +6541,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "review_id"
       ],
@@ -6236,6 +6559,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -6252,6 +6576,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "years"
       ],
@@ -6267,6 +6592,7 @@
       "class": "S",
       "reason": "메일 별칭 → 메일함 라우팅 — 수신 시 회사 판정 전에 조회, tenant_id 열 추가",
       "flags": [],
+      "mt1": "add tenant_id (S — RLS 없음, 주소→회사 판정용)",
       "pk": [
         "alias_id"
       ],
@@ -6291,6 +6617,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "app_password_id"
       ],
@@ -6308,6 +6635,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "attachment_id"
       ],
@@ -6323,6 +6651,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "bounce_id"
       ],
@@ -6338,6 +6667,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "mailbox_id",
         "address"
@@ -6354,6 +6684,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "domain"
       ],
@@ -6371,6 +6702,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "draft_id"
       ],
@@ -6386,6 +6718,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "folder_id"
       ],
@@ -6411,6 +6744,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "job_id"
       ],
@@ -6428,6 +6762,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "upload_id"
       ],
@@ -6455,6 +6790,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "message_id",
         "folder_id"
@@ -6481,6 +6817,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "message_id"
       ],
@@ -6506,6 +6843,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "message_id",
         "recipient"
@@ -6522,6 +6860,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "send_id"
       ],
@@ -6551,6 +6890,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "mailbox_id",
         "message_id"
@@ -6569,6 +6909,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "mailbox_id",
         "sender"
@@ -6585,6 +6926,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "key"
       ],
@@ -6600,6 +6942,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "signature_id"
       ],
@@ -6615,6 +6958,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "mailbox_id",
         "sender"
@@ -6631,6 +6975,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "add tenant_id (S — RLS 없음, 주소→회사 판정용)",
       "pk": [
         "address"
       ],
@@ -6658,6 +7003,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "mailbox_id"
       ],
@@ -6696,6 +7042,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -6716,6 +7063,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "metric_key"
       ],
@@ -6738,6 +7086,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id",
         "event_key"
@@ -6756,6 +7105,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -6773,6 +7123,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "push_id"
       ],
@@ -6803,6 +7154,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "token_id"
       ],
@@ -6833,6 +7185,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "letter_id"
       ],
@@ -6870,6 +7223,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "ob_id"
       ],
@@ -6900,6 +7254,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "doc_id"
       ],
@@ -6918,6 +7273,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "warning_id"
       ],
@@ -6936,6 +7292,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -6951,6 +7308,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "token_id"
       ],
@@ -6976,8 +7334,10 @@
       "class": "T",
       "reason": "default-T",
       "flags": [
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "notice_id"
       ],
@@ -7012,8 +7372,10 @@
       "class": "T",
       "reason": "default-T",
       "flags": [
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "entry_id"
       ],
@@ -7030,8 +7392,10 @@
       "reason": "default-T",
       "flags": [
         "seeded",
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "line_id"
       ],
@@ -7048,8 +7412,10 @@
       "reason": "default-T",
       "flags": [
         "seeded",
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "rate_id"
       ],
@@ -7082,8 +7448,10 @@
       "reason": "default-T",
       "flags": [
         "seeded",
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "item_id"
       ],
@@ -7114,8 +7482,10 @@
       "class": "T",
       "reason": "default-T",
       "flags": [
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "ledger_id"
       ],
@@ -7148,8 +7518,10 @@
       "class": "T",
       "reason": "default-T",
       "flags": [
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "rule_id"
       ],
@@ -7166,8 +7538,10 @@
       "class": "T",
       "reason": "default-T",
       "flags": [
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "employee_id"
       ],
@@ -7183,8 +7557,10 @@
       "class": "T",
       "reason": "default-T",
       "flags": [
-        "review-default"
+        "review-default",
+        "accounting-guarded"
       ],
+      "mt1": "defer:MT-F (적용 스크립트 회계 보호 접두어)",
       "pk": [
         "event_id"
       ],
@@ -7203,6 +7579,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "grant_id"
       ],
@@ -7264,6 +7641,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "template_id"
       ],
@@ -7289,6 +7667,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "permission_key"
       ],
@@ -7336,6 +7715,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "industry_id"
       ],
@@ -7362,6 +7742,7 @@
       "class": "G",
       "reason": "허가 규모 기준 — 공공 기준",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "id"
       ],
@@ -7375,6 +7756,7 @@
       "class": "P",
       "reason": "사업장 허가(IEPS) — 사업장과 함께 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "permit_id"
       ],
@@ -7403,6 +7785,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "document_id"
       ],
@@ -7420,6 +7803,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "receipt_id"
       ],
@@ -7438,6 +7822,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "position_id",
         "template_id"
@@ -7458,6 +7843,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "position_id"
       ],
@@ -7489,6 +7875,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id"
       ],
@@ -7517,6 +7904,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "preset_id"
       ],
@@ -7535,6 +7923,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "row_id"
       ],
@@ -7567,6 +7956,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "id"
       ],
@@ -7583,6 +7973,7 @@
         "feature-off:proposal",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "document_id"
       ],
@@ -7602,6 +7993,7 @@
         "feature-off:proposal",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "edition_id"
       ],
@@ -7617,6 +8009,7 @@
       "class": "G",
       "reason": "나라장터 입찰공고 원본 — 공공 수집",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "bid_id"
       ],
@@ -7640,6 +8033,7 @@
       "class": "G",
       "reason": "나라장터 발주계획 원본 — 공공 수집",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "bid_id"
       ],
@@ -7663,6 +8057,7 @@
       "class": "G",
       "reason": "나라장터 사전규격 원본 — 공공 수집",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "bid_id"
       ],
@@ -7688,6 +8083,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "document_id"
       ],
@@ -7718,6 +8114,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "milestone_id"
       ],
@@ -7743,6 +8140,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -7770,6 +8168,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "purchase_contract_id"
       ],
@@ -7787,6 +8186,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "purchase_contract_id"
       ],
@@ -7805,6 +8205,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "quote_id",
         "site_seq"
@@ -7821,6 +8222,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "quote_id"
       ],
@@ -7855,6 +8257,7 @@
       "class": "G",
       "reason": "노임단가 동기화 이력 — quote_labor_rates 와 같은 등급",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "year",
         "tried_date"
@@ -7872,6 +8275,7 @@
         "seeded",
         "review"
       ],
+      "mt1": "none",
       "pk": [
         "year",
         "grade"
@@ -7891,6 +8295,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "set_id",
         "factor_key",
@@ -7911,6 +8316,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "set_id",
         "factor_key"
@@ -7929,6 +8335,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "set_id",
         "industry_label"
@@ -7945,6 +8352,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id",
         "factor_key"
@@ -7962,6 +8370,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id"
       ],
@@ -7980,6 +8389,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "set_id"
       ],
@@ -8035,6 +8445,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "code"
       ],
@@ -8054,6 +8465,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "document_id"
       ],
@@ -8070,6 +8482,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "action_id"
       ],
@@ -8084,8 +8497,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -8111,8 +8526,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "review_id"
       ],
@@ -8187,6 +8604,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "line_id"
       ],
@@ -8203,6 +8621,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "match_id"
       ],
@@ -8222,6 +8641,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "posting_id",
         "counted_on"
@@ -8241,6 +8661,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "interview_id"
       ],
@@ -8259,6 +8680,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "posting_id",
         "version"
@@ -8277,6 +8699,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "posting_id"
       ],
@@ -8295,6 +8718,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "template_id"
       ],
@@ -8313,6 +8737,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "setting_key"
       ],
@@ -8332,6 +8757,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "filing_id"
       ],
@@ -8364,6 +8790,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "deposit_id"
       ],
@@ -8383,6 +8810,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "asset_id"
       ],
@@ -8400,6 +8828,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "change_id"
       ],
@@ -8415,6 +8844,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "amendment_id"
       ],
@@ -8432,6 +8862,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "consent_id"
       ],
@@ -8462,6 +8893,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "doc_id"
       ],
@@ -8492,6 +8924,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "version_id",
         "user_id"
@@ -8510,6 +8943,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "version_id"
       ],
@@ -8536,6 +8970,7 @@
       "class": "P",
       "reason": "접두어 sales_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "activity_id"
       ],
@@ -8552,6 +8987,7 @@
       "class": "P",
       "reason": "접두어 sales_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "activity_id",
         "employee_id",
@@ -8569,6 +9005,7 @@
       "class": "P",
       "reason": "접두어 sales_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "attachment_id"
       ],
@@ -8584,6 +9021,7 @@
       "class": "P",
       "reason": "접두어 sales_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "activity_id",
         "person_id"
@@ -8600,6 +9038,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "employee_id"
       ],
@@ -8618,6 +9057,7 @@
       "class": "P",
       "reason": "접두어 sales_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "id"
       ],
@@ -8644,6 +9084,7 @@
       "class": "P",
       "reason": "접두어 sales_ — 사업장·영업 그룹 공유",
       "flags": [],
+      "mt1": "add group_id·created_tenant_id·updated_tenant_id",
       "pk": [
         "project_id"
       ],
@@ -8660,6 +9101,7 @@
       "class": "G",
       "reason": "IEPS 수집 이력 — 수집기 단위",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "log_id"
       ],
@@ -8673,6 +9115,7 @@
       "class": "G",
       "reason": "범용 스크래퍼 엔드포인트 — scraper_sources 와 같은 등급",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "endpoint_id"
       ],
@@ -8686,6 +9129,7 @@
       "class": "G",
       "reason": "스크래퍼 실행 이력 — 수집기 단위",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "run_id"
       ],
@@ -8701,6 +9145,7 @@
       "flags": [
         "review"
       ],
+      "mt1": "none",
       "pk": [
         "source_id"
       ],
@@ -8736,6 +9181,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "key"
       ],
@@ -8754,6 +9200,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "evaluation_id"
       ],
@@ -8784,6 +9231,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "participation_id"
       ],
@@ -8812,6 +9260,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "change_id"
       ],
@@ -8831,6 +9280,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "span_id"
       ],
@@ -8861,6 +9311,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "settle_id"
       ],
@@ -8888,6 +9339,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "receipt_id"
       ],
@@ -8905,6 +9357,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "entry_id"
       ],
@@ -8933,6 +9386,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "response_id",
         "question_id"
@@ -8949,6 +9403,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "notice_id"
       ],
@@ -8967,6 +9422,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "question_id"
       ],
@@ -8982,6 +9438,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "response_id"
       ],
@@ -9009,6 +9466,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "survey_id"
       ],
@@ -9028,6 +9486,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "invoice_id"
       ],
@@ -9044,6 +9503,7 @@
         "finance-contract",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "email"
       ],
@@ -9060,8 +9520,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "invoice_id"
       ],
@@ -9092,6 +9554,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "activity_id"
       ],
@@ -9109,6 +9572,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "board_id",
         "user_id"
@@ -9128,6 +9592,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "board_id",
         "snapshot_date"
@@ -9144,6 +9609,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_id"
       ],
@@ -9161,6 +9627,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "board_id"
       ],
@@ -9189,6 +9656,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "column_id"
       ],
@@ -9204,6 +9672,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "comment_id"
       ],
@@ -9221,6 +9690,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id",
         "depends_on_item_id"
@@ -9239,6 +9709,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id",
         "user_id"
@@ -9258,6 +9729,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id"
       ],
@@ -9280,6 +9752,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "type_key",
         "kind_key"
@@ -9298,6 +9771,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "notif_id"
       ],
@@ -9316,6 +9790,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rule_id",
         "item_id",
@@ -9333,6 +9808,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "template_id"
       ],
@@ -9350,6 +9826,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -9368,6 +9845,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "type_key"
       ],
@@ -9384,8 +9862,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "recognition_id"
       ],
@@ -9415,8 +9895,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "history_id"
       ],
@@ -9433,8 +9915,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -9451,8 +9935,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "link_id"
       ],
@@ -9483,6 +9969,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "trash_id"
       ],
@@ -9502,6 +9989,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "rank_from"
       ],
@@ -9517,6 +10005,7 @@
       "class": "G",
       "reason": "경로 거리 캐시 — 주소 쌍 기준, 회사 무관",
       "flags": [],
+      "mt1": "none",
       "pk": [
         "route_key"
       ],
@@ -9533,6 +10022,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "assignment_id"
       ],
@@ -9558,6 +10048,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -9576,6 +10067,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "user_id"
       ],
@@ -9628,8 +10120,10 @@
       "reason": "간주임대료 정기예금 이자율 — 고시",
       "flags": [
         "seeded",
-        "finance-contract"
+        "finance-contract",
+        "accounting-guarded"
       ],
+      "mt1": "none",
       "pk": [
         "year"
       ],
@@ -9646,8 +10140,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "consumption_id"
       ],
@@ -9682,8 +10178,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "snapshot_id"
       ],
@@ -9713,8 +10211,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "subject_id",
         "kind",
@@ -9733,8 +10233,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "document_id"
       ],
@@ -9769,8 +10271,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id"
       ],
@@ -9816,8 +10320,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "fact_id"
       ],
@@ -9853,8 +10359,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id",
         "line_no"
@@ -9890,8 +10398,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "binding_id"
       ],
@@ -9927,8 +10437,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "event_id"
       ],
@@ -9954,8 +10466,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "key"
       ],
@@ -9973,8 +10487,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "identity_id"
       ],
@@ -10002,8 +10518,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -10020,8 +10538,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id"
       ],
@@ -10065,8 +10585,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -10083,8 +10605,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "confirmation_id"
       ],
@@ -10119,8 +10643,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "basis_snapshot_id"
       ],
@@ -10137,8 +10663,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -10155,8 +10683,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "return_id"
       ],
@@ -10200,8 +10730,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id"
       ],
@@ -10245,8 +10777,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "subject_id"
       ],
@@ -10262,8 +10796,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "key"
       ],
@@ -10280,8 +10816,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "archive_id"
       ],
@@ -10307,8 +10845,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "consumption_id"
       ],
@@ -10336,8 +10876,10 @@
       "flags": [
         "seeded",
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "key"
       ],
@@ -10354,8 +10896,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id",
         "line_no"
@@ -10391,8 +10935,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "request_id"
       ],
@@ -10409,8 +10955,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "revision_id"
       ],
@@ -10463,8 +11011,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "review_id"
       ],
@@ -10491,8 +11041,10 @@
       "reason": "default-T",
       "flags": [
         "finance-contract",
-        "review-default"
+        "review-default",
+        "finance-pinned"
       ],
+      "mt1": "defer:MT-F (재무 설치 계약 고정 표)",
       "pk": [
         "return_id"
       ],
@@ -10528,6 +11080,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "log_id"
       ],
@@ -10556,6 +11109,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "directive_id"
       ],
@@ -10574,6 +11128,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "attachment_id"
       ],
@@ -10591,6 +11146,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "issue_id"
       ],
@@ -10609,6 +11165,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "item_id"
       ],
@@ -10630,6 +11187,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "row_id"
       ],
@@ -10655,6 +11213,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "report_id"
       ],
@@ -10674,6 +11233,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "template_id"
       ],
@@ -10692,6 +11252,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "category_id"
       ],
@@ -10709,6 +11270,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "participation_id"
       ],
@@ -10737,6 +11299,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "stage_id"
       ],
@@ -10762,6 +11325,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "task_id"
       ],
@@ -10779,6 +11343,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "upload_id"
       ],
@@ -10798,6 +11363,7 @@
         "seeded",
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "target_year"
       ],
@@ -10815,6 +11381,7 @@
       "flags": [
         "review-default"
       ],
+      "mt1": "add tenant_id",
       "pk": [
         "settle_id"
       ],
@@ -10842,6 +11409,7 @@
       "flags": [
         "seeded"
       ],
+      "mt1": "none",
       "pk": [
         "target_year"
       ],

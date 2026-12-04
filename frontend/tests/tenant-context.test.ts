@@ -11,6 +11,10 @@ import { DEFAULT_TENANT_ID, explicitTenantId, isValidTenantId, runWithTenant } f
 import { tenantFromRequestHeaders } from "../lib/tenant/request-tenant";
 import { signAccessToken, signRefreshToken, verifyAccessToken, verifyRefreshToken } from "../lib/auth/mobile-token";
 import { perTenantTick } from "../lib/tenant/route-scope";
+import {
+  TENANT_FEATURES, TENANT_FEATURE_KEYS, featureOffMarks, featureOfPath, featureOfPermission, featureOfTick, featuresOffOf, isPathFeatureOff,
+} from "../config/tenant-features";
+import { checkPermission, resolveDeptScope, type UserAccess } from "../lib/auth/rbac";
 import { SignJWT } from "jose";
 import { encode } from "next-auth/jwt";
 
@@ -76,6 +80,50 @@ test("내부 틱: 비밀 헤더가 틀리면 회사 목록(DB) 조회 전에 403
   assert.equal(called, 0);
 });
 
+test("기능 스위치 목록: 경로·권한키·틱 대응", () => {
+  assert.equal(new Set(TENANT_FEATURE_KEYS).size, TENANT_FEATURES.length);
+  for (const k of TENANT_FEATURE_KEYS) assert.match(k, /^[a-z][a-z0-9-]{1,31}$/); // 384 CHECK 와 같은 규칙
+  assert.equal(featureOfPath("/sales/intel"), "intel");
+  assert.equal(featureOfPath("/sales/intel/briefings?x=1"), "intel");
+  assert.equal(featureOfPath("/sales/intelligence"), null); // 접두가 같아도 다른 경로
+  assert.equal(featureOfPath("/api/finance/journal"), "finance");
+  assert.equal(featureOfPath("/staffing"), "bonus"); // "$" = 그 경로만
+  assert.equal(featureOfPath("/staffing/records"), null); // 수행인력 실적은 성과급이 아니다
+  assert.equal(featureOfPath("/staffing/evaluations/2026"), "bonus");
+  assert.equal(featureOfPath("/contracts"), null);
+  assert.equal(featureOfPermission("finance.journal.view"), "finance");
+  assert.equal(featureOfPermission("taxinvoice.issue"), "finance");
+  assert.equal(featureOfPermission("contract.view"), null);
+  assert.equal(featureOfTick("bid-notify-tick"), "bid");
+  assert.equal(featureOfTick("mail-tick"), null);
+  // 경로가 두 기능에 겹치지 않는다
+  for (const f of TENANT_FEATURES) for (const r of f.routes) assert.equal(featureOfPath(r.replace(/\$$/, "")), f.key, r);
+
+  const perms = ["contract.view", ...featureOffMarks(["finance", "bid"])];
+  assert.deepEqual(featuresOffOf(perms), ["finance", "bid"]);
+  assert.equal(isPathFeatureOff("/finance/vat", perms), true);
+  assert.equal(isPathFeatureOff("/sales/bids", perms), true);
+  assert.equal(isPathFeatureOff("/sales/intel", perms), false);
+  assert.equal(isPathFeatureOff("/finance/vat", ["contract.view"]), false);
+  assert.equal(isPathFeatureOff("/finance/vat", undefined), false);
+});
+
+test("기능 스위치: 끈 기능의 권한키는 grant 가 있어도 거부", () => {
+  const access = {
+    userId: "u1", role: "member", deptId: null, postDeptIds: [],
+    grants: [
+      { permissionKey: "finance.journal.view", scopeKind: "all", scopeDeptId: null, effect: "allow" },
+      { permissionKey: "contract.view", scopeKind: "all", scopeDeptId: null, effect: "allow" },
+    ],
+    featuresOff: ["finance"],
+  } as unknown as UserAccess;
+  assert.equal(checkPermission(access, "finance.journal.view"), false);
+  assert.equal(checkPermission(access, "contract.view"), true);
+  assert.deepEqual(resolveDeptScope(access, "finance.journal.view"), { kind: "none" });
+  assert.deepEqual(resolveDeptScope(access, "contract.view"), { kind: "all" });
+  assert.equal(checkPermission({ ...access, featuresOff: [] }, "finance.journal.view"), true);
+});
+
 const url = process.env.TENANT_TEST_DATABASE_URL;
 
 test("일회용 PostgreSQL: 연결마다 회사 세션 변수", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
@@ -135,4 +183,34 @@ test("일회용 PostgreSQL: 연결마다 회사 세션 변수", { skip: !url && 
     await assert.rejects((await getDb()).exec("SELECT * FROM no_such_table_mt2"));
     assert.equal((await setting()).t, "ecocnm");
   });
+});
+
+test("일회용 PostgreSQL: 기능 스위치(384) 시드·끈 회사의 내부 틱 건너뛰기", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
+  Object.assign(process.env, { DATABASE_URL: url, PGSSL: "disable", PG_POOL_MAX: "2" });
+  const { getDb } = await import("../lib/db");
+  const { disabledFeaturesFor, isFeatureEnabledFor } = await import("../lib/tenant/features");
+  assert.deepEqual(await disabledFeaturesFor("kesi"), []);
+  assert.deepEqual(await disabledFeaturesFor("ecocnm"), [...TENANT_FEATURE_KEYS]);
+  assert.equal(await isFeatureEnabledFor("ecocnm", "bid"), false);
+
+  // 에코씨앤엠을 잠시 active 로 — 두 회사 활성일 때 공공입찰 틱은 KESI 만, 메일 틱(기능 없음)은 두 회사 모두
+  const db = await runWithTenant("kesi", () => getDb());
+  await db.exec("UPDATE tenants SET status = 'active' WHERE tenant_id = 'ecocnm'");
+  try {
+    const ran: string[] = [];
+    const handler = async () => {
+      ran.push(String(explicitTenantId()));
+      return Response.json({ ok: true });
+    };
+    const headers = { "x-cron-key": process.env.AUTH_SECRET! };
+    const bid = await perTenantTick("bid-notify-tick", handler)(new Request("http://x/api/internal/bid-notify-tick", { method: "POST", headers }));
+    assert.deepEqual(ran, ["kesi"]);
+    assert.deepEqual(await bid.json(), { ok: true }); // 남은 회사가 하나면 응답 그대로
+    ran.length = 0;
+    const mail = await perTenantTick("mail-tick", handler)(new Request("http://x/api/internal/mail-tick", { method: "POST", headers }));
+    assert.deepEqual(ran, ["kesi", "ecocnm"]);
+    assert.deepEqual(Object.keys((await mail.json()).tenants), ["kesi", "ecocnm"]);
+  } finally {
+    await db.exec("UPDATE tenants SET status = 'provisioning' WHERE tenant_id = 'ecocnm'");
+  }
 });

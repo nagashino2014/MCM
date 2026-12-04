@@ -9,6 +9,8 @@
 import { getDb, rowsToObjects } from "@/lib/db";
 import type { Role } from "./users";
 import { PERM_ALL_SUFFIX } from "./perms";
+import { featureOfPermission } from "@/config/tenant-features";
+import { currentDisabledFeatures } from "@/lib/tenant/features";
 
 export type ScopeKind = "self" | "participant" | "self_dept" | "specific_dept" | "all";
 
@@ -51,6 +53,18 @@ export interface UserAccess {
    */
   typeViewContractIds: Set<string>;
   grants: GrantRow[];
+  /**
+   * 회사가 끈 기능(tenant_features, 384) — 그 기능의 권한키(config/tenant-features.ts permissionPrefixes)는
+   * grant 가 있어도 없는 것으로 본다. 비상 우회(RBAC_ADMIN_BYPASS)도 넘지 않는다.
+   */
+  featuresOff?: readonly string[];
+}
+
+/** 회사가 끈 기능의 권한키인가. */
+function isFeatureOffKey(access: Pick<UserAccess, "featuresOff">, permissionKey: string): boolean {
+  if (!access.featuresOff?.length) return false;
+  const f = featureOfPermission(permissionKey);
+  return f != null && access.featuresOff.includes(f);
 }
 
 /** 용역 유형별 계약 열람 부여(377)가 넓히는 권한 키 — 열람 전용. 수정·삭제·수금 키를 넣지 않는다. */
@@ -186,12 +200,16 @@ export async function loadUserAccess(userId: string): Promise<UserAccess> {
     )
   );
 
-  const grants: GrantRow[] = grantRows.map((row) => ({
-    permissionKey: String(row.permission_key ?? ""),
-    scopeKind: (String(row.eff_scope_kind ?? row.scope_kind ?? "self") as ScopeKind),
-    scopeDeptId: row.eff_scope_dept_id != null ? String(row.eff_scope_dept_id) : null,
-    effect: (String(row.effect ?? "allow") as "allow" | "deny"),
-  }));
+  // 회사가 끈 기능(384)의 권한키 grant 는 처음부터 뺀다 — grants 를 직접 읽는 도메인 코드도 같은 결과를 보게.
+  const featuresOff = await currentDisabledFeatures();
+  const grants: GrantRow[] = grantRows
+    .map((row) => ({
+      permissionKey: String(row.permission_key ?? ""),
+      scopeKind: (String(row.eff_scope_kind ?? row.scope_kind ?? "self") as ScopeKind),
+      scopeDeptId: row.eff_scope_dept_id != null ? String(row.eff_scope_dept_id) : null,
+      effect: (String(row.effect ?? "allow") as "allow" | "deny"),
+    }))
+    .filter((g) => !isFeatureOffKey({ featuresOff }, g.permissionKey));
 
   // 활성 보직(300) — 주 소속을 첫 번째로 두고 겸직 부서를 잇는다. self_dept 범위 = 이 목록 전체(겸직 D-2).
   const postDeptIds: string[] = deptId ? [deptId] : [];
@@ -270,6 +288,7 @@ export async function loadUserAccess(userId: string): Promise<UserAccess> {
     deptContractsByDept, deptProjectsByDept,
     typeViewContractIds,
     grants,
+    featuresOff,
   };
 }
 
@@ -333,6 +352,7 @@ function typeViewMatches(grant: GrantRow, access: UserAccess, target: Permission
 }
 
 export function checkPermission(access: UserAccess, permissionKey: string, target: PermissionTarget = {}): boolean {
+  if (isFeatureOffKey(access, permissionKey)) return false;
   if (ADMIN_BYPASS && access.role === "admin") return true;
   const matching = access.grants.filter(
     (g) => g.permissionKey === permissionKey && (scopeMatches(g, access, target) || typeViewMatches(g, access, target))
@@ -356,6 +376,7 @@ export async function hasPermission(userId: string, permissionKey: string, targe
  */
 export async function hasGlobalScope(userId: string, permissionKey: string): Promise<boolean> {
   const access = await loadUserAccess(userId);
+  if (isFeatureOffKey(access, permissionKey)) return false;
   if (ADMIN_BYPASS && access.role === "admin") return true;
   return access.grants.some(
     (g) => g.permissionKey === permissionKey && g.effect === "allow" && g.scopeKind === "all"
@@ -377,6 +398,7 @@ export type DeptScope =
  * (2026-10-19 사전 점검 F-06·지급 대상 LIST 전사 노출의 후속).
  */
 export function resolveDeptScope(access: UserAccess, permissionKey: string): DeptScope {
+  if (isFeatureOffKey(access, permissionKey)) return { kind: "none" };
   if (ADMIN_BYPASS && access.role === "admin") return { kind: "all" };
   const grants = access.grants.filter((g) => g.permissionKey === permissionKey && g.effect === "allow");
   if (grants.some((g) => g.scopeKind === "all")) return { kind: "all" };

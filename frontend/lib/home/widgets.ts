@@ -7,6 +7,8 @@ export interface HomeWidgetDef {
   label: string;
   /** 필요한 권한 키. null = 세션만 필요. */
   permission: string | null;
+  /** 속한 회사 기능(config/tenant-features.ts) — 회사가 끄면 위젯도 숨긴다. */
+  feature?: string;
   /** 기본 배치 — 12열 그리드 기준 폭(w)과 행 높이 배수(h). */
   defaultW: number;
   defaultH: number;
@@ -24,7 +26,7 @@ export const HOME_MIN_W = 6;
 export const HOME_WIDGETS: HomeWidgetDef[] = [
   { key: "leaveNotice", label: "수신 문서", permission: null, defaultW: 24, defaultH: 1 },
   { key: "pendingProgress", label: "경과 미입력", permission: "sales.view", defaultW: 14, defaultH: 1 },
-  { key: "upcomingBids", label: "투찰 마감 임박", permission: "sales.view", defaultW: 10, defaultH: 1 },
+  { key: "upcomingBids", label: "투찰 마감 임박", permission: "sales.view", feature: "bid", defaultW: 10, defaultH: 1 },
   { key: "workPlan", label: "업무보고 할 일", permission: null, defaultW: 8, defaultH: 1 },
   // 오늘 할 일(274, H12) — 지연·오늘·이번 주 상위 5건 + 체크 + 퀵애드. 전 직원(API 가 본인 것만 반환).
   { key: "todoToday", label: "오늘 할 일", permission: null, defaultW: 8, defaultH: 1 },
@@ -33,17 +35,17 @@ export const HOME_WIDGETS: HomeWidgetDef[] = [
   { key: "billingSummary", label: "수금/발행 요약", permission: "billing.view", defaultW: 8, defaultH: 1 },
   { key: "myServices", label: "내 참여 용역 진행", permission: null, defaultW: 8, defaultH: 1 },
   // 목록이 긴 카드는 기본 2행 — 사용자가 편집 모드에서 다시 조절할 수 있다.
-  { key: "intel", label: "인텔 신호 하이라이트", permission: "sales.view", defaultW: 8, defaultH: 2 },
+  { key: "intel", label: "인텔 신호 하이라이트", permission: "sales.view", feature: "intel", defaultW: 8, defaultH: 2 },
   { key: "quickFacilities", label: "임시 등록 사업장 완성", permission: "facility.view", defaultW: 8, defaultH: 2 },
   // 데이터 지표(SW-P3 이월분) — 표시할 지표는 카드에서 선택(공개범위는 analytics API 가 필터).
   { key: "metrics", label: "데이터 지표", permission: "approval.view", defaultW: 8, defaultH: 2 },
   // 본인 반기별 성과급(BS-P3) — API 가 본인 것만 반환.
-  { key: "bonusMe", label: "내 성과급 지급내역", permission: null, defaultW: 8, defaultH: 1 },
+  { key: "bonusMe", label: "내 성과급 지급내역", permission: null, feature: "bonus", defaultW: 8, defaultH: 1 },
   // 본인 근로계약 열람·전자서명(PL-P3) — API 가 본인 것만 반환.
-  { key: "contractInbox", label: "내 근로계약", permission: null, defaultW: 8, defaultH: 1 },
-  { key: "payslipInbox", label: "내 급여명세서", permission: null, defaultW: 8, defaultH: 1 },
+  { key: "contractInbox", label: "내 근로계약", permission: null, feature: "payroll", defaultW: 8, defaultH: 1 },
+  { key: "payslipInbox", label: "내 급여명세서", permission: null, feature: "payroll", defaultW: 8, defaultH: 1 },
   // 재무 알림(P5) — 미분류 카드·수금 대조 대기·세금계산서 전송실패. finance.view 보유자만.
-  { key: "financeAlerts", label: "재무 알림", permission: "finance.view", defaultW: 8, defaultH: 1 },
+  { key: "financeAlerts", label: "재무 알림", permission: "finance.view", feature: "finance", defaultW: 8, defaultH: 1 },
   // 대외 신고 대기(213) — IEPS 기술인력·대행 실적, ETIS 기술자 변경신고. filing.view 보유자만.
   { key: "filingQueue", label: "대외 신고 대기", permission: "filing.view", defaultW: 8, defaultH: 1 },
 ];

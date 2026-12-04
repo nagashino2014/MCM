@@ -6,6 +6,7 @@ import { MANUAL_ARTICLES, MANUAL_CHANGELOG, MANUAL_CHAPTERS } from "@/content/ma
 import type { ChangelogEntry, ManualArticle, ManualChapter, ManualSection } from "@/content/manual";
 import { menuPermissionKeys } from "@/config/menu-permissions";
 import { hasAnyPerm } from "@/lib/auth/perms";
+import { isPathFeatureOff } from "@/config/tenant-features";
 
 const BY_ID = new Map(MANUAL_ARTICLES.map((a) => [a.id, a]));
 
@@ -21,6 +22,9 @@ export function articleRequiredKeys(article: ManualArticle): readonly string[] {
 }
 
 export function canSeeArticle(article: ManualArticle, perms: readonly string[]): boolean {
+  // 회사가 끈 기능(384)의 화면 기사는 숨긴다 — 메뉴와 같은 기준.
+  const first = article.routes[0];
+  if (first && isPathFeatureOff(routeHref(first) ?? first.replace(/\/\*.*$/, "").replace(/\$$/, ""), perms)) return false;
   return hasAnyPerm(perms, articleRequiredKeys(article));
 }
 

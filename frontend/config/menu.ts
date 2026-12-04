@@ -30,6 +30,7 @@ import {
 } from "lucide-react";
 import { hasAnyPerm } from "@/lib/auth/perms";
 import { menuPermissionKeys } from "./menu-permissions";
+import { isPathFeatureOff } from "./tenant-features";
 
 /** 사이드바 카운트 뱃지 데이터 키(/api/nav/badges 응답 필드와 매핑). */
 export type MenuBadgeKey = "mailUnread" | "approvalPending" | "todoDue";
@@ -427,7 +428,7 @@ export const MENU_PERMISSION_KEYS: string[] = [
 
 /** 서브메뉴 항목 중 보유 권한으로 열 수 있는 것 — 근태·휴가처럼 본인용/관리용이 한 메뉴에 섞인 경우. */
 export function visibleSubmenu(item: MenuItem, perms: readonly string[]): MenuSubItem[] {
-  return (item.submenu ?? []).filter((s) => hasAnyPerm(perms, menuRequiredKeys(s)));
+  return (item.submenu ?? []).filter((s) => hasAnyPerm(perms, menuRequiredKeys(s)) && !isPathFeatureOff(s.href, perms));
 }
 
 /**
@@ -436,7 +437,7 @@ export function visibleSubmenu(item: MenuItem, perms: readonly string[]): MenuSu
  */
 export function isMenuVisible(item: MenuItem, perms: readonly string[]): boolean {
   if (item.submenu && item.submenu.length > 0) return visibleSubmenu(item, perms).length > 0;
-  return hasAnyPerm(perms, menuRequiredKeys(item));
+  return hasAnyPerm(perms, menuRequiredKeys(item)) && !isPathFeatureOff(item.href, perms);
 }
 
 /**

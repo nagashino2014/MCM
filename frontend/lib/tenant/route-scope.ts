@@ -9,6 +9,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
 import { DEFAULT_TENANT_ID, runWithTenant } from "./context";
+import { featureOfTick } from "@/config/tenant-features";
+import { isFeatureEnabledFor } from "./features";
 
 type Handler<R extends Request, A extends unknown[]> = (req: R, ...rest: A) => Promise<Response> | Response;
 
@@ -38,6 +40,13 @@ export function perTenantTick<R extends Request, A extends unknown[]>(tag: strin
     let tenantIds: string[];
     try {
       tenantIds = await listActiveTenantIds();
+      // 이 틱이 속한 기능을 끈 회사는 건너뛴다(384).
+      const feature = featureOfTick(tag);
+      if (feature) {
+        const on = await Promise.all(tenantIds.map((t) => isFeatureEnabledFor(t, feature)));
+        tenantIds = tenantIds.filter((_, i) => on[i]);
+        if (tenantIds.length === 0) return NextResponse.json({ skipped: `feature ${feature} off` });
+      }
     } catch (err) {
       console.error(`[${tag}] 회사 목록 조회 실패`, err);
       return NextResponse.json({ error: "tenant list unavailable" }, { status: 500 });

@@ -15,6 +15,8 @@ import {
   S3Client,
   type GetObjectCommandOutput,
 } from "@aws-sdk/client-s3";
+import { currentTenant } from "@/lib/db";
+import { attachTenantStorageKey } from "./tenant-key";
 
 export const LOGO_KEY_PREFIX = "uploads/logos/";
 
@@ -26,6 +28,8 @@ export function getS3Client(): S3Client {
       region:
         process.env.AWS_REGION || process.env.AWS_DEFAULT_REGION || "ap-northeast-2",
     });
+    // 회사별 물리 키(멀티 테넌트 MT-2) — KESI 는 키가 그대로다. lib/storage/tenant-key.ts
+    attachTenantStorageKey(cachedClient, currentTenant);
   }
   return cachedClient;
 }

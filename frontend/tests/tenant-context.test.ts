@@ -15,6 +15,9 @@ import {
   TENANT_FEATURES, TENANT_FEATURE_KEYS, featureOffMarks, featureOfPath, featureOfPermission, featureOfTick, featuresOffOf, isPathFeatureOff,
 } from "../config/tenant-features";
 import { checkPermission, resolveDeptScope, type UserAccess } from "../lib/auth/rbac";
+import { attachTenantStorageKey, physicalStorageKey } from "../lib/storage/tenant-key";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { SignJWT } from "jose";
 import { encode } from "next-auth/jwt";
 
@@ -122,6 +125,44 @@ test("기능 스위치: 끈 기능의 권한키는 grant 가 있어도 거부", 
   assert.deepEqual(resolveDeptScope(access, "finance.journal.view"), { kind: "none" });
   assert.deepEqual(resolveDeptScope(access, "contract.view"), { kind: "all" });
   assert.equal(checkPermission({ ...access, featuresOff: [] }, "finance.journal.view"), true);
+});
+
+test("S3 물리 키: KESI 그대로, 다른 회사는 tenants/·그룹 공유 파일은 그룹 기준", async () => {
+  const kesi = { tenantId: "kesi", groupId: "kesi-group" };
+  const eco = { tenantId: "ecocnm", groupId: "kesi-group" };
+  const other = { tenantId: "acme", groupId: "acme-group" };
+  assert.equal(physicalStorageKey("contracts/documents/2026/a.pdf", kesi), "contracts/documents/2026/a.pdf");
+  assert.equal(physicalStorageKey("contracts/documents/2026/a.pdf", eco), "tenants/ecocnm/contracts/documents/2026/a.pdf");
+  // 그룹 공유(사업장 로고·사업자등록증·명함) — 같은 그룹이면 KESI 와 같은 객체
+  assert.equal(physicalStorageKey("uploads/logos/x.png", eco), "uploads/logos/x.png");
+  assert.equal(physicalStorageKey("facilities/business-certificates/f1/a.pdf", eco), "facilities/business-certificates/f1/a.pdf");
+  assert.equal(physicalStorageKey("business-cards/f1/c.jpg", other), "groups/acme-group/business-cards/f1/c.jpg");
+  assert.equal(physicalStorageKey("chat/1/a.png", other), "tenants/acme/chat/1/a.png");
+  // 다른 회사 객체를 논리 키로 가리킬 수 없다
+  assert.throws(() => physicalStorageKey("tenants/ecocnm/chat/1/a.png", kesi), /저장소 키/);
+  assert.throws(() => physicalStorageKey("/groups/acme-group/x", eco), /저장소 키/);
+
+  // 미들웨어: 명령 실행·미리서명 모두 같은 물리 키(네트워크 없음 — 전송 직전에 가로챈다)
+  const client = new S3Client({ region: "ap-northeast-2", credentials: { accessKeyId: "AKIDTEST", secretAccessKey: "test" } });
+  let who = eco;
+  attachTenantStorageKey(client, async () => who, () => "b");
+  const seen: string[] = [];
+  client.middlewareStack.add((_next, ctx) => async (args) => {
+    seen.push(String((args.input as { Key?: string }).Key) + "@" + ctx.commandName);
+    return { output: { $metadata: {} }, response: {} } as never;
+  }, { step: "build", name: "testCapture" });
+  const put = new PutObjectCommand({ Bucket: "b", Key: "chat/1/a.png", Body: "x" });
+  await client.send(put);
+  assert.equal((put.input as { Key: string }).Key, "chat/1/a.png"); // 호출부 명령 객체는 그대로
+  who = kesi;
+  await client.send(new GetObjectCommand({ Bucket: "b", Key: "chat/1/a.png" }));
+  who = eco;
+  await client.send(new GetObjectCommand({ Bucket: "mail-inbound", Key: "inbound/abc" })); // 데이터 버킷이 아니면 그대로
+  assert.deepEqual(seen, ["tenants/ecocnm/chat/1/a.png@PutObjectCommand", "chat/1/a.png@GetObjectCommand", "inbound/abc@GetObjectCommand"]);
+  client.middlewareStack.remove("testCapture");
+  who = eco;
+  const signed = await getSignedUrl(client, new GetObjectCommand({ Bucket: "b", Key: "mail/x.eml" }), { expiresIn: 60 });
+  assert.match(new URL(signed).pathname, /\/tenants\/ecocnm\/mail\/x\.eml$/);
 });
 
 const url = process.env.TENANT_TEST_DATABASE_URL;

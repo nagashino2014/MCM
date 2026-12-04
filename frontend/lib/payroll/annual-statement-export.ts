@@ -5,6 +5,7 @@ import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { COMPANY_KO, COMPANY_CEO } from "@/lib/letter/types";
 import { serviceLabel, type AnnualStatement } from "@/lib/payroll/annual-statement";
+import { readBrandAsset, rethrowBrandAssetMissing } from "@/lib/company/brand-assets";
 
 /*
  * 연간 급여 명세서 내보내기(엑셀·PDF) — 직원별 연간 탭.
@@ -273,7 +274,6 @@ const STRONG = rgb(0.89, 0.91, 0.97);
 const FAINT = rgb(0.3, 0.3, 0.34);
 
 let fontCache: { regular: Buffer; bold: Buffer } | null = null;
-let stampCache: Buffer | null | undefined;
 
 async function loadFonts() {
   if (fontCache) return fontCache;
@@ -283,13 +283,13 @@ async function loadFonts() {
 }
 
 async function loadStamp(): Promise<Buffer | null> {
-  if (stampCache !== undefined) return stampCache;
+  // 회사별 직인(멀티 테넌트 MT-2) — 회사별 기억은 brand-assets 가 한다. 다른 회사는 KESI 직인 대신 오류.
   try {
-    stampCache = await readFile(path.join(process.cwd(), "public", "letter", "stamp.png"));
-  } catch {
-    stampCache = null;
+    return await readBrandAsset("letter/stamp.png");
+  } catch (err) {
+    rethrowBrandAssetMissing(err);
+    return null; // 직인 파일이 없어도 생성은 계속한다
   }
-  return stampCache;
 }
 
 function fitSize(text: string, font: PDFFont, maxWidth: number, base: number, min: number): number {

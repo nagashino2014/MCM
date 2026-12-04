@@ -5,8 +5,6 @@
 // · 서식은 템플릿(letter.hwpx) 의 charPr/paraPr/borderFill 원형을 복제해 새 id 로 등록한다. 이름 붙은 문단 스타일
 //   '제안-…' 을 함께 등록해 한글의 스타일 목록(F6)으로 같은 서식을 다시 쓸 수 있다.
 import JSZip from "jszip";
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { createCanvas, loadImage } from "@napi-rs/canvas";
 import { createHash } from "node:crypto";
 import { escapeXml } from "@/lib/letter/hwpx";
@@ -17,6 +15,7 @@ import { materializeDocument } from "./materialize";
 import { validatePngBytes } from "./png";
 import { textWidth } from "./text";
 import { optionsOf, type ProposalBlock, type ProposalDocument } from "./types";
+import { readBrandAsset } from "@/lib/company/brand-assets";
 
 const MM = 7200 / 25.4;
 const PT = 100;
@@ -160,7 +159,7 @@ export async function renderProposalHwpx(sourceDocument: ProposalDocument, figur
   const pal: ThemePalette = paletteOf(doc);
   const opts = optionsOf(doc);
   const chapters = chaptersOf(doc);
-  const zip = await JSZip.loadAsync(await readFile(path.join(process.cwd(), "public/hwpx/letter.hwpx")));
+  const zip = await JSZip.loadAsync(await readBrandAsset("hwpx/letter.hwpx"));
   const tplSection = await zip.file("Contents/section0.xml")!.async("string");
   let manifest = await zip.file("Contents/content.hpf")!.async("string");
   const st = new Styles(await zip.file("Contents/header.xml")!.async("string"));

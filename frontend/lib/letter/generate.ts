@@ -11,6 +11,7 @@ import { measureSignTextWidths, renderLetterPdf } from "./pdf";
 import { renderLetterHwpx } from "./hwpx";
 import { setLetterArtifacts } from "./store";
 import { ISO_DATE_RE, type LetterFieldValues } from "./types";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 export interface LetterArtifacts {
   pdfKey: string;
@@ -41,6 +42,7 @@ export async function generateLetterArtifacts(docId: string, opts: { persist?: b
     drafterName: doc.drafterName,
     drafterPosition: doc.drafterPosition,
     issueDate,
+    brand: await getCompanyBrand(),
   });
 
   const pdf = await renderLetterPdf(layout);

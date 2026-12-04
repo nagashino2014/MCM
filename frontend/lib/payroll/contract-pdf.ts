@@ -3,6 +3,7 @@ import path from "node:path";
 import { PDFDocument, PDFFont, PDFPage, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { COMPANY_KO, COMPANY_CEO } from "@/lib/letter/types";
+import { readBrandAsset, rethrowBrandAssetMissing } from "@/lib/company/brand-assets";
 
 /*
  * 연봉 근로계약서 PDF 렌더러 (PL-P3, 블루프린트 §5-1)
@@ -55,7 +56,6 @@ const SHADE = rgb(0.93, 0.94, 0.96);
 const SIGN_INK = rgb(0.05, 0.2, 0.55); // 전자서명 각인 색(원본과 구분)
 
 let fontCache: { regular: Buffer; bold: Buffer } | null = null;
-let stampCache: Buffer | null | undefined;
 
 async function loadFonts(): Promise<{ regular: Buffer; bold: Buffer }> {
   if (fontCache) return fontCache;
@@ -68,13 +68,13 @@ async function loadFonts(): Promise<{ regular: Buffer; bold: Buffer }> {
 }
 
 async function loadStamp(): Promise<Buffer | null> {
-  if (stampCache !== undefined) return stampCache;
+  // 회사별 직인(멀티 테넌트 MT-2) — 회사별 기억은 brand-assets 가 한다. 다른 회사는 KESI 직인 대신 오류.
   try {
-    stampCache = await readFile(path.join(process.cwd(), "public", "letter", "stamp.png"));
-  } catch {
-    stampCache = null;
+    return await readBrandAsset("letter/stamp.png");
+  } catch (err) {
+    rethrowBrandAssetMissing(err);
+    return null; // 직인 파일이 없어도 생성은 계속한다
   }
-  return stampCache;
 }
 
 function wrapText(text: string, font: PDFFont, size: number, maxWidth: number): string[] {

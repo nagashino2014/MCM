@@ -3,10 +3,9 @@
 // 지급방법 조 자동 생성)를 만든다. 갑지 "대금 지급 조건"과 "지급방법" 조문은 payments 배열
 // 하나에서 양쪽 문구가 나온다(단일 원천 — 블루프린트 §1 관찰 3).
 
-import { COMPANY_BIZ_NO, COMPANY_CEO, COMPANY_KO, COMPANY_PHONE } from "@/lib/letter/types";
-
-/** 계약서 실측 표기 자사 주소 — 공문 상수("…100, 12층 (가산동, …)")와 표기가 다르다(실측 계약서 그대로) */
-export const AGREEMENT_COMPANY_ADDRESS = "서울특별시 금천구 가산디지털1로 100 에이스골드타워 12층";
+// 자사(계약상대자) 표기는 회사별(멀티 테넌트 MT-2) — 서버가 getCompanyBrand() 로 받아 넘긴다.
+//   KESI 계약서 주소는 공문 상수와 표기가 다르다(실측 계약서 그대로) → brand.addressAgreement.
+import type { CompanyBrand } from "@/lib/company/brand";
 import { spreadName } from "@/lib/deliverable/format";
 import { toHangulAmount } from "@/lib/quote/hangul-amount";
 import type { DeliverableValues } from "@/lib/deliverable/types";
@@ -111,12 +110,12 @@ export function estimateLines(text: string, widthPt: number, fontPt = 10): numbe
  * 말미 서명 좌우 균형 — 주소 줄 수가 짧은 쪽에 빈 줄을 넣어 "대표이사" 줄 높이를 맞춘다
  * (2026-08-11 사용자 요청: 발주처 주소가 1줄이면 자사 2줄과 어긋나던 문제).
  */
-function balanceTail(orderer: { name: string; address: string; ceo: string }, colWidthPt: number): {
+function balanceTail(orderer: { name: string; address: string; ceo: string }, brand: CompanyBrand, colWidthPt: number): {
   ordererTail: string;
   companyTail: string;
 } {
   const ordLines = estimateLines(`주    소 : ${orderer.address}`, colWidthPt);
-  const coLines = estimateLines(`주    소 : ${AGREEMENT_COMPANY_ADDRESS}`, colWidthPt);
+  const coLines = estimateLines(`주    소 : ${brand.addressAgreement}`, colWidthPt);
   const maxL = Math.max(ordLines, coLines);
   const pad = (n: number) => Array(Math.max(0, n)).fill("").join("\n");
   const mk = (name: string, address: string, ceo: string, lines: number) => {
@@ -131,12 +130,12 @@ function balanceTail(orderer: { name: string; address: string; ceo: string }, co
   };
   return {
     ordererTail: mk(orderer.name, orderer.address, orderer.ceo, ordLines),
-    companyTail: mk(COMPANY_KO, AGREEMENT_COMPANY_ADDRESS, COMPANY_CEO, coLines),
+    companyTail: mk(brand.nameKo, brand.addressAgreement, brand.ceo, coLines),
   };
 }
 
 /** 갑지 렌더용 flat 바인딩 값 — deliverable format.ts(renderTemplate/renderBinding)가 소비한다 */
-export function buildCoverValues(fv: AgreementFieldValues): DeliverableValues {
+export function buildCoverValues(fv: AgreementFieldValues, brand: CompanyBrand): DeliverableValues {
   const { supply, vat, total } = computeAmounts(fv.amountSupply);
   const o = fv.orderer;
   return {
@@ -147,13 +146,13 @@ export function buildCoverValues(fv: AgreementFieldValues): DeliverableValues {
     "orderer.bizNo": o.bizNo,
     "orderer.phone": o.phone,
     "orderer.signText": signText(o.name, o.address, o.ceo),
-    "company.name": COMPANY_KO,
-    "company.nameWithBizNo": `${COMPANY_KO} (${COMPANY_BIZ_NO})`,
-    "company.address": AGREEMENT_COMPANY_ADDRESS,
-    "company.ceo": COMPANY_CEO,
-    "company.bizNo": COMPANY_BIZ_NO,
-    "company.phone": COMPANY_PHONE,
-    "company.signText": signText(COMPANY_KO, AGREEMENT_COMPANY_ADDRESS, COMPANY_CEO),
+    "company.name": brand.nameKo,
+    "company.nameWithBizNo": `${brand.nameKo} (${brand.bizNo})`,
+    "company.address": brand.addressAgreement,
+    "company.ceo": brand.ceo,
+    "company.bizNo": brand.bizNo,
+    "company.phone": brand.phone,
+    "company.signText": signText(brand.nameKo, brand.addressAgreement, brand.ceo),
     "contract.title": fv.title,
     "contract.period": fv.periodText,
     "contract.scope": fv.scopeText,
@@ -168,7 +167,7 @@ export function buildCoverValues(fv: AgreementFieldValues): DeliverableValues {
     "attach.line": fv.attachNote ? `첨부 : ${fv.attachNote}` : "",
     // 갑지 체결문 셀(실측 A형: 체결문+날짜+첨부가 표 안 한 셀) — 렌더러가 줄 단위로 문단화한다
     "cover.execText": [
-      `${o.name}(“발주자”)와 ${COMPANY_KO}(“계약상대자”)는 본 계약서와 첨부의 계약문서에 의하여 상기 용역에 대한 계약을 체결하고 신의에 따라 성실히 계약상의 의무를 이행할 것을 확약하며 이 계약의 증거로서 계약서를 작성하여 당사자가 기명날인한 후 각각 1통씩 보관한다.`,
+      `${o.name}(“발주자”)와 ${brand.nameKo}(“계약상대자”)는 본 계약서와 첨부의 계약문서에 의하여 상기 용역에 대한 계약을 체결하고 신의에 따라 성실히 계약상의 의무를 이행할 것을 확약하며 이 계약의 증거로서 계약서를 작성하여 당사자가 기명날인한 후 각각 1통씩 보관한다.`,
       "",
       `${dateKorean(fv.issueDate)}`,
       fv.attachNote ? `첨 부 : ${fv.attachNote}` : "",
@@ -177,7 +176,7 @@ export function buildCoverValues(fv: AgreementFieldValues): DeliverableValues {
       .join("\n"),
     // 조문 말미 서명(실측 2단 무테두리) — 주소 줄 수를 맞춰 "대표이사" 줄 높이를 좌우 일치시킨다
     ...(() => {
-      const t = balanceTail(o, 225); // 말미 2단 열 내폭 근사(pt)
+      const t = balanceTail(o, brand, 225); // 말미 2단 열 내폭 근사(pt)
       return { "orderer.tailSign": t.ordererTail, "company.tailSign": t.companyTail };
     })(),
   };

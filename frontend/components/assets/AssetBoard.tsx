@@ -23,6 +23,7 @@ import {
   type ReservableAsset,
   type VehicleOwnership,
 } from "@/lib/assets/types";
+import { useCompanyBrand } from "@/lib/company/use-company-brand";
 import "@/components/cdash/cdash.css";
 
 const KINDS: AssetKind[] = ["vehicle", "room", "etc"];
@@ -513,10 +514,13 @@ function VehicleDetailModal({
 
   const set = (patch: Partial<VehicleForm>) => setForm((prev) => ({ ...prev, ...patch }));
 
+  // 법인 소유자 표기 — 회사별(멀티 테넌트 MT-2). KESI 는 COMPANY_OWNER_NAME 과 같다. 다른 회사는 받기 전이면 빈 칸.
+  const brand = useCompanyBrand();
+  const companyOwnerName = brand ? brand.nameParen : "";
   const setOwnership = (o: "" | VehicleOwnership) => {
     // 법인 소유 → 소유자 자동 입력, 렌트/리스 → (자동값이었다면) 수동 입력으로 비움
-    if (o === "owned") set({ ownership: o, ownerName: COMPANY_OWNER_NAME });
-    else set({ ownership: o, ownerName: form.ownerName === COMPANY_OWNER_NAME ? "" : form.ownerName });
+    if (o === "owned") set({ ownership: o, ownerName: companyOwnerName });
+    else set({ ownership: o, ownerName: form.ownerName === companyOwnerName || form.ownerName === COMPANY_OWNER_NAME ? "" : form.ownerName });
   };
 
   const isRentOrLease = form.ownership === "rent" || form.ownership === "lease";

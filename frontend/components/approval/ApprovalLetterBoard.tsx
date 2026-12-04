@@ -38,6 +38,8 @@ import {
   ISO_DATE_RE, LETTER_FORM_ID, LETTER_RULE_KEY, formatLetterNo, parseLetterNo,
   type LetterCopySource, type LetterFieldValues, type LetterLayoutOverrides, type LetterRecipient, type ProofParty,
 } from "@/lib/letter/types";
+import { useCompanyBrand } from "@/lib/company/use-company-brand";
+import type { CompanyBrand } from "@/lib/company/brand-shared";
 import "@/components/cdash/cdash.css";
 
 const FIXED_LINE_VALUES: Record<string, unknown> = {};
@@ -76,6 +78,10 @@ interface ContactItem {
 
 const EMPTY_PROOF: ProofParty = { company: "", address: "", bizNo: "", representative: "" };
 const SENDER_PROOF: ProofParty = { company: COMPANY_KO, address: COMPANY_ADDRESS, bizNo: COMPANY_BIZ_NO, representative: COMPANY_CEO };
+/** 내용증명 발신(당사) — 회사별 표기(멀티 테넌트 MT-2). KESI 는 위 상수와 같다. */
+const senderProofOf = (b: CompanyBrand): ProofParty => ({ company: b.nameKo, address: b.address, bizNo: b.bizNo, representative: b.ceo });
+const sameParty = (a: ProofParty, b: ProofParty) =>
+  a.company === b.company && a.address === b.address && a.bizNo === b.bizNo && a.representative === b.representative;
 
 interface FacilityOption {
   facilityId: string;
@@ -448,6 +454,10 @@ export function ApprovalLetterBoard() {
   // 외부 참조(2026-09-14) — 수신 주체가 아닌 외부 업체·기관 담당자(메일 Cc 전용, 공문 표기 없음).
   const [extCcRefs, setExtCcRefs] = useState<LetterRecipient[]>([]);
   const [proofSender, setProofSender] = useState<ProofParty>(SENDER_PROOF);
+  // 회사 표기(멀티 테넌트 MT-2) — KESI 는 상수 그대로. 다른 회사는 받으면 아직 KESI 기본값인 칸만 바꾼다.
+  const brand = useCompanyBrand();
+  const brandRef = useRef<CompanyBrand | null>(brand);
+  brandRef.current = brand;
   const [proofReceiver, setProofReceiver] = useState<ProofParty>(EMPTY_PROOF);
   const [attachItems, setAttachItems] = useState<string[]>([]);
   const [stampOn, setStampOn] = useState(true);
@@ -460,6 +470,12 @@ export function ApprovalLetterBoard() {
   const [issueDate, setIssueDate] = useState("");
   const [contactPhone, setContactPhone] = useState(COMPANY_PHONE);
   const [contactEmail, setContactEmail] = useState(COMPANY_CONTACT_EMAIL);
+  useEffect(() => {
+    if (!brand || brand.tenantId === "kesi") return;
+    setContactPhone((cur) => (cur === COMPANY_PHONE ? brand.phone : cur));
+    setContactEmail((cur) => (cur === COMPANY_CONTACT_EMAIL ? brand.contactEmail : cur));
+    setProofSender((cur) => (sameParty(cur, SENDER_PROOF) ? senderProofOf(brand) : cur));
+  }, [brand]);
   const [freeLine, setLine] = useState<LineStep[]>([]);
   // 고정 결재선(335) — 강제 양식이면 결재선은 규칙 해석 결과로 고정된다(편집 불가, 서버도 같은 규칙으로 강제).
   const fixedLine = useFixedLine(LETTER_FORM_ID, FIXED_LINE_VALUES);
@@ -646,8 +662,8 @@ export function ApprovalLetterBoard() {
         setIncludeAddress(v.include_address === 1);
         setIssueDate(ISO_DATE_RE.test(v.issue_date ?? "") ? (v.issue_date as string) : "");
         setOverrides(v.layout_overrides ?? {});
-        setContactPhone(v.contact_phone || COMPANY_PHONE);
-        setContactEmail(v.contact_email || COMPANY_CONTACT_EMAIL);
+        setContactPhone(v.contact_phone || (brandRef.current?.phone ?? COMPANY_PHONE));
+        setContactEmail(v.contact_email || (brandRef.current?.contactEmail ?? COMPANY_CONTACT_EMAIL));
         if (v.contact_email) setEmailManual(true); // 재편집 — 저장값 유지(내 메일 도착 후 판별은 아래 effect)
         pendingHtmlRef.current = v.body_html ?? "";
         if (editorRef.current) editorRef.current.innerHTML = v.body_html ?? "";

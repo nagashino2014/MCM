@@ -4,13 +4,8 @@
 
 import { parseLetterHtml } from "./html-parse";
 import type { LetterBlock } from "./types";
+import type { CompanyBrand } from "@/lib/company/brand";
 import {
-  COMPANY_ADDRESS,
-  COMPANY_CEO,
-  COMPANY_CONTACT_EMAIL,
-  COMPANY_EN,
-  COMPANY_KO,
-  COMPANY_PHONE,
   type LetterFieldValues,
   type LetterLayout,
   isBelowSeparator,
@@ -22,6 +17,8 @@ export interface LetterDocSnapshot {
   drafterName: string | null;
   drafterPosition: string | null;
   issueDate?: string | null; // YYYY-MM-DD(기본: 오늘)
+  /** 발신 회사 표기(멀티 테넌트 MT-2) — getCompanyBrand(). */
+  brand: CompanyBrand;
 }
 
 /** 수신처 표기 문자열 — 수신처=업체/기관(name). 백필(구조 {facilityName}) 하위호환. */
@@ -142,13 +139,13 @@ export function composeLetter(values: LetterFieldValues, doc: LetterDocSnapshot)
     stamp: values.stamp === 1,
     contactName: doc.drafterName ?? "",
     contactPosition: doc.drafterPosition ?? "",
-    contactPhone: values.contact_phone || COMPANY_PHONE,
-    contactEmail: values.contact_email || COMPANY_CONTACT_EMAIL,
+    contactPhone: values.contact_phone || doc.brand.phone,
+    contactEmail: values.contact_email || doc.brand.contactEmail,
     includeAddress: values.include_address === 1,
-    companyAddress: COMPANY_ADDRESS,
-    ceoName: COMPANY_CEO,
-    companyKo: COMPANY_KO,
-    companyEn: COMPANY_EN,
+    companyAddress: doc.brand.address,
+    ceoName: doc.brand.ceo,
+    companyKo: doc.brand.nameKo,
+    companyEn: doc.brand.nameEn,
     overrides: values.layout_overrides,
   };
   if (layout.kind === "proof") {

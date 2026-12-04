@@ -15,7 +15,8 @@ import {
   makeDownloadLink,
   type DownloadLink,
 } from "./send";
-import { COMPANY_KO, type LetterFieldValues } from "./types";
+import { type LetterFieldValues } from "./types";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 export interface LetterReviewer {
   userId: string;
@@ -40,6 +41,8 @@ export interface LetterReviewRecord {
 
 /** 검수 요청 메일 본문 — 대외 공문 본문과 달리 "확인 부탁" 톤이고, 검수용임을 명시한다. */
 function buildReviewMailBody(input: {
+  /** 요청 회사(멀티 테넌트 MT-2) */
+  companyKo: string;
   letterNo: string;
   title: string;
   requesterLabel: string;
@@ -52,7 +55,7 @@ function buildReviewMailBody(input: {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return [
     `<div style="font-size:14px;line-height:1.7;color:#222;padding-left:30pt">`,
-    `<p>안녕하세요, ${esc(COMPANY_KO)} ${esc(requesterLabel)} 입니다.</p>`,
+    `<p>안녕하세요, ${esc(input.companyKo)} ${esc(requesterLabel)} 입니다.</p>`,
     `<p>대외 발송 <b>전</b> 사전 검수를 요청드립니다. 첨부한 공문(안)과 첨부서류를 확인해 주시고, 수정이 필요한 부분은 이 메일로 회신해 주시기 바랍니다.</p>`,
     `<table style="border-collapse:collapse;margin:12px 0">`,
     `<tr><td style="border:1px solid #d5d7dd;padding:6px 12px;background:#f4f5f8;font-weight:bold">문서번호</td><td style="border:1px solid #d5d7dd;padding:6px 12px">${esc(letterNo)}</td></tr>`,
@@ -73,7 +76,7 @@ function buildReviewMailBody(input: {
         ].join("")
       : "",
     `<p style="color:#888;font-size:12.5px">※ 아직 결재 상신 전의 검수용 문서입니다. 대외 발송본이 아니며, 공문번호는 상신 시 확정됩니다.</p>`,
-    `<p>감사합니다.<br>${esc(COMPANY_KO)} ${esc(requesterLabel)} 드림</p>`,
+    `<p>감사합니다.<br>${esc(input.companyKo)} ${esc(requesterLabel)} 드림</p>`,
     signatureHtml ? `<div style="margin-top:18px">${signatureHtml}</div>` : "",
     `</div>`,
   ].join("");
@@ -242,6 +245,7 @@ export async function sendLetterReview(input: {
       to: addrs,
       subject: `[사전검수] ${artifacts.letterNo} ${artifacts.title}`,
       bodyHtml: buildReviewMailBody({
+        companyKo: (await getCompanyBrand()).nameKo,
         letterNo: artifacts.letterNo,
         title: artifacts.title,
         requesterLabel,

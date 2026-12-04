@@ -20,6 +20,7 @@ import {
 } from "@/lib/deliverable/types";
 import { buildCoverValues, resolveClauses } from "./compose";
 import type { AgreementFieldValues, AgreementSpec } from "./types";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 const INK = rgb(0.1, 0.1, 0.12);
 const LINE = 0.9;
@@ -242,7 +243,7 @@ export async function renderAgreementPdf(spec: AgreementSpec, fv: AgreementField
     bold: await doc.embedFont(await pick(["HANBatangB.ttf", "kopub-batang-bd.ttf", "malgunbd.ttf"]), { subset: true }),
   };
 
-  const values = buildCoverValues(fv);
+  const values = buildCoverValues(fv, await getCompanyBrand()); // 자사 표기(멀티 테넌트 MT-2)
   const m: Margins = { ...DEFAULT_MARGINS };
   const flow: Flow = {
     doc,

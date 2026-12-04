@@ -1,8 +1,7 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import JSZip from "jszip";
 import { type CertificateData } from "./certificate";
 import type { ContractRoster } from "@/lib/staffing/roster";
+import { readBrandAsset, type BrandAssetFile } from "@/lib/company/brand-assets";
 
 /** 회사명 표기 정규화: '(주)' → '㈜' 등. */
 function normalizeCompanySuffix(value: string): string {
@@ -41,13 +40,9 @@ function normalizeHeaderXml(xml: string): string {
   });
 }
 
-const templateCache = new Map<string, Buffer>();
+// 회사별 양식(멀티 테넌트 MT-2) — KESI 는 public/hwpx 그대로, 회사별 기억은 brand-assets 가 한다.
 async function loadTemplate(file: string): Promise<Buffer> {
-  const cached = templateCache.get(file);
-  if (cached) return cached;
-  const bytes = await readFile(path.join(process.cwd(), "public", "hwpx", file));
-  templateCache.set(file, bytes);
-  return bytes;
+  return readBrandAsset(`hwpx/${file}` as BrandAssetFile);
 }
 
 /**

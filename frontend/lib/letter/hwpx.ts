@@ -8,12 +8,11 @@
 // 동일은 보장되지 않으며 공식 산출물은 PDF, HWPX 는 편집용 사본이다.
 // 템플릿·서식 등록·표 헬퍼는 흐름형 문서 작성기(lib/hwpx/flow-doc.ts — 내부고시·내부 규정)가 함께 쓴다(export).
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import JSZip from "jszip";
 import { BODY_INDENT, DEFAULT_TABLE_WIDTH_PCT } from "./types";
 import { LIST_LEVEL_STEP_PT, TYPED_MARKER_RE } from "./list-markers";
 import type { FitParams, LetterBlock, LetterLayout, TableCell, TextRun } from "./types";
+import { readBrandAsset, type BrandAssetFile } from "@/lib/company/brand-assets";
 
 /**
  * 머리부 값(제목 '삼성전기 …' 등)의 시작 x(본문 좌여백 기준 pt) — letter.hwpx 를 한글 2020 으로 PDF 변환해 잰
@@ -305,13 +304,9 @@ export function extractTableTemplate(xml: string): { xml: string; tpl: TableTemp
   return { xml: removed, tpl: { preamble, tcTpl: tcM[0], wrapP } };
 }
 
-const templateCache = new Map<string, Buffer>();
+// 회사별 양식(멀티 테넌트 MT-2) — KESI 는 public/hwpx 그대로, 회사별 기억은 brand-assets 가 한다.
 export async function loadTemplate(file: string): Promise<Buffer> {
-  const cached = templateCache.get(file);
-  if (cached) return cached;
-  const bytes = await readFile(path.join(process.cwd(), "public", "hwpx", file));
-  templateCache.set(file, bytes);
-  return bytes;
+  return readBrandAsset(`hwpx/${file}` as BrandAssetFile);
 }
 
 export interface HwpxRenderOptions {

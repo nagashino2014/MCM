@@ -23,6 +23,7 @@ import {
   type Margins,
   type PhotoAsset,
 } from "./types";
+import { readBrandAsset, rethrowBrandAssetMissing } from "@/lib/company/brand-assets";
 
 const INK = rgb(0.1, 0.1, 0.12);
 const LINE = 0.9;
@@ -84,8 +85,9 @@ function spacedWidth(text: string, font: PDFFont, size: number, spacing: number)
 
 async function loadStamp(doc: PDFDocument): Promise<PDFImage | null> {
   try {
-    return await doc.embedPng(await readFile(path.join(process.cwd(), "public", "letter", "stamp.png")));
-  } catch {
+    return await doc.embedPng(await readBrandAsset("letter/stamp.png"));
+  } catch (err) {
+    rethrowBrandAssetMissing(err); // 다른 회사는 KESI 인감 대신 오류
     return null;
   }
 }

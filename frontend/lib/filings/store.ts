@@ -469,7 +469,7 @@ async function loadCompany(db: PgDatabase): Promise<Company> {
   const co: Company = { name: "", phone: "", agencyRegNo: "" };
   try {
     const rows = rowsToObjects(
-      await db.exec(`SELECT company_name, phone FROM company_profile WHERE profile_id = 'default' LIMIT 1`)
+      await db.exec(`SELECT company_name, phone FROM company_profile WHERE profile_id = 'default' AND tenant_id = current_setting('app.tenant_id', true) LIMIT 1`)
     );
     if (rows[0]) {
       co.name = str(rows[0].company_name);

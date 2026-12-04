@@ -5,7 +5,8 @@
 
 import { getDb, rowsToObjects } from "@/lib/db";
 import { getCompanyProfile } from "@/lib/company/profile";
-import { COMPANY_ADDRESS, COMPANY_BIZ_NO, COMPANY_CEO, COMPANY_KO } from "@/lib/letter/types";
+import { getCompanyBrand } from "@/lib/company/brand";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
 import { DEFAULT_VAT_NOTE, vatModeOf, type VatMode } from "./format";
 import type { DeliverableKind, DeliverableValues } from "./types";
 
@@ -211,7 +212,10 @@ export async function buildAutoValues(
   kind: DeliverableKind,
   opts: AutoValueOptions = {}
 ): Promise<DeliverableValues> {
-  const profile = await getCompanyProfile().catch(() => null);
+  // 자사 표기(멀티 테넌트 MT-2) — KESI 는 지금처럼 회사 프로필 우선·상수 대체. 다른 회사는 자기 회사 표기만
+  //   (회사별 키 전환(MT-3) 전 'default' 프로필 행은 KESI 것이라 읽지 않는다).
+  const brand = await getCompanyBrand();
+  const profile = brand.tenantId === DEFAULT_TENANT_ID ? await getCompanyProfile().catch(() => null) : null;
   const vatNote = (opts.vatNote ?? DEFAULT_VAT_NOTE).trim() || DEFAULT_VAT_NOTE;
   const vatMode = vatModeOf(vatNote);
   const today = new Date().toISOString().slice(0, 10);
@@ -227,10 +231,10 @@ export async function buildAutoValues(
     "site.name": ctx.siteName,
     "site.address": ctx.siteAddress,
     "orderer.name": ctx.ordererName,
-    "company.name": profile?.companyName || COMPANY_KO,
-    "company.address": profile?.address || COMPANY_ADDRESS,
-    "company.ceo": profile?.ceoName || COMPANY_CEO,
-    "company.bizNo": profile?.bizRegNo || COMPANY_BIZ_NO,
+    "company.name": profile?.companyName || brand.nameKo,
+    "company.address": profile?.address || brand.address,
+    "company.ceo": profile?.ceoName || brand.ceo,
+    "company.bizNo": profile?.bizRegNo || brand.bizNo,
     "issue.date": opts.issueDate || today,
     "meta.vatNote": vatNote,
   };

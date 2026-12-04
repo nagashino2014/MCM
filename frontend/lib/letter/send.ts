@@ -15,7 +15,8 @@ import { getS3Client } from "@/lib/storage/logo-storage";
 import { markDeliverablesSent } from "@/lib/deliverable/store";
 import { generateLetterArtifacts } from "./generate";
 import { claimLetterSend, finishLetterSend } from "./store";
-import { COMPANY_KO, type LetterFieldValues, type LetterRecipient } from "./types";
+import { type LetterFieldValues, type LetterRecipient } from "./types";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 /** SES v2 raw 40MB(base64 오버헤드 감안 실효 ~28MB). 수신 측 한도(네이버·Gmail 25MB 안팎)를
  *  고려해 25MB 를 상한으로 둔다(2026-10-12 사용자 요청, 종전 20MB) — 웬만한 동봉 서류는 그대로 첨부되어 메일함에 남는다(사용자 확정).
@@ -42,7 +43,8 @@ export async function makeDownloadLink(key: string, name: string, size: number):
 }
 
 /** 메일 제목 접두어 — 수신 측 메일함에서 발신 기관이 바로 보이도록(사용자 확정). */
-const COMPANY_SHORT = COMPANY_KO.replace(/^주식회사\s*/, "");
+/** 제목 사명 — "주식회사 ○○" → "○○". */
+const companyShort = (nameKo: string) => nameKo.replace(/^주식회사\s*/, "");
 
 /** 기안자의 기본 메일 서명(HTML). 미등록·조회 실패면 null — 발송을 막지 않는다. */
 export async function defaultSignatureHtml(userId: string): Promise<string | null> {
@@ -96,6 +98,8 @@ function toAddresses(list: LetterRecipient[]): { name?: string; address: string 
 }
 
 function buildMailBody(input: {
+  /** 발신 회사(멀티 테넌트 MT-2) */
+  companyKo: string;
   letterNo: string;
   title: string;
   /** 발송자 표기 — "성명 직함"(직함 없으면 성명만) */
@@ -113,7 +117,7 @@ function buildMailBody(input: {
   // 표·서명까지 같은 기준선에 놓이도록 바깥 div 한 겹에만 준다.
   return [
     `<div style="font-size:14px;line-height:1.7;color:#222;padding-left:30pt">`,
-    `<p>안녕하세요, ${esc(COMPANY_KO)} ${esc(senderLabel)} 입니다.</p>`,
+    `<p>안녕하세요, ${esc(input.companyKo)} ${esc(senderLabel)} 입니다.</p>`,
     `<p>아래 공문${hasEnclosures ? " 및 첨부서류를" : "을"} 송부드리오니 검토하여 주시기 바랍니다.</p>`,
     `<table style="border-collapse:collapse;margin:12px 0">`,
     `<tr><td style="border:1px solid #d5d7dd;padding:6px 12px;background:#f4f5f8;font-weight:bold">문서번호</td><td style="border:1px solid #d5d7dd;padding:6px 12px">${esc(letterNo)}</td></tr>`,
@@ -130,7 +134,7 @@ function buildMailBody(input: {
           `</ul>`,
         ].join("")
       : "",
-    `<p>감사합니다.<br>${esc(COMPANY_KO)} ${esc(senderLabel)} 드림</p>`,
+    `<p>감사합니다.<br>${esc(input.companyKo)} ${esc(senderLabel)} 드림</p>`,
     // 메일 서명(등록돼 있을 때만) — 본문 data URL 이미지는 sendMail 이 cid 첨부로 바꿔 보낸다.
     signatureHtml ? `<div style="margin-top:18px">${signatureHtml}</div>` : "",
     `</div>`,
@@ -145,6 +149,7 @@ function buildMailBody(input: {
 export async function processLetterSend(docId: string): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
   const claimed = await claimLetterSend(docId);
   if (!claimed) return { ok: true, skipped: true };
+  const brand = await getCompanyBrand(); // 발신 회사 표기(멀티 테넌트 MT-2)
   try {
     const doc = await getDoc(docId);
     if (!doc) throw new Error("문서를 찾을 수 없습니다.");
@@ -227,8 +232,9 @@ export async function processLetterSend(docId: string): Promise<{ ok: boolean; s
       userId: doc.drafterUserId,
       to,
       cc,
-      subject: `[${COMPANY_SHORT}] ${artifacts.letterNo} ${artifacts.title}`,
+      subject: `[${companyShort(brand.nameKo)}] ${artifacts.letterNo} ${artifacts.title}`,
       bodyHtml: buildMailBody({
+        companyKo: brand.nameKo,
         letterNo: artifacts.letterNo,
         title: artifacts.title,
         senderLabel,

@@ -18,6 +18,9 @@ import { checkPermission, resolveDeptScope, type UserAccess } from "../lib/auth/
 import { attachTenantStorageKey, physicalStorageKey } from "../lib/storage/tenant-key";
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { corpNameForms, KESI_BRAND } from "../lib/company/brand-shared";
+import { BrandAssetMissingError, readBrandAsset } from "../lib/company/brand-assets";
+import { COMPANY_ADDRESS, COMPANY_CEO, COMPANY_KO } from "../lib/letter/types";
 import { SignJWT } from "jose";
 import { encode } from "next-auth/jwt";
 
@@ -165,6 +168,34 @@ test("S3 물리 키: KESI 그대로, 다른 회사는 tenants/·그룹 공유 �
   assert.match(new URL(signed).pathname, /\/tenants\/ecocnm\/mail\/x\.eml$/);
 });
 
+test("회사 표기: KESI 는 기존 상수 그대로, 법인명 표기 변형", () => {
+  assert.equal(KESI_BRAND.nameKo, COMPANY_KO);
+  assert.equal(KESI_BRAND.ceo, COMPANY_CEO);
+  assert.equal(KESI_BRAND.address, COMPANY_ADDRESS);
+  // 견적서·계약서가 쓰던 주소 변형과 같은 문자열
+  assert.equal(KESI_BRAND.addressQuoteHead, "서울특별시 금천구 가산디지털1로 100, 12층, 에이스골드타워 12층");
+  assert.equal(KESI_BRAND.addressQuote, "서울특별시 금천구 가산디지털1로 100, 12층, 에이스골드타워");
+  assert.equal(KESI_BRAND.nameShort, "㈜한국환경안전연구원");
+  assert.equal(KESI_BRAND.nameParen, "(주)한국환경안전연구원");
+  assert.deepEqual(corpNameForms("(주)에코씨앤엠"), { nameKo: "주식회사 에코씨앤엠", nameShort: "㈜에코씨앤엠", nameParen: "(주)에코씨앤엠" });
+  assert.deepEqual(corpNameForms("에코씨앤엠 주식회사"), { nameKo: "주식회사 에코씨앤엠", nameShort: "㈜에코씨앤엠", nameParen: "(주)에코씨앤엠" });
+  assert.deepEqual(corpNameForms("개인상회"), { nameKo: "개인상회", nameShort: "개인상회", nameParen: "개인상회" });
+});
+
+test("문서 양식·직인: KESI 는 public 파일, 다른 회사는 KESI 파일로 대신하지 않는다", async () => {
+  const saved = process.env.MCM_STORAGE_BUCKET;
+  delete process.env.MCM_STORAGE_BUCKET; // 저장소 없음 = 그 회사 파일 없음
+  try {
+    const kesiStamp = await runWithTenant("kesi", () => readBrandAsset("letter/stamp.png"));
+    assert.ok(kesiStamp.length > 100);
+    await assert.rejects(runWithTenant("ecocnm", () => readBrandAsset("letter/stamp.png")), BrandAssetMissingError);
+    await assert.rejects(runWithTenant("ecocnm", () => readBrandAsset("hwpx/letter.hwpx")), /문서 양식 파일이 아직 등록되지 않았습니다/);
+    assert.equal(await runWithTenant("ecocnm", () => readBrandAsset("letter/logo.png", { optional: true })), null);
+  } finally {
+    if (saved !== undefined) process.env.MCM_STORAGE_BUCKET = saved;
+  }
+});
+
 const url = process.env.TENANT_TEST_DATABASE_URL;
 
 test("일회용 PostgreSQL: 연결마다 회사 세션 변수", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
@@ -254,4 +285,21 @@ test("일회용 PostgreSQL: 기능 스위치(384) 시드·끈 회사의 내부 �
   } finally {
     await db.exec("UPDATE tenants SET status = 'provisioning' WHERE tenant_id = 'ecocnm'");
   }
+});
+
+test("일회용 PostgreSQL: 회사 표기·회사 프로필은 그 회사 행만", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
+  Object.assign(process.env, { DATABASE_URL: url, PGSSL: "disable", PG_POOL_MAX: "2" });
+  const { getCompanyBrandFor } = await import("../lib/company/brand");
+  const { getCompanyProfile, saveCompanyProfile } = await import("../lib/company/profile");
+  assert.equal(await getCompanyBrandFor("kesi"), KESI_BRAND);
+  const eco = await runWithTenant("ecocnm", () => getCompanyBrandFor("ecocnm"));
+  assert.equal(eco.nameKo, "주식회사 에코씨앤엠"); // tenants.legal_name(383) 에서
+  assert.equal(eco.bizNo, "167-86-02886");
+  assert.equal(eco.ceo, ""); // 프로필이 없으면 빈 칸 — KESI 대표자로 대신하지 않는다
+  assert.equal(eco.address, "");
+  // 'default' 프로필 행은 KESI 것 — 다른 회사는 빈 프로필, 저장은 막힌다
+  await runWithTenant("ecocnm", async () => {
+    assert.equal((await getCompanyProfile()).companyName, "");
+    await assert.rejects(saveCompanyProfile({ ...(await getCompanyProfile()) }, null), /아직 저장할 수 없습니다/);
+  });
 });

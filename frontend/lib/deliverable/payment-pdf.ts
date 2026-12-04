@@ -12,6 +12,7 @@ import { toHangulAmount } from "@/lib/quote/hangul-amount";
 import { splitVat } from "./data";
 import { formatMoney, vatModeOf } from "./format";
 import { PAGE_H, PAGE_W, type DeliverableValues } from "./types";
+import { readBrandAsset, rethrowBrandAssetMissing } from "@/lib/company/brand-assets";
 
 const INK = rgb(0.12, 0.13, 0.16);
 const NAVY = rgb(0.16, 0.22, 0.4);
@@ -120,8 +121,9 @@ export async function renderPaymentRequestPdf(values: DeliverableValues): Promis
   };
   let stamp: PDFImage | null = null;
   try {
-    stamp = await doc.embedPng(await readFile(path.join(process.cwd(), "public", "letter", "stamp.png")));
-  } catch {
+    stamp = await doc.embedPng(await readBrandAsset("letter/stamp.png"));
+  } catch (err) {
+    rethrowBrandAssetMissing(err); // 다른 회사는 KESI 인감 대신 오류
     /* 인감 없이 진행 */
   }
 

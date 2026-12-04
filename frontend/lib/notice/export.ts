@@ -5,7 +5,8 @@
 import { renderFlowHwpx } from "@/lib/flowdoc/hwpx";
 import type { FlowBlock } from "@/lib/flowdoc/types";
 import { parseLetterHtml } from "@/lib/letter/html-parse";
-import { COMPANY_CEO, COMPANY_KO, type LetterBlock } from "@/lib/letter/types";
+import { type LetterBlock } from "@/lib/letter/types";
+import { getCompanyBrand, type CompanyBrand } from "@/lib/company/brand";
 import { NOTICE_BODY_INDENT, formatNoticeDate, type NoticeFieldValues } from "./types";
 import { LIST_LEVEL_STEP_PT } from "@/lib/letter/list-markers";
 import { markerWidthPt } from "@/lib/letter/hwpx";
@@ -27,7 +28,7 @@ function stripTrailingBlanks(blocks: LetterBlock[]): LetterBlock[] {
   return blocks.slice(0, end);
 }
 
-export function buildNoticeFlow(values: NoticeFieldValues, snap: { docNo: string | null; issueDate: string }): FlowBlock[] {
+export function buildNoticeFlow(values: NoticeFieldValues, snap: { docNo: string | null; issueDate: string }, brand: CompanyBrand): FlowBlock[] {
   const date = formatNoticeDate(snap.issueDate);
   const blocks: FlowBlock[] = [];
   // 머리 줄 — 라벨은 '문서번호'(4자) 폭에 맞춰 전각 공백으로 벌린다(공문 '수    신' 관행)
@@ -86,11 +87,11 @@ export function buildNoticeFlow(values: NoticeFieldValues, snap: { docNo: string
 
   // 말미 여백 — PDF 와 같이 종전보다 30% 넓게(2026-09-22)
   blocks.push({ kind: "p", runs: [{ text: date }], align: "center", sizePt: BODY_PT, spaceBeforePt: 36 });
-  blocks.push({ kind: "p", runs: [{ text: COMPANY_KO }], align: "center", sizePt: 15, bold: true, spaceBeforePt: 29 });
-  blocks.push({ kind: "seal", text: `대표이사   ${spread(COMPANY_CEO)}`, sealText: "(직인)", sizePt: 15, stamp: values.stamp === 1, spaceBeforePt: 4 });
+  blocks.push({ kind: "p", runs: [{ text: brand.nameKo }], align: "center", sizePt: 15, bold: true, spaceBeforePt: 29 });
+  blocks.push({ kind: "seal", text: `대표이사   ${spread(brand.ceo)}`, sealText: "(직인)", sizePt: 15, stamp: values.stamp === 1, spaceBeforePt: 4 });
   return blocks;
 }
 
 export async function renderNoticeHwpx(values: NoticeFieldValues, snap: { docNo: string | null; issueDate: string }): Promise<Uint8Array> {
-  return renderFlowHwpx(buildNoticeFlow(values, snap), { letterHead: true, pageNumbers: true });
+  return renderFlowHwpx(buildNoticeFlow(values, snap, await getCompanyBrand()), { letterHead: true, pageNumbers: true });
 }

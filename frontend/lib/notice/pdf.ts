@@ -24,9 +24,6 @@ import {
 } from "@/lib/letter/pdf";
 import {
   BODY_INDENT,
-  COMPANY_CEO,
-  COMPANY_EN,
-  COMPANY_KO,
   CONTENT_W,
   MARGIN_L,
   MARGIN_R,
@@ -36,6 +33,7 @@ import {
 } from "@/lib/letter/types";
 import { NOTICE_BODY_INDENT, formatNoticeDate, type NoticeFieldValues } from "./types";
 import { LIST_LEVEL_STEP_PT } from "@/lib/letter/list-markers";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 const INK = rgb(0.1, 0.1, 0.12);
 const LINE_THICK = 2.2;
@@ -84,6 +82,7 @@ function rowGroups(t: TableBlock): number[][] {
 }
 
 export async function renderNoticePdf(values: NoticeFieldValues, snap: NoticeDocSnapshot): Promise<Uint8Array> {
+  const brand = await getCompanyBrand(); // 발신 회사 표기(멀티 테넌트 MT-2)
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const fontsDir = path.join(process.cwd(), "public", "fonts");
@@ -117,15 +116,15 @@ export async function renderNoticePdf(values: NoticeFieldValues, snap: NoticeDoc
     const nameSize = 21;
     const enSize = 10;
     const gap = 7;
-    const nameW = fonts.bold.widthOfTextAtSize(COMPANY_KO, nameSize);
-    const enW = fonts.bold.widthOfTextAtSize(COMPANY_EN, enSize);
+    const nameW = fonts.bold.widthOfTextAtSize(brand.nameKo, nameSize);
+    const enW = fonts.bold.widthOfTextAtSize(brand.nameEn, enSize);
     const groupW = logoW + (logoW ? gap : 0) + Math.max(nameW, enW);
     const x0 = (PAGE_W - groupW) / 2;
     const centerY = y - logoH / 2;
     if (logo) page.drawImage(logo, { x: x0, y: y - logoH, width: logoW, height: logoH });
     const tx = x0 + logoW + (logoW ? gap : 0);
-    page.drawText(COMPANY_KO, { x: tx, y: centerY + 2, size: nameSize, font: fonts.bold, color: INK });
-    page.drawText(COMPANY_EN, { x: tx, y: centerY - enSize - 3, size: enSize, font: fonts.bold, color: INK });
+    page.drawText(brand.nameKo, { x: tx, y: centerY + 2, size: nameSize, font: fonts.bold, color: INK });
+    page.drawText(brand.nameEn, { x: tx, y: centerY - enSize - 3, size: enSize, font: fonts.bold, color: INK });
     y -= logoH + 30;
   }
 
@@ -256,11 +255,11 @@ export async function renderNoticePdf(values: NoticeFieldValues, snap: NoticeDoc
     page.drawText(dateText, { x: (PAGE_W - dw) / 2, y: y - size, size, font: fonts.regular, color: INK });
     y -= size + 39;
 
-    const cw = fonts.bold.widthOfTextAtSize(COMPANY_KO, sigSize);
-    page.drawText(COMPANY_KO, { x: (PAGE_W - cw) / 2, y: y - sigSize, size: sigSize, font: fonts.bold, color: INK });
+    const cw = fonts.bold.widthOfTextAtSize(brand.nameKo, sigSize);
+    page.drawText(brand.nameKo, { x: (PAGE_W - cw) / 2, y: y - sigSize, size: sigSize, font: fonts.bold, color: INK });
     y -= sigSize + 16;
 
-    const head = `대표이사   ${spread(COMPANY_CEO)}`;
+    const head = `대표이사   ${spread(brand.ceo)}`;
     const seal = "(직인)";
     const sealGap = sigSize * 1.6;
     const headW = fonts.bold.widthOfTextAtSize(head, sigSize);

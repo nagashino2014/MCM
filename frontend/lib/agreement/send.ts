@@ -9,16 +9,17 @@ import { getDoc } from "@/lib/approval/docs";
 import { MAIL_DOMAIN } from "@/lib/mail/mailbox";
 import { sendMail } from "@/lib/mail/send";
 import { listSignatures } from "@/lib/mail/signatures";
-import { COMPANY_KO } from "@/lib/letter/types";
 import { docStageOf, type DocStage } from "@/lib/approval/doc-stage";
 import { generateAgreementArtifacts } from "./generate";
 import { claimAgreementSend, finishAgreementSend } from "./store";
 import type { AgreementFieldValues, AgreementRecipient } from "./types";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 /** 공문과 동일 상한 — SES 실효 한도·수신 측(네이버·Gmail 25MB 안팎) 고려 */
 const ATTACH_LIMIT_BYTES = 25 * 1024 * 1024;
 
-const COMPANY_SHORT = COMPANY_KO.replace(/^주식회사\s*/, "");
+/** 제목 사명 — "주식회사 ○○" → "○○". */
+const companyShort = (nameKo: string) => nameKo.replace(/^주식회사\s*/, "");
 
 async function defaultSignatureHtml(userId: string): Promise<string | null> {
   try {
@@ -55,6 +56,8 @@ async function internalCcAddresses(userIds: string[]): Promise<{ name?: string; 
 }
 
 function buildMailBody(input: {
+  /** 발신 회사(멀티 테넌트 MT-2) */
+  companyKo: string;
   stage: DocStage;
   version: number;
   title: string;
@@ -67,7 +70,7 @@ function buildMailBody(input: {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   return [
     `<div style="font-size:14px;line-height:1.7;color:#222">`,
-    `<p>안녕하세요, ${esc(COMPANY_KO)} ${esc(input.senderLabel)} 입니다.</p>`,
+    `<p>안녕하세요, ${esc(input.companyKo)} ${esc(input.senderLabel)} 입니다.</p>`,
     input.stage === "final"
       ? `<p>「${esc(input.title)}」 계약서 최종안을 송부드립니다.<br>내용 확인 후 날인 절차를 진행해 주시면 감사하겠습니다.</p>`
       : `<p>「${esc(input.title)}」 계약서 초안(v${input.version})을 송부드립니다.<br>검토하시고 수정·보완이 필요한 사항이 있으면 회신 부탁드립니다.</p>`,
@@ -79,7 +82,7 @@ function buildMailBody(input: {
       ? `<tr><td style="border:1px solid #d5d7dd;padding:6px 12px;background:#f4f5f8;font-weight:bold">첨부</td><td style="border:1px solid #d5d7dd;padding:6px 12px">${input.attachNames.map(esc).join("<br>")}</td></tr>`
       : "",
     `</table>`,
-    `<p>감사합니다.<br>${esc(COMPANY_KO)} ${esc(input.senderLabel)} 드림</p>`,
+    `<p>감사합니다.<br>${esc(input.companyKo)} ${esc(input.senderLabel)} 드림</p>`,
     input.signatureHtml ? `<div style="margin-top:18px">${input.signatureHtml}</div>` : "",
     `</div>`,
   ].join("");
@@ -104,6 +107,7 @@ export async function processAgreementSend(
   opts: AgreementSendOptions
 ): Promise<{ ok: boolean; skipped?: boolean; error?: string }> {
   const claimed = await claimAgreementSend(docId);
+  const brand = await getCompanyBrand(); // 발신 회사 표기(멀티 테넌트 MT-2)
   if (!claimed) return { ok: false, skipped: true, error: "발송 처리 중이거나 발송할 수 없는 상태입니다." };
   try {
     const doc = await getDoc(docId);
@@ -159,9 +163,10 @@ export async function processAgreementSend(
       cc,
       subject:
         stage === "final"
-          ? `[${COMPANY_SHORT}] 계약서(최종안) 송부 — ${artifacts.title}`
-          : `[${COMPANY_SHORT}] 계약서 초안 검토 요청(v${version}) — ${artifacts.title}`,
+          ? `[${companyShort(brand.nameKo)}] 계약서(최종안) 송부 — ${artifacts.title}`
+          : `[${companyShort(brand.nameKo)}] 계약서 초안 검토 요청(v${version}) — ${artifacts.title}`,
       bodyHtml: buildMailBody({
+        companyKo: brand.nameKo,
         stage,
         version,
         title: artifacts.title,

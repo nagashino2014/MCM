@@ -26,6 +26,7 @@ import {
   type TextRun,
 } from "./types";
 import { LIST_LEVEL_STEP_PT, TYPED_MARKER_RE } from "./list-markers";
+import { readBrandAsset, rethrowBrandAssetMissing, type BrandAssetFile } from "@/lib/company/brand-assets";
 
 const INK = rgb(0.1, 0.1, 0.12);
 const LINE_THIN = 0.8;
@@ -322,10 +323,12 @@ function measureTable(t: Extract<LetterBlock, { kind: "table" }>, fonts: Fonts, 
 }
 
 export async function loadImage(doc: PDFDocument, rel: string): Promise<PDFImage | null> {
+  // 회사별 로고·직인(멀티 테넌트 MT-2) — 직인은 회사 파일이 없으면 오류(KESI 직인으로 대신하지 않음), 로고는 생략.
   try {
-    const bytes = await readFile(path.join(process.cwd(), "public", rel));
-    return await doc.embedPng(bytes);
-  } catch {
+    const bytes = await readBrandAsset(rel as BrandAssetFile, { optional: !rel.endsWith("stamp.png") } as { optional: true });
+    return bytes ? await doc.embedPng(bytes) : null;
+  } catch (err) {
+    rethrowBrandAssetMissing(err);
     return null;
   }
 }

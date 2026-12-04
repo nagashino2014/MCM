@@ -13,6 +13,7 @@ import type { Role, UserStatus } from "./users";
 import { edgeAuthConfig } from "./edge-config";
 import { loadPermissionSummary } from "./rbac";
 import { DEFAULT_TENANT_ID, isValidTenantId, runWithTenant } from "@/lib/tenant/context";
+import { currentDisabledFeatures } from "@/lib/tenant/features";
 
 declare module "next-auth" {
   interface Session {
@@ -43,6 +44,16 @@ declare module "next-auth" {
 const SHORT_SESSION_MS = 12 * 60 * 60 * 1000;
 
 /** 권한 요약 로드 — 실패(DB 일시 장애)해도 로그인을 막지 않고 빈 요약으로 둔다(메뉴만 비고 API 는 DB 판정). */
+/** 회사가 끈 기능(384) — 실패해도 로그인을 막지 않고 null(다음 요청에서 다시 읽는다). */
+async function safeDisabledFeatures(): Promise<string[] | null> {
+  try {
+    return await currentDisabledFeatures();
+  } catch (err) {
+    console.warn("[auth] 기능 스위치 로드 실패: " + (err as Error).message);
+    return null;
+  }
+}
+
 async function safePermissionSummary(userId: string): Promise<string[]> {
   try {
     return await loadPermissionSummary(userId);
@@ -115,6 +126,7 @@ async function jwtInTenant({ token, user, trigger }: { token: import("next-auth/
     t.loginAt = Date.now();
     // 권한 요약 — 로그인 시점 스냅샷. 변경은 재로그인 또는 update() 로 반영(§6-6).
     if (u.id) t.perms = await safePermissionSummary(u.id);
+    t.foff = await safeDisabledFeatures();
   } else if (t.rememberMe !== true) {
     const loginAt = Number(t.loginAt ?? 0);
     if (!loginAt) {
@@ -136,6 +148,7 @@ async function jwtInTenant({ token, user, trigger }: { token: import("next-auth/
         (token as Record<string, unknown>).status = fresh.status;
         (token as Record<string, unknown>).mustChangePassword = fresh.mustChangePassword;
         (token as Record<string, unknown>).perms = await safePermissionSummary(userId);
+        t.foff = await safeDisabledFeatures();
       }
     }
   }
@@ -143,6 +156,10 @@ async function jwtInTenant({ token, user, trigger }: { token: import("next-auth/
     // 배포 전(권한 요약 도입 이전) 발급 토큰 — 1회 보강. 서버 컴포넌트 경로에서는 쿠키가 다시 쓰이지
     // 않을 수 있어 재로그인 전까지 요청마다 반복될 수 있다(requirePermission 과 같은 비용 수준).
     t.perms = await safePermissionSummary(t.userId);
+  }
+  if (!Array.isArray(t.foff) && typeof t.userId === "string") {
+    // 회사 기능 스위치(MT-2 2차) 도입 전 토큰 — 1회 보강(권한 요약 보강과 같은 방식).
+    t.foff = await safeDisabledFeatures();
   }
   return token;
 }

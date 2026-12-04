@@ -22,6 +22,7 @@ import type {
   SurveyRow,
   SurveyStatus,
 } from "./types";
+import { getCompanyBrand, KESI_BRAND } from "@/lib/company/brand";
 
 const nowIso = () => new Date().toISOString();
 
@@ -643,6 +644,10 @@ export async function createNotice(input: {
   const db = await getDb();
   const id = crypto.randomUUID();
   const now = nowIso();
+  // 주최 표기 기본값은 KESI 문구 — 다른 회사는 자기 회사명으로 시작한다(멀티 테넌트 MT-2).
+  const brand = await getCompanyBrand();
+  const given = (input.fields && typeof input.fields === "object" ? input.fields : {}) as Record<string, unknown>;
+  const fields = brand.tenantId === KESI_BRAND.tenantId ? input.fields : { hostSub: brand.nameParen, hostNote: "", ...given };
   await db.run(
     `INSERT INTO survey_notices
        (notice_id, survey_id, name, layout, fields, theme, created_at, created_by, updated_at, updated_by)
@@ -650,7 +655,7 @@ export async function createNotice(input: {
     [
       id, input.surveyId || null, input.name.trim() || "새 배포 이미지",
       input.layout === "mail" ? "mail" : "phone",
-      JSON.stringify(normalizeNoticeFields(input.fields)),
+      JSON.stringify(normalizeNoticeFields(fields)),
       JSON.stringify(normalizeNoticeTheme(input.theme)),
       now, input.createdBy,
     ]

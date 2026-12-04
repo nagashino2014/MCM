@@ -11,14 +11,17 @@ import { randomUUID } from "node:crypto";
 import { getDb, rowsToObjects, type PgDatabase } from "@/lib/db";
 import {
   DEFAULT_CONTRACT_SERVICE_TYPES,
-  setContractServiceSnapshot,
   type ContractServiceSubtype,
   type ContractServiceType,
 } from "@/lib/contracts/service-categories";
 import { QUOTE_MULTI_SUBTYPE } from "@/lib/quote/types";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { resolveTenantId } from "@/lib/tenant/request-tenant";
 
 const CACHE_TTL_MS = 60_000;
-let cache: { at: number; list: ContractServiceType[]; fromTable: boolean } | null = null;
+// 회사별(멀티 테넌트 MT-2) — 회사마다 분류가 다르다(에코씨앤엠은 '기술진단' 하나, §6-1).
+type CategoryCache = { at: number; list: ContractServiceType[]; fromTable: boolean };
+const cacheByTenant = new Map<string, CategoryCache>();
 
 /** 대분류·세분류를 함께 저장하는 표 — 세분류 이름 변경·사용 건수 대상 */
 const PAIR_TABLES = ["contracts", "quotations", "quote_rate_sets", "agreement_templates", "contract_agreements"] as const;
@@ -77,6 +80,8 @@ export async function loadContractServiceTypes(db?: PgDatabase): Promise<Contrac
 export async function loadContractServiceTypesWithSource(
   db?: PgDatabase
 ): Promise<{ list: ContractServiceType[]; fromTable: boolean }> {
+  const tenantId = await resolveTenantId();
+  let cache = cacheByTenant.get(tenantId) ?? null;
   if (cache && Date.now() - cache.at < CACHE_TTL_MS) return { list: cache.list, fromTable: cache.fromTable };
   try {
     const handle = db ?? (await getDb());
@@ -104,20 +109,27 @@ export async function loadContractServiceTypesWithSource(
         subtypes: subRows.filter((s) => String(s.type_id) === String(row.type_id)).map(rowToSubtype),
       }))
       .filter((t) => t.id && t.label);
-    // 표는 있는데 비어 있으면(시드 전) 기본값을 쓴다 — 분류 목록이 통째로 사라지지 않게
-    const fromTable = list.length > 0;
+    // 표는 있는데 비어 있으면(시드 전) 기본값을 쓴다 — 분류 목록이 통째로 사라지지 않게.
+    //   단 기본값은 KESI 분류다 — 다른 회사는 빈 목록 그대로(관리 화면에서 분류를 만든다, §6-1).
+    const fromTable = list.length > 0 || tenantId !== DEFAULT_TENANT_ID;
     cache = { at: Date.now(), list: fromTable ? list : DEFAULT_CONTRACT_SERVICE_TYPES, fromTable };
   } catch (err) {
     if (!isMissingTable(err)) console.error("[contract-service-categories] load failed", err);
     // 조회 실패는 짧게만 캐시(10초) — 일시 오류가 1분간 기본값으로 굳지 않게
-    cache = { at: Date.now() - CACHE_TTL_MS + 10_000, list: DEFAULT_CONTRACT_SERVICE_TYPES, fromTable: false };
+    //   다른 회사는 KESI 기본 분류로 대신하지 않는다.
+    cache = {
+      at: Date.now() - CACHE_TTL_MS + 10_000,
+      list: tenantId === DEFAULT_TENANT_ID ? DEFAULT_CONTRACT_SERVICE_TYPES : [],
+      fromTable: false,
+    };
   }
-  setContractServiceSnapshot(cache.list);
+  cacheByTenant.set(tenantId, cache);
+  // 서버는 모듈 스냅샷(setContractServiceSnapshot)을 갱신하지 않는다 — 회사가 섞인다. 스냅샷은 화면 전용.
   return { list: cache.list, fromTable: cache.fromTable };
 }
 
 export function invalidateContractServiceCache(): void {
-  cache = null;
+  cacheByTenant.clear();
 }
 
 // ── 사용 건수 ────────────────────────────────────────────────────

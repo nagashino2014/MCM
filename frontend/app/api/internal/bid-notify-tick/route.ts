@@ -7,6 +7,7 @@ import { logScraperRun } from "@/lib/scraper/run-log";
 import { collectBidSource } from "@/lib/bid/bid-sink";
 import { matchAndQueueBidNotices } from "@/lib/bid/match-notify";
 import { perTenantTick } from "@/lib/tenant/route-scope";
+import { DEFAULT_TENANT_ID, explicitTenantId } from "@/lib/tenant/context";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -23,9 +24,10 @@ const prefetchDone = (g.__bidPrefetchDone ??= new Set<string>());
  */
 async function runPrefetch(slots: string[]): Promise<Array<Record<string, unknown>>> {
   const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
-  const fresh = slots.filter((s) => !prefetchDone.has(`${today} ${s}`));
+  const tenant = explicitTenantId() ?? DEFAULT_TENANT_ID; // 회사별 표시(멀티 테넌트 MT-2)
+  const fresh = slots.filter((s) => !prefetchDone.has(`${tenant} ${today} ${s}`));
   if (!fresh.length) return [];
-  for (const s of fresh) prefetchDone.add(`${today} ${s}`);
+  for (const s of fresh) prefetchDone.add(`${tenant} ${today} ${s}`);
   if (prefetchDone.size > 64) prefetchDone.clear(); // 날짜가 지난 키 정리(러프하게)
 
   const db = await getDb();

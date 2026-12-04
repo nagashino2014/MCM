@@ -3,6 +3,7 @@ import path from "node:path";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { COMPANY_KO, COMPANY_CEO } from "@/lib/letter/types";
+import { readBrandAsset, rethrowBrandAssetMissing } from "@/lib/company/brand-assets";
 
 /*
  * 급여명세서 PDF (개인 발송용, 블루프린트 §4-1 후속)
@@ -42,7 +43,6 @@ const LINE = rgb(0.45, 0.45, 0.5);
 const SHADE = rgb(0.945, 0.95, 0.965);
 
 let fontCache: { regular: Buffer; bold: Buffer } | null = null;
-let stampCache: Buffer | null | undefined;
 
 async function loadFonts(): Promise<{ regular: Buffer; bold: Buffer }> {
   if (fontCache) return fontCache;
@@ -55,13 +55,13 @@ async function loadFonts(): Promise<{ regular: Buffer; bold: Buffer }> {
 }
 
 async function loadStamp(): Promise<Buffer | null> {
-  if (stampCache !== undefined) return stampCache;
+  // 회사별 직인(멀티 테넌트 MT-2) — 회사별 기억은 brand-assets 가 한다. 다른 회사는 KESI 직인 대신 오류.
   try {
-    stampCache = await readFile(path.join(process.cwd(), "public", "letter", "stamp.png"));
-  } catch {
-    stampCache = null; // 직인이 없어도 명세서 생성은 계속한다
+    return await readBrandAsset("letter/stamp.png");
+  } catch (err) {
+    rethrowBrandAssetMissing(err);
+    return null; // 직인 파일이 없어도 생성은 계속한다
   }
-  return stampCache;
 }
 
 function fitSize(text: string, font: PDFFont, maxWidth: number, base: number, min: number): number {

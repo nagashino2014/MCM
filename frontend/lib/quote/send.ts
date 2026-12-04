@@ -10,10 +10,10 @@
 import { getDoc } from "@/lib/approval/docs";
 import { docStageOf } from "@/lib/approval/doc-stage";
 import { sendMail } from "@/lib/mail/send";
-import { COMPANY_KO } from "@/lib/letter/types";
 import { generateQuoteArtifacts } from "./generate";
 import { claimQuoteSend, finishQuoteSend } from "./store";
 import type { QuoteFieldValues, QuoteRecipient } from "./types";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 /** SES v2 raw 40MB(base64 실효 ~28MB) 안에서 공문 발송과 동일 기준 25MB(2026-10-12, 종전 v1 기준 7MB) */
 const ATTACH_LIMIT_BYTES = 25 * 1024 * 1024;
@@ -24,13 +24,13 @@ function toAddresses(list: QuoteRecipient[]): { name?: string; address: string }
     .map((r) => ({ name: [r.facilityName, r.name].filter(Boolean).join(" ") || undefined, address: String(r.email) }));
 }
 
-function buildMailBody(quoteNo: string, title: string, totalText: string, validUntil: string, drafterName: string): string {
+function buildMailBody(companyKo: string, quoteNo: string, title: string, totalText: string, validUntil: string, drafterName: string): string {
   const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const tr = (k: string, v: string) =>
     `<tr><td style="border:1px solid #d5d7dd;padding:6px 12px;background:#f4f5f8;font-weight:bold">${k}</td><td style="border:1px solid #d5d7dd;padding:6px 12px">${v}</td></tr>`;
   return [
     `<div style="font-size:14px;line-height:1.7;color:#222">`,
-    `<p>안녕하십니까, ${esc(COMPANY_KO)}입니다.</p>`,
+    `<p>안녕하십니까, ${esc(companyKo)}입니다.</p>`,
     `<p>아래 용역 견적서를 송부드리오니 검토 부탁드립니다.</p>`,
     `<table style="border-collapse:collapse;margin:12px 0">`,
     tr("견적번호", esc(quoteNo)),
@@ -38,7 +38,7 @@ function buildMailBody(quoteNo: string, title: string, totalText: string, validU
     tr("견적금액", `${esc(totalText)} (V.A.T 별도)`),
     tr("유효기간", esc(validUntil) + " 까지"),
     `</table>`,
-    `<p>감사합니다.<br>${esc(COMPANY_KO)} ${esc(drafterName)} 드림</p>`,
+    `<p>감사합니다.<br>${esc(companyKo)} ${esc(drafterName)} 드림</p>`,
     `</div>`,
   ].join("");
 }
@@ -95,6 +95,7 @@ export async function processQuoteSend(docId: string): Promise<{ ok: boolean; sk
       to,
       subject: `[견적서] ${artifacts.quoteNo} ${artifacts.title}`,
       bodyHtml: buildMailBody(
+        (await getCompanyBrand()).nameKo, // 발신 회사(멀티 테넌트 MT-2)
         artifacts.quoteNo,
         artifacts.title,
         `${Math.round(totalAmount).toLocaleString("ko-KR")}원`,

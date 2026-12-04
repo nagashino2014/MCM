@@ -6,12 +6,11 @@
 //
 // ⚠ 인감은 종이 절대좌표(PAPER) — 청구인(자사 고정)이라 값 길이 변화가 거의 없어 안전하다.
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import JSZip from "jszip";
 import { parseYmd, renderTemplate } from "./format";
 import { compactAddress, shortenSido } from "./hwpx";
 import type { DeliverableValues } from "./types";
+import { readBrandAsset } from "@/lib/company/brand-assets";
 
 const LINESEG_RE = /<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g;
 
@@ -47,11 +46,9 @@ function splitAddress(addr: string): [string, string] {
   return first ? [first, rest] : [compactAddress(a), ""];
 }
 
-let cached: Buffer | null = null;
+// 회사별 양식(멀티 테넌트 MT-2) — 회사별 기억은 brand-assets 가 한다.
 async function loadTemplate(): Promise<Buffer> {
-  if (cached) return cached;
-  cached = await readFile(path.join(process.cwd(), "public", "hwpx", "payment.hwpx"));
-  return cached;
+  return readBrandAsset("hwpx/payment.hwpx");
 }
 
 /**

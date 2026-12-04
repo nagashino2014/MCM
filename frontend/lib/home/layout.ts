@@ -11,6 +11,7 @@ import {
   type CalendarTagKey,
   type HomeLayout,
 } from "@/lib/home/widgets";
+import { currentDisabledFeatures } from "@/lib/tenant/features";
 
 const TAG_KEYS = CALENDAR_TAGS.map((t) => t.key) as readonly string[];
 const MAX_REFS = 10;
@@ -86,8 +87,12 @@ function parseJson<T>(value: unknown, fallback: T): T {
 
 /** 권한 템플릿으로 이 사용자가 볼 수 있는 위젯만 추린다. */
 export async function availableWidgets(userId: string): Promise<Array<{ key: string; label: string }>> {
+  // 회사가 끈 기능(384)의 위젯은 권한과 무관하게 뺀다.
+  const featuresOff = await currentDisabledFeatures();
   const checks = await Promise.all(
-    HOME_WIDGETS.map(async (w) => (w.permission ? hasPermission(userId, w.permission) : true))
+    HOME_WIDGETS.map(async (w) =>
+      w.feature && featuresOff.includes(w.feature) ? false : w.permission ? hasPermission(userId, w.permission) : true
+    )
   );
   return HOME_WIDGETS.filter((_, i) => checks[i]).map((w) => ({ key: w.key, label: w.label }));
 }

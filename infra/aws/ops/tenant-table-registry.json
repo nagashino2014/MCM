@@ -6,7 +6,7 @@
     "T": 403,
     "P": 43,
     "G": 27,
-    "S": 6
+    "S": 9
   },
   "tables": {
     "absence_statement_requests": {
@@ -9547,6 +9547,61 @@
       ],
       "seededIn": [],
       "createdIn": "170_barobill_finance.sql"
+    },
+    "tenant_features": {
+      "class": "S",
+      "reason": "회사별 기능 스위치(384)",
+      "flags": [
+        "seeded"
+      ],
+      "mt1": "none",
+      "pk": [
+        "tenant_id",
+        "feature_key"
+      ],
+      "pkAction": "keep",
+      "naturalKeys": [],
+      "personColumns": [],
+      "seededIn": [
+        "384_tenant_features.sql"
+      ],
+      "createdIn": "384_tenant_features.sql"
+    },
+    "tenant_groups": {
+      "class": "S",
+      "reason": "회사 그룹(383)",
+      "flags": [
+        "seeded"
+      ],
+      "mt1": "none",
+      "pk": [
+        "group_id"
+      ],
+      "pkAction": "keep",
+      "naturalKeys": [],
+      "personColumns": [],
+      "seededIn": [
+        "383_tenant_foundation.sql"
+      ],
+      "createdIn": "383_tenant_foundation.sql"
+    },
+    "tenants": {
+      "class": "S",
+      "reason": "회사(383) — 회사 문맥 판정·로그인 목록",
+      "flags": [
+        "seeded"
+      ],
+      "mt1": "none",
+      "pk": [
+        "tenant_id"
+      ],
+      "pkAction": "keep",
+      "naturalKeys": [],
+      "personColumns": [],
+      "seededIn": [
+        "383_tenant_foundation.sql"
+      ],
+      "createdIn": "383_tenant_foundation.sql"
     },
     "todo_activity": {
       "class": "T",

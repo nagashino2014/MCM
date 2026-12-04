@@ -56,6 +56,9 @@ const S = {
   aws_migration_jobs: "AWS 이관 작업 기록 — 운영",
   integration_heartbeats: "배치·수집기 생존 신호 — 검토: 회사별 연동(바로빌 등)이면 tenant_id 포함",
   integration_health: "연동 감시 판정 — 검토: integration_heartbeats 와 같은 등급",
+  tenant_groups: "회사 그룹(383)",
+  tenants: "회사(383) — 회사 문맥 판정·로그인 목록",
+  tenant_features: "회사별 기능 스위치(384)",
 };
 
 /** P 그룹 공유 — 사업장 마스터·연락처·영업 정보(12-01 결정 1) */

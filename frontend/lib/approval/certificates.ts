@@ -10,8 +10,9 @@ import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
 import { decryptPii } from "@/lib/security/pii-crypto";
 import { putContractDocument, readContractDocument, sanitizeFilename } from "@/lib/storage/contract-document-storage";
 import { uploadPersonalDoc } from "@/lib/files/personal";
-import { COMPANY_KO, COMPANY_CEO, COMPANY_ADDRESS, COMPANY_BIZ_NO } from "@/lib/letter/types";
+import { getCompanyBrand } from "@/lib/company/brand";
 import type { ActionConnector } from "@/lib/approval/actions";
+import { readBrandAsset, rethrowBrandAssetMissing } from "@/lib/company/brand-assets";
 
 /*
  * 증명서 발급 파이프라인(FRM-P2, 204) — 증명신청서 승인 → 종류별 발급 대기(certificate_issues) 생성 후
@@ -256,6 +257,7 @@ const kdate = (iso: string | null): string => {
 
 /** 재직/경력증명서 PDF — 회사 서식(중앙 제목 + 인적사항 표 + 증명 문구 + 발급일 + 회사명·직인). */
 async function buildHrCertificatePdf(kind: "employment" | "career", data: EmployeeCertData, issue: CertificateIssueRow): Promise<Buffer> {
+  const brand = await getCompanyBrand(); // 발급 회사 표기(멀티 테넌트 MT-2)
   const pdf = await PDFDocument.create();
   pdf.registerFontkit(fontkit);
   // 회사 서식이 휴먼명조라 폴백 렌더도 명조 계열(KoPub 바탕)로 맞춘다(2026-09-01).
@@ -312,24 +314,25 @@ async function buildHrCertificatePdf(kind: "employment" | "career", data: Employ
 
   // 회사 표기 + 직인(성과급 명세서 배치 규칙 — 이름 오른쪽 끝에 겹침)
   y -= 90;
-  const companyLine = `${COMPANY_KO}   대표이사  ${COMPANY_CEO}`;
+  const companyLine = `${brand.nameKo}   대표이사  ${brand.ceo}`;
   const cw = bold.widthOfTextAtSize(companyLine, 15);
   const cx = (PAGE_W - cw) / 2;
   page.drawText(companyLine, { x: cx, y, size: 15, font: bold, color: INK });
-  page.drawText(`${COMPANY_ADDRESS}  (사업자등록번호 ${COMPANY_BIZ_NO})`, {
-    x: (PAGE_W - regular.widthOfTextAtSize(`${COMPANY_ADDRESS}  (사업자등록번호 ${COMPANY_BIZ_NO})`, 9)) / 2,
+  page.drawText(`${brand.address}  (사업자등록번호 ${brand.bizNo})`, {
+    x: (PAGE_W - regular.widthOfTextAtSize(`${brand.address}  (사업자등록번호 ${brand.bizNo})`, 9)) / 2,
     y: y - 20,
     size: 9,
     font: regular,
     color: INK,
   });
   try {
-    const stampBytes = await readFile(path.join(process.cwd(), "public", "letter", "stamp.png"));
+    const stampBytes = await readBrandAsset("letter/stamp.png");
     const stamp = await pdf.embedPng(stampBytes);
     const stampW = 52;
     const stampH = (stamp.height / stamp.width) * stampW;
     page.drawImage(stamp, { x: cx + cw + 4, y: y - stampH * 0.35, width: stampW, height: stampH, opacity: 0.92 });
-  } catch {
+  } catch (err) {
+    rethrowBrandAssetMissing(err); // 다른 회사는 KESI 직인 대신 오류
     // 직인 파일이 없으면 문안만 — 발급은 계속
   }
   return Buffer.from(await pdf.save());
@@ -344,7 +347,7 @@ function escapeXml(value: string): string {
 /** 회사 재직/경력증명서 HWPX 템플릿({{...}} 플레이스홀더) 채움 — 실제 사용하던 서식 그대로. */
 async function buildCertificateHwpx(kind: "employment" | "career", data: EmployeeCertData, issue: CertificateIssueRow): Promise<Uint8Array> {
   const file = kind === "employment" ? "certificate-employment.hwpx" : "certificate-career.hwpx";
-  const bytes = await readFile(path.join(process.cwd(), "public", "hwpx", file));
+  const bytes = await readBrandAsset(`hwpx/${file}` as const);
   const zip = await JSZip.loadAsync(bytes);
   const sectionPath = "Contents/section0.xml";
   let xml = (await zip.file(sectionPath)?.async("string")) ?? "";
@@ -388,7 +391,7 @@ async function buildCertificateHwpx(kind: "employment" | "career", data: Employe
 async function stampScannedPdf(buffer: Buffer): Promise<Buffer> {
   const pdf = await PDFDocument.load(buffer, { ignoreEncryption: true });
   pdf.registerFontkit(fontkit);
-  const stampBytes = await readFile(path.join(process.cwd(), "public", "letter", "stamp.png"));
+  const stampBytes = await readBrandAsset("letter/stamp.png");
   const stamp = await pdf.embedPng(stampBytes);
   const page = pdf.getPage(0);
   const { width } = page.getSize();

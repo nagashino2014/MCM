@@ -7,6 +7,7 @@ import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
 import { recordAuditLogInline } from "@/lib/auth/audit";
 import type { AiFeatureKey } from "./features";
 import type { EffortLevel, ThinkingSetting } from "./model-caps";
+import { resolveTenantId } from "@/lib/tenant/request-tenant";
 
 export interface AutoDowngradeSetting {
   enabled: boolean;
@@ -53,7 +54,8 @@ const KEY_MAP: Record<keyof AiSettings, string> = {
 const EFFORTS = new Set(["low", "medium", "high", "xhigh", "max"]);
 
 const CACHE_TTL_MS = 30 * 1000;
-let cache: { at: number; value: AiSettings } | null = null;
+// 회사별(멀티 테넌트 MT-2) — ai_settings 는 회사 소유 표.
+const cacheByTenant = new Map<string, { at: number; value: AiSettings }>();
 let warnedOnce = false;
 
 function coerce(settings: AiSettings, key: string, json: unknown): void {
@@ -123,6 +125,8 @@ function coerce(settings: AiSettings, key: string, json: unknown): void {
 /** 설정 로드(DB 오버라이드 + 기본값). 실패해도 기본값을 돌려준다. */
 export async function loadAiSettings(opts?: { fresh?: boolean }): Promise<AiSettings> {
   const now = Date.now();
+  const tenantId = await resolveTenantId();
+  const cache = cacheByTenant.get(tenantId);
   if (!opts?.fresh && cache && now - cache.at < CACHE_TTL_MS) return cache.value;
   const value: AiSettings = { ...AI_SETTINGS_DEFAULTS, featureModelOverrides: {}, featureEnabled: {}, featureThinking: {}, autoDowngrade: { ...AI_SETTINGS_DEFAULTS.autoDowngrade } };
   try {
@@ -135,12 +139,12 @@ export async function loadAiSettings(opts?: { fresh?: boolean }): Promise<AiSett
       console.warn(`[ai-settings] 조회 실패 — 기본값 사용: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  cache = { at: now, value };
+  cacheByTenant.set(tenantId, { at: now, value });
   return value;
 }
 
 export function invalidateAiSettingsCache(): void {
-  cache = null;
+  cacheByTenant.clear();
 }
 
 /** 기능의 관리 화면 오버라이드 모델(없으면 null). 게이트웨이 호출 경로 — 절대 throw 하지 않는다. */

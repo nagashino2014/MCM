@@ -8,10 +8,8 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { PDFDocument, PDFFont, PDFImage, PDFPage, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
-import { COMPANY_KO, COMPANY_CEO, COMPANY_ADDRESS, COMPANY_BIZ_NO, COMPANY_PHONE } from "@/lib/letter/types";
+import { getCompanyBrand, type CompanyBrand } from "@/lib/company/brand";
 import {
-  COMPANY_FAX,
-  COMPANY_HOMEPAGE,
   DEFAULT_MD_GRADES,
   SUMMARY_SHEET_MIN_SITES,
   QUOTE_VALIDITY_TEXT,
@@ -23,6 +21,7 @@ import {
 } from "./types";
 import { gradeTotals, leafRows, laborCostOf, mdVectorTotal } from "./rates";
 import { toHangulAmount } from "./hangul-amount";
+import { readBrandAsset, rethrowBrandAssetMissing, type BrandAssetFile } from "@/lib/company/brand-assets";
 
 const PAGE_W = 595.28;
 const PAGE_H = 841.89;
@@ -86,6 +85,8 @@ interface Cell {
 class Writer {
   doc: PDFDocument;
   fonts: Fonts;
+  /** 자사 표기(멀티 테넌트 MT-2) — renderQuotePdf 가 채운다. */
+  brand!: CompanyBrand;
   page!: PDFPage;
   y = 0;
   /** 페이지 좌우 여백 — 갑지는 30% 넓게 쓴다(사용자 확정). line/text 가 참조. */
@@ -178,10 +179,12 @@ async function loadFonts(pdf: PDFDocument): Promise<Fonts> {
 }
 
 async function loadImage(doc: PDFDocument, rel: string): Promise<PDFImage | null> {
+  // 회사별 로고·직인(멀티 테넌트 MT-2) — 직인은 회사 파일이 없으면 오류(KESI 직인으로 대신하지 않음), 로고는 생략.
   try {
-    const bytes = await readFile(path.join(process.cwd(), "public", rel));
-    return await doc.embedPng(bytes);
-  } catch {
+    const bytes = await readBrandAsset(rel as BrandAssetFile, { optional: !rel.endsWith("stamp.png") } as { optional: true });
+    return bytes ? await doc.embedPng(bytes) : null;
+  } catch (err) {
+    rethrowBrandAssetMissing(err);
     return null;
   }
 }
@@ -211,6 +214,7 @@ export async function renderQuotePdf(input: QuotePdfInput): Promise<Uint8Array> 
   const letterLogo = quoteLogo ? null : await loadImage(pdf, "letter/logo.png");
   const stamp = await loadImage(pdf, "letter/stamp.png");
   const w = new Writer(pdf, fonts);
+  w.brand = await getCompanyBrand();
   const v = input.values;
   const sites = v.sites ?? [];
 
@@ -250,7 +254,7 @@ function drawCover(w: Writer, input: QuotePdfInput, quoteLogo: PDFImage | null, 
     const logoW = letterLogo ? (letterLogo.width / letterLogo.height) * logoH : 0;
     if (letterLogo) w.page.drawImage(letterLogo, { x: (PAGE_W - logoW) / 2, y: y - logoH, width: logoW, height: logoH });
     y -= logoH + 6;
-    const name = "(주)한국환경안전연구원";
+    const name = w.brand.nameParen;
     const nameSize = 14;
     const textW = w.fonts.bold.widthOfTextAtSize(name, nameSize);
     w.page.drawText(name, { x: (PAGE_W - textW) / 2, y: y - nameSize, size: nameSize, font: w.fonts.bold, color: INK });
@@ -259,7 +263,7 @@ function drawCover(w: Writer, input: QuotePdfInput, quoteLogo: PDFImage | null, 
 
   // 주소/전화/팩스 헤더 — 위아래 브랜드 라인 박스. 폰트는 폭 맞춤 축소로 1줄 유지(사용자 확정)
   {
-    const headText = `${COMPANY_ADDRESS.replace(" (가산동, 에이스골드타워)", "")}, 에이스골드타워 12층 / Tel.${COMPANY_PHONE} / Fax:${COMPANY_FAX}`;
+    const headText = `${w.brand.addressQuoteHead} / Tel.${w.brand.phone} / Fax:${w.brand.fax}`;
     const avail = PAGE_W - CM * 2;
     let size = 9.5;
     while (size > 7 && w.fonts.bold.widthOfTextAtSize(headText, size) > avail) size -= 0.2;
@@ -311,8 +315,8 @@ function drawCover(w: Writer, input: QuotePdfInput, quoteLogo: PDFImage | null, 
   // 하단 서명 + 인감 — 회사명(붙여쓰기, 자간 분배)과 대표이사 줄의 시작·끝 위치를 일치(사용자 확정)
   {
     const sigY = MARGIN_BOTTOM + 96;
-    const name1 = "㈜한국환경안전연구원";
-    const name2 = `대 표 이 사        ${COMPANY_CEO.split("").join("   ")}`;
+    const name1 = w.brand.nameShort;
+    const name2 = `대 표 이 사        ${w.brand.ceo.split("").join("   ")}`;
     const s1 = 14; // 16 → -2pt
     const s2 = 12; // 14 → -2pt
     const w2 = w.fonts.bold.widthOfTextAtSize(name2, s2);
@@ -394,12 +398,12 @@ function drawQuoteHead(w: Writer, input: QuotePdfInput, subjectLine: string, amo
     const bw = CONTENT_W - leftW;
     const labW = 16; // 세로 '공급자' 칸
     const rows: { cells: { label: string; value: string; valueBold?: boolean; multiline?: boolean }[] }[] = [
-      { cells: [{ label: "상    호", value: COMPANY_KO, valueBold: true }] },
-      { cells: [{ label: "소 재 지", value: COMPANY_ADDRESS.replace(" (가산동, 에이스골드타워)", ", 에이스골드타워"), multiline: true }] },
-      { cells: [{ label: "등록번호", value: COMPANY_BIZ_NO }, { label: "대표이사", value: COMPANY_CEO }] },
-      { cells: [{ label: "대표전화", value: COMPANY_PHONE }, { label: "팩    스", value: COMPANY_FAX }] },
+      { cells: [{ label: "상    호", value: w.brand.nameKo, valueBold: true }] },
+      { cells: [{ label: "소 재 지", value: w.brand.addressQuote, multiline: true }] },
+      { cells: [{ label: "등록번호", value: w.brand.bizNo }, { label: "대표이사", value: w.brand.ceo }] },
+      { cells: [{ label: "대표전화", value: w.brand.phone }, { label: "팩    스", value: w.brand.fax }] },
       { cells: [{ label: "담 당 자", value: input.drafterName }, { label: "Mobile", value: v.contact_mobile ?? "" }] },
-      { cells: [{ label: "E-mail", value: v.contact_email ?? "" }, { label: "홈페이지", value: COMPANY_HOMEPAGE }] },
+      { cells: [{ label: "E-mail", value: v.contact_email ?? "" }, { label: "홈페이지", value: w.brand.homepage }] },
     ];
     w.page.drawRectangle({ x: bx, y: topY - totalH, width: labW, height: totalH, color: HEAD_BG, borderColor: LINE, borderWidth: 0.7 });
     const vert = "공급자";

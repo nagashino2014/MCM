@@ -12,6 +12,7 @@ import { sendNotifyEmail } from "@/lib/notify/email-ses";
 import { AI_FEATURES, isAiFeatureKey, type AiFeatureKey } from "./features";
 import { loadAiSettings } from "./settings";
 import { getKpis, kstToday, monthBounds, sumScopeCost } from "./usage-stats";
+import { resolveTenantId } from "@/lib/tenant/request-tenant";
 
 export type BudgetAction = "notify" | "block_noncritical" | "block_all";
 export type BudgetScope = "org" | `feature:${string}` | `model:${string}`;
@@ -386,17 +387,21 @@ export async function checkSingleCallAlert(input: { logId: number | null; featur
 
 const GATE_TTL_MS = 60 * 1000;
 const AFTER_CALL_THROTTLE_MS = 5 * 60 * 1000;
-let gateCache: { at: number; blockAll: boolean; blockNoncritical: boolean; blockedFeatures: Set<string>; blockedModels: Set<string> } | null = null;
-let lastAfterCallEval = 0;
+// 회사별(멀티 테넌트 MT-2) — 예산·사용량은 회사 소유 표라 판정·평가 주기도 회사마다 따로.
+type GateState = { at: number; blockAll: boolean; blockNoncritical: boolean; blockedFeatures: Set<string>; blockedModels: Set<string> };
+const gateCache = new Map<string, GateState>();
+const lastAfterCallEval = new Map<string, number>();
 
 export function invalidateBudgetCache(): void {
-  gateCache = null;
-  orgPctCache = null;
+  gateCache.clear();
+  orgPctCache.clear();
 }
 
-async function loadGate(): Promise<NonNullable<typeof gateCache>> {
+async function loadGate(): Promise<GateState> {
   const now = Date.now();
-  if (gateCache && now - gateCache.at < GATE_TTL_MS) return gateCache;
+  const tenantId = await resolveTenantId();
+  const hit = gateCache.get(tenantId);
+  if (hit && now - hit.at < GATE_TTL_MS) return hit;
   const state = { at: now, blockAll: false, blockNoncritical: false, blockedFeatures: new Set<string>(), blockedModels: new Set<string>() };
   try {
     const budgets = (await listBudgets()).filter((b) => b.enabled && b.action !== "notify" && b.monthlyLimitUsd > 0);
@@ -415,15 +420,17 @@ async function loadGate(): Promise<NonNullable<typeof gateCache>> {
   } catch {
     // 예산 테이블 없음/조회 실패 → 차단하지 않는다(호출 경로 보호)
   }
-  gateCache = state;
+  gateCache.set(tenantId, state);
   return state;
 }
 
 /** 전체(org) 예산 대비 당월 누계 %(자동 강등 판정용, 60초 캐시). 예산이 없거나 실패면 null. */
-let orgPctCache: { at: number; pct: number | null } | null = null;
+const orgPctCache = new Map<string, { at: number; pct: number | null }>();
 export async function getOrgBudgetPct(): Promise<number | null> {
   const now = Date.now();
-  if (orgPctCache && now - orgPctCache.at < GATE_TTL_MS) return orgPctCache.pct;
+  const tenantId = await resolveTenantId();
+  const hit = orgPctCache.get(tenantId);
+  if (hit && now - hit.at < GATE_TTL_MS) return hit.pct;
   let pct: number | null = null;
   try {
     const org = (await listBudgets()).find((b) => b.scope === "org" && b.enabled && b.monthlyLimitUsd > 0);
@@ -435,7 +442,7 @@ export async function getOrgBudgetPct(): Promise<number | null> {
   } catch {
     pct = null;
   }
-  orgPctCache = { at: now, pct };
+  orgPctCache.set(tenantId, { at: now, pct });
   return pct;
 }
 
@@ -455,8 +462,9 @@ export async function afterCallBudgetCheck(input: { logId: number | null; featur
   try {
     if (input.costUsd != null) await checkSingleCallAlert({ logId: input.logId, feature: input.feature, modelFamily: input.modelFamily, costUsd: input.costUsd });
     const now = Date.now();
-    if (now - lastAfterCallEval < AFTER_CALL_THROTTLE_MS) return;
-    lastAfterCallEval = now;
+    const tenantId = await resolveTenantId();
+    if (now - (lastAfterCallEval.get(tenantId) ?? 0) < AFTER_CALL_THROTTLE_MS) return;
+    lastAfterCallEval.set(tenantId, now);
     const sent = await evaluateBudgets({ trigger: "call" });
     if (sent) invalidateBudgetCache();
   } catch (e) {

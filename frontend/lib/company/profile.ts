@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
-import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
+import { currentTenant, getDb, rowsToObjects, withDbWrite } from "@/lib/db";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
 
 /*
  * 회사 프로필(079) — 자사 일반현황·연혁·면허/인증 보유현황.
@@ -105,9 +106,23 @@ function parseJson<T>(value: unknown, fallback: T): T {
   return fallback;
 }
 
+/**
+ * 회사 프로필 행 조건(멀티 테넌트 MT-2) — 연결의 회사 값(app.tenant_id, lib/db.ts)으로 그 회사 행만.
+ * 회사별 키 전환(MT-3) 전에는 'default' 행이 하나(KESI)라 다른 회사는 빈 프로필을 본다.
+ */
+const PROFILE_ROW = "profile_id = 'default' AND tenant_id = current_setting('app.tenant_id', true)";
+
+/** 다른 회사의 프로필 저장은 MT-3(키에 회사 포함) 뒤에 연다 — 지금 'default' 행에 쓰면 KESI 행을 덮는다. */
+async function assertProfileWritable(): Promise<void> {
+  const { tenantId } = await currentTenant();
+  if (tenantId !== DEFAULT_TENANT_ID) {
+    throw new Error("이 회사의 회사 프로필은 아직 저장할 수 없습니다(회사별 저장 전환 준비 중). 관리자에게 문의하세요.");
+  }
+}
+
 export async function getCompanyProfile(): Promise<CompanyProfile> {
   const db = await getDb();
-  const rows = rowsToObjects(await db.exec("SELECT * FROM company_profile WHERE profile_id = 'default'"));
+  const rows = rowsToObjects(await db.exec(`SELECT * FROM company_profile WHERE ${PROFILE_ROW}`));
   const r = rows[0] ?? {};
   // credit: 배열(현행). 과거 단일 객체 저장분은 1행 배열로 승격.
   const creditRaw = parseJson<unknown>(r.credit, []);
@@ -164,13 +179,14 @@ export async function saveCreditImage(params: {
   bytes: Uint8Array;
   actorUserId: string | null;
 }): Promise<{ storageKey: string; fileName: string }> {
+  await assertProfileWritable();
   const { putContractDocument, sanitizeFilename } = await import("@/lib/storage/contract-document-storage");
   const fileName = sanitizeFilename(params.fileName) || "credit-image.png";
   const storageKey = ["company", "credit-rating", fileName].join("/");
   const stored = await putContractDocument(storageKey, Buffer.from(params.bytes), params.contentType);
   await withDbWrite(async (txn) => {
     await txn.run(
-      "UPDATE company_profile SET credit_image_key = $1, credit_image_name = $2, updated_by = $3, updated_at = $4 WHERE profile_id = 'default'",
+      `UPDATE company_profile SET credit_image_key = $1, credit_image_name = $2, updated_by = $3, updated_at = $4 WHERE ${PROFILE_ROW}`,
       [stored.storageKey, fileName, params.actorUserId, new Date().toISOString()]
     );
   });
@@ -183,6 +199,7 @@ export async function saveCompanyProfile(
     Partial<Pick<CompanyProfile, "website" | "email" | "vision" | "slogan">>,
   actorUserId: string | null
 ): Promise<void> {
+  await assertProfileWritable();
   const now = new Date().toISOString();
   // 회사소개서 필드(310)는 보낸 값만 바꾼다 — 값을 모르는 호출이 빈 문자열로 덮지 않게 NULL 이면 기존 값 유지.
   const optional = (v: string | undefined) => (v === undefined ? null : s(v));
@@ -228,7 +245,7 @@ export async function saveCompanyProfile(
       `UPDATE company_profile
           SET website = COALESCE($1, website), email = COALESCE($2, email),
               vision = COALESCE($3, vision), slogan = COALESCE($4, slogan)
-        WHERE profile_id = 'default'`,
+        WHERE ${PROFILE_ROW}`,
       [optional(input.website), optional(input.email), optional(input.vision), optional(input.slogan)]
     );
   });

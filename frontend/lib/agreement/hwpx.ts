@@ -6,16 +6,15 @@
 // ② 폴백(B형 1장 갑지·비표준 custom): 템플릿 스타일만 빌려 본문 전체를 프로그램 생성한다.
 // 기법: lib/letter/hwpx.ts 이식(스타일 참조=목록 인덱스라 신규 등록은 목록 끝 append·표 골격 추출).
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import JSZip from "jszip";
 import { renderBinding, renderTemplate, spreadName } from "@/lib/deliverable/format";
 import type { CellSpec, DeliverableValues, DocBlock } from "@/lib/deliverable/types";
 import { fillTemplateHwpx } from "@/lib/deliverable/template-fill";
 import type { TemplateProfile } from "@/lib/deliverable/types";
-import { AGREEMENT_COMPANY_ADDRESS, buildCoverValues, estimateLines, resolveClauses } from "./compose";
-import { COMPANY_BIZ_NO, COMPANY_CEO, COMPANY_KO } from "@/lib/letter/types";
+import { buildCoverValues, estimateLines, resolveClauses } from "./compose";
+import { getCompanyBrand } from "@/lib/company/brand";
 import type { AgreementFieldValues, AgreementSpec } from "./types";
+import { readBrandAsset, type BrandAssetFile } from "@/lib/company/brand-assets";
 
 const LINESEG_RE = /<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g;
 const P_G_RE = /<hp:p\b[\s\S]*?<\/hp:p>/g;
@@ -386,13 +385,9 @@ function clauseSectionXml(
   return out.join("");
 }
 
-const templateCache = new Map<string, Buffer>();
+// 회사별 양식(멀티 테넌트 MT-2) — KESI 는 public/hwpx 그대로, 회사별 기억은 brand-assets 가 한다.
 async function loadTemplate(file: string): Promise<Buffer> {
-  const cached = templateCache.get(file);
-  if (cached) return cached;
-  const bytes = await readFile(path.join(process.cwd(), "public", "hwpx", file));
-  templateCache.set(file, bytes);
-  return bytes;
+  return readBrandAsset(`hwpx/${file}` as BrandAssetFile);
 }
 
 /**
@@ -405,7 +400,8 @@ export async function renderAgreementOverlayHwpx(
   profile: TemplateProfile,
   fv: AgreementFieldValues
 ): Promise<Uint8Array> {
-  const values = buildCoverValues(fv);
+  const brand = await getCompanyBrand(); // 자사 표기(멀티 테넌트 MT-2)
+  const values = buildCoverValues(fv, brand);
   const { bytes, missed } = await fillTemplateHwpx(source, profile, [], values, { keepLineSeg: false });
   if (missed.length) {
     console.warn(`[agreement] overlay 주입 실패 슬롯 ${missed.length}건:`, missed.map((s) => s.binding).join(", "));
@@ -465,7 +461,8 @@ export async function renderAgreementHwpx(
     tcTpl: tcM[0],
   };
 
-  const values = buildCoverValues(fv);
+  const brand = await getCompanyBrand(); // 자사 표기(멀티 테넌트 MT-2)
+  const values = buildCoverValues(fv, brand);
 
   if (spec.hwpxTemplate === "standard-a") {
     // ── ① 원본 보존 경로 — 갑지 표 셀 치환 + 조문 구간만 교체 ──
@@ -478,8 +475,8 @@ export async function renderAgreementHwpx(
     let tbl = tblM[0];
     const basePr = cellParaPrId(tbl, 4, 1) ?? undefined;
     tbl = replaceTableCell(tbl, 4, 1, [pad(o.name)]);
-    tbl = replaceTableCell(tbl, 4, 2, [pad(COMPANY_KO)]); // 원본 선행 2칸 → 1칸 통일
-    tbl = replaceTableCell(tbl, 4, 3, [pad(COMPANY_BIZ_NO)]);
+    tbl = replaceTableCell(tbl, 4, 2, [pad(brand.nameKo)]); // 원본 선행 2칸 → 1칸 통일
+    tbl = replaceTableCell(tbl, 4, 3, [pad(brand.bizNo)]);
     tbl = replaceTableCell(tbl, 4, 4, [pad(fv.title)], basePr);
     tbl = replaceTableCell(tbl, 4, 5, [pad(String(values["amount.totalLine"]))], basePr);
     tbl = replaceTableCell(tbl, 4, 6, String(values["amount.supplyVatLines"]).split("\n").map(pad), basePr);
@@ -491,12 +488,12 @@ export async function renderAgreementHwpx(
     // 보충 줄은 빈 문자열이 아니라 공백 1자 — LibreOffice 가 빈 run 문단을 0높이로 접는 것을 막는다.
     {
       const ordL = estimateLines(o.address, 172);
-      const coL = estimateLines(AGREEMENT_COMPANY_ADDRESS, 172);
+      const coL = estimateLines(brand.addressAgreement, 172);
       const maxL = Math.max(ordL, coL);
       const fill = (n: number) => Array(Math.max(0, n)).fill(" ");
-      const coCeo = spreadName(COMPANY_CEO);
+      const coCeo = spreadName(brand.ceo);
       tbl = replaceTableCell(tbl, 2, 10, [pad(o.name), pad(o.address), ...fill(maxL - ordL), pad(`대표이사 ${ceoDisp} (인)`)]);
-      tbl = replaceTableCell(tbl, 6, 10, [pad(COMPANY_KO), pad(AGREEMENT_COMPANY_ADDRESS), ...fill(maxL - coL), pad(`대표이사 ${coCeo} (인)`)]);
+      tbl = replaceTableCell(tbl, 6, 10, [pad(brand.nameKo), pad(brand.addressAgreement), ...fill(maxL - coL), pad(`대표이사 ${coCeo} (인)`)]);
     }
     xml = xml.replace(tblM[0], tbl);
 

@@ -7,11 +7,10 @@
 // 골격(스타일 정의·용지 설정·인감 이미지)은 기본양식 템플릿에서 그대로 빌려 쓴다 —
 // header.xml 을 새로 쓰는 것보다 안전하고, 글꼴·표 선 정의가 이미 실물과 맞춰져 있다.
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import JSZip from "jszip";
 import { numberPrefix, renderBinding, renderSlot, renderTemplate, spreadName } from "./format";
 import type { Align, CellSpec, DeliverableSpec, DeliverableValues, DocBlock, FieldRow, PhotoAsset } from "./types";
+import { readBrandAsset } from "@/lib/company/brand-assets";
 
 // 기본양식 템플릿(completion.hwpx) 의 스타일 id — 실물에서 확인한 값
 const CHAR = {
@@ -464,8 +463,7 @@ function blockXml(
 }
 
 async function loadSkeleton(): Promise<JSZip> {
-  const file = path.join(process.cwd(), "public", "hwpx", "completion.hwpx");
-  return JSZip.loadAsync(await readFile(file));
+  return JSZip.loadAsync(await readBrandAsset("hwpx/completion.hwpx"));
 }
 
 /**

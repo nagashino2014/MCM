@@ -9,12 +9,14 @@ import ExcelJS from "exceljs";
 import { PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { emergencyHeadcount, groupEmergencyRows, type EmergencyContactRow } from "@/lib/emergency-contacts-rules";
+import { getCompanyBrand } from "@/lib/company/brand";
 
 const HEADERS = ["소속", "이름", "직책", "직급", "연락처", "직통번호", "이메일"];
 const COL_CHARS = [19.5, 13.66, 15, 15, 18.66, 18.66, 25.5];
 const FILL_HEADER = "FFD0CECE"; // 원본 머리글(테마 밝은 회색 -10%)
 const BLANK = "-";
-const TITLE = "㈜한국환경안전연구원 비상연락망";
+/** 제목 — 회사별 표기(멀티 테넌트 MT-2). KESI: "㈜한국환경안전연구원 비상연락망". */
+const titleOf = async () => `${(await getCompanyBrand()).nameShort} 비상연락망`;
 
 const cellValues = (r: EmergencyContactRow) => [
   r.name,
@@ -70,7 +72,7 @@ export async function createEmergencyContactsWorkbook(rows: EmergencyContactRow[
   ws.mergeCells(1, 1, 1, HEADERS.length);
   ws.getRow(1).height = 32;
   const titleCell = ws.getCell(1, 1);
-  titleCell.value = TITLE;
+  titleCell.value = await titleOf();
   titleCell.font = { name: "맑은 고딕", size: 16, bold: true };
   titleCell.alignment = { horizontal: "center", vertical: "middle" };
   ws.mergeCells(2, 1, 2, HEADERS.length);
@@ -208,8 +210,9 @@ export async function createEmergencyContactsPdf(rows: EmergencyContactRow[], no
   };
   const roomFor = () => Math.floor((y - MARGIN_Y) / ROW_H);
   // 제목과 출력일자는 첫 페이지에만 적는다.
-  const titleW = bold.widthOfTextAtSize(TITLE, FONT_TITLE);
-  page.drawText(TITLE, { x: (PAGE_W - titleW) / 2, y: y - FONT_TITLE, size: FONT_TITLE, font: bold, color: black });
+  const title = await titleOf();
+  const titleW = bold.widthOfTextAtSize(title, FONT_TITLE);
+  page.drawText(title, { x: (PAGE_W - titleW) / 2, y: y - FONT_TITLE, size: FONT_TITLE, font: bold, color: black });
   y -= TITLE_H;
   const asOf = emergencyContactsAsOf(now);
   page.drawText(asOf, { x: MARGIN_X + tableW - regular.widthOfTextAtSize(asOf, FONT_AS_OF), y: y - FONT_AS_OF, size: FONT_AS_OF, font: regular, color: black });

@@ -3,13 +3,9 @@
 // 블록 표+브랜드 블루 강조, [별첨 1(,2)]=색상 강화+총계(직접인건비) 등급열 병합 중앙.
 // xlsx 는 내부 보관·다운로드 전용(외부 발송은 PDF만 — 확정 사항 2).
 
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import ExcelJS from "exceljs";
-import { COMPANY_KO, COMPANY_CEO, COMPANY_ADDRESS, COMPANY_BIZ_NO, COMPANY_PHONE } from "@/lib/letter/types";
+import { getCompanyBrand, type CompanyBrand } from "@/lib/company/brand";
 import {
-  COMPANY_FAX,
-  COMPANY_HOMEPAGE,
   DEFAULT_MD_GRADES,
   SUMMARY_SHEET_MIN_SITES,
   QUOTE_VALIDITY_TEXT,
@@ -21,6 +17,7 @@ import {
 } from "./types";
 import { gradeTotals, leafRows, laborCostOf, mdVectorTotal } from "./rates";
 import { toHangulAmount } from "./hangul-amount";
+import { readBrandAsset, rethrowBrandAssetMissing, type BrandAssetFile } from "@/lib/company/brand-assets";
 
 const FONT = "맑은 고딕";
 // 차분한 남색 계열(2026-08-05 사용자 확정 — 인쇄물 적합 딥 네이비 #1F3864 톤)
@@ -85,18 +82,24 @@ export interface QuoteXlsxInput {
 }
 
 async function loadImageId(wb: ExcelJS.Workbook, rel: string): Promise<number | null> {
+  // 회사별 로고·직인(멀티 테넌트 MT-2) — 직인은 회사 파일이 없으면 오류, 로고는 생략.
   try {
-    const buffer = await readFile(path.join(process.cwd(), "public", rel));
-    return wb.addImage({ buffer: buffer as unknown as ExcelJS.Buffer, extension: "png" });
-  } catch {
+    const buffer = await readBrandAsset(rel as BrandAssetFile, { optional: !rel.endsWith("stamp.png") } as { optional: true });
+    return buffer ? wb.addImage({ buffer: buffer as unknown as ExcelJS.Buffer, extension: "png" }) : null;
+  } catch (err) {
+    rethrowBrandAssetMissing(err);
     return null;
   }
 }
 
 /** 견적서 통합 xlsx 생성 → 바이트 */
-export async function renderQuoteXlsx(input: QuoteXlsxInput): Promise<Uint8Array> {
+/** 자사 표기(멀티 테넌트 MT-2)를 실은 입력 — renderQuoteXlsx 가 채운다. */
+type BrandedXlsxInput = QuoteXlsxInput & { brand: CompanyBrand };
+
+export async function renderQuoteXlsx(rawInput: QuoteXlsxInput): Promise<Uint8Array> {
+  const input: BrandedXlsxInput = { ...rawInput, brand: await getCompanyBrand() };
   const wb = new ExcelJS.Workbook();
-  wb.creator = COMPANY_KO;
+  wb.creator = input.brand.nameKo;
   const sites = input.values.sites ?? [];
   const multi = sites.length > 1;
   // 로고 — 한글 표기 전용(quote/logo.png) 우선, 없으면 공문 로고 폴백(갑지에서 회사명 텍스트 보강)
@@ -126,7 +129,7 @@ function fmtDateKo(iso: string): string {
 }
 
 // ── 갑지 ──
-function addCoverSheet(wb: ExcelJS.Workbook, input: QuoteXlsxInput, quoteLogoId: number | null, letterLogoId: number | null, stampId: number | null): void {
+function addCoverSheet(wb: ExcelJS.Workbook, input: BrandedXlsxInput, quoteLogoId: number | null, letterLogoId: number | null, stampId: number | null): void {
   const ws = wb.addWorksheet("갑지", { pageSetup: { paperSize: 9, orientation: "portrait" }, views: [{ showGridLines: false }] });
   ws.columns = [{ width: 7 }, { width: 12 }, { width: 58 }, { width: 12 }, { width: 7 }]; // 좌우 여백 +30%(사용자 확정)
   const v = input.values;
@@ -145,12 +148,12 @@ function addCoverSheet(wb: ExcelJS.Workbook, input: QuoteXlsxInput, quoteLogoId:
   }
   for (let r = 1; r <= 6; r++) ws.getRow(r).height = 20;
   if (quoteLogoId == null) {
-    setCell(ws, "C7", "(주)한국환경안전연구원", { size: 14, bold: true, align: "center" });
+    setCell(ws, "C7", input.brand.nameParen, { size: 14, bold: true, align: "center" });
   }
 
   // 주소/전화/팩스 헤더 — 위아래 브랜드 라인(굵은 테두리)
   ws.mergeCells("A9:E9");
-  setCell(ws, "A9", `${COMPANY_ADDRESS.replace(" (가산동, 에이스골드타워)", "")}, 에이스골드타워 12층 / Tel.${COMPANY_PHONE} / Fax:${COMPANY_FAX}`, {
+  setCell(ws, "A9", `${input.brand.addressQuoteHead} / Tel.${input.brand.phone} / Fax:${input.brand.fax}`, {
     size: 9.5, // 좌우 여백 확대에 맞춰 축소 — 줄바뀜 방지(사용자 확정)
     bold: true,
     align: "center",
@@ -196,11 +199,11 @@ function addCoverSheet(wb: ExcelJS.Workbook, input: QuoteXlsxInput, quoteLogoId:
   // 엑셀은 자간 분배가 없어 균등 분할 정렬(distributed)로 두 줄 폭을 맞춘다.
   ws.mergeCells("C40:C40");
   const nameCell = ws.getCell("C40");
-  nameCell.value = "㈜한국환경안전연구원";
+  nameCell.value = input.brand.nameShort;
   nameCell.font = f(14, true);
   nameCell.alignment = { vertical: "middle", horizontal: "distributed" };
   const ceoCell = ws.getCell("C41");
-  ceoCell.value = `대 표 이 사        ${COMPANY_CEO.split("").join("   ")}`;
+  ceoCell.value = `대 표 이 사        ${input.brand.ceo.split("").join("   ")}`;
   ceoCell.font = f(12, true);
   ceoCell.alignment = { vertical: "middle", horizontal: "distributed" };
   ws.getRow(40).height = 24;
@@ -213,7 +216,7 @@ function addCoverSheet(wb: ExcelJS.Workbook, input: QuoteXlsxInput, quoteLogoId:
 // ── 견적서 공통 골격(제목·수신·공급자 블록·견적조건·견적금액) ──
 function addQuoteHead(
   ws: ExcelJS.Worksheet,
-  input: QuoteXlsxInput,
+  input: BrandedXlsxInput,
   subjectLine: string,
   amount: number,
   recipientName: string,
@@ -260,18 +263,18 @@ function addQuoteHead(
   setCell(ws, "F3", "공\n급\n자", { size: 9, bold: true, align: "center", border: true, fill: HEAD_BG_HEX, color: BRAND_DARK, wrap: true });
   setCell(ws, "G3", "상    호", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
   ws.mergeCells("H3:J3");
-  setCell(ws, "H3", COMPANY_KO, { size: 11, bold: true, border: true });
+  setCell(ws, "H3", input.brand.nameKo, { size: 11, bold: true, border: true });
   setCell(ws, "G4", "소 재 지", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
   ws.mergeCells("H4:J4");
-  setCell(ws, "H4", COMPANY_ADDRESS.replace(" (가산동, 에이스골드타워)", ", 에이스골드타워"), { size: 8.5, border: true, wrap: true });
+  setCell(ws, "H4", input.brand.addressQuote, { size: 8.5, border: true, wrap: true });
   setCell(ws, "G5", "등록번호", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
-  setCell(ws, "H5", COMPANY_BIZ_NO, { size: 9.5, border: true });
+  setCell(ws, "H5", input.brand.bizNo, { size: 9.5, border: true });
   setCell(ws, "I5", "대표이사", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
-  setCell(ws, "J5", COMPANY_CEO.split("").join("  "), { size: 9.5, border: true, align: "center" });
+  setCell(ws, "J5", input.brand.ceo.split("").join("  "), { size: 9.5, border: true, align: "center" });
   setCell(ws, "G6", "대표전화", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
-  setCell(ws, "H6", COMPANY_PHONE, { size: 9.5, border: true });
+  setCell(ws, "H6", input.brand.phone, { size: 9.5, border: true });
   setCell(ws, "I6", "팩    스", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
-  setCell(ws, "J6", COMPANY_FAX, { size: 9.5, border: true });
+  setCell(ws, "J6", input.brand.fax, { size: 9.5, border: true });
   setCell(ws, "G7", "담 당 자", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
   setCell(ws, "H7", input.drafterName, { size: 9.5, border: true });
   setCell(ws, "I7", "Mobile", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
@@ -279,7 +282,7 @@ function addQuoteHead(
   setCell(ws, "G8", "E-mail", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
   setCell(ws, "H8", v.contact_email ?? "", { size: 9, border: true });
   setCell(ws, "I8", "홈페이지", { size: 8.5, bold: true, border: true, fill: HEAD_BG_HEX, color: BRAND_DARK });
-  setCell(ws, "J8", COMPANY_HOMEPAGE, { size: 9, border: true });
+  setCell(ws, "J8", input.brand.homepage, { size: 9, border: true });
   borderRange(ws, 3, 6, 8, 10);
   // 공급자 블록 — 전 행 동일 높이(약간 여유) + 라벨 가운데 정렬(사용자 확정)
   for (let r = 3; r <= 8; r++) ws.getRow(r).height = 22;
@@ -379,7 +382,7 @@ function addRemarks(ws: ExcelJS.Worksheet, row: number, remarks: string): void {
 }
 
 // ── 총괄 견적서 (사업장 4개 이상) ──
-function addSummarySheet(wb: ExcelJS.Workbook, input: QuoteXlsxInput, stampId: number | null): void {
+function addSummarySheet(wb: ExcelJS.Workbook, input: BrandedXlsxInput, stampId: number | null): void {
   const ws = wb.addWorksheet("총괄", { pageSetup: { paperSize: 9, orientation: "portrait" }, views: [{ showGridLines: false }] });
   const v = input.values;
   const total = v.sites.reduce((a, s) => a + (s.amounts.final || 0), 0);
@@ -396,7 +399,7 @@ function addSummarySheet(wb: ExcelJS.Workbook, input: QuoteXlsxInput, stampId: n
 }
 
 // ── 사업장별 견적서 시트 ──
-function addQuoteSheet(wb: ExcelJS.Workbook, name: string, input: QuoteXlsxInput, site: QuoteSite, stampId: number | null): void {
+function addQuoteSheet(wb: ExcelJS.Workbook, name: string, input: BrandedXlsxInput, site: QuoteSite, stampId: number | null): void {
   const ws = wb.addWorksheet(name, { pageSetup: { paperSize: 9, orientation: "portrait" }, views: [{ showGridLines: false }] });
   const v = input.values;
   const recipient = v.recipients[0];

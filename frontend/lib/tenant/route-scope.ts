@@ -8,7 +8,9 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import { getDb } from "@/lib/db";
-import { DEFAULT_TENANT_ID, runWithTenant } from "./context";
+import { DEFAULT_TENANT_ID, explicitTenantId, runWithTenant } from "./context";
+import { featureOfTick } from "@/config/tenant-features";
+import { isFeatureEnabledFor } from "./features";
 
 type Handler<R extends Request, A extends unknown[]> = (req: R, ...rest: A) => Promise<Response> | Response;
 
@@ -20,6 +22,25 @@ export async function listActiveTenantIds(): Promise<string[]> {
     const ids = (r[0]?.values ?? []).map((row) => String(row[0]));
     return ids.length ? ids : [DEFAULT_TENANT_ID];
   });
+}
+
+type TickMarks = Map<string, string>;
+const gMarks = globalThis as unknown as { __mcmTickMarks?: TickMarks };
+const tickMarks: TickMarks = gMarks.__mcmTickMarks ?? (gMarks.__mcmTickMarks = new Map());
+
+/**
+ * 틱의 "이번 주기에 처리함" 표시 — 회사별. perTenantTick 안에서 부른다.
+ * 프로세스 전역 값 하나로 두면 회사가 둘일 때 두 번째 회사가 "이미 처리함"으로 건너뛰어진다.
+ */
+export function tenantTickMark(name: string): { get(): string | undefined; set(value: string | undefined): void } {
+  const key = () => `${name}|${explicitTenantId() ?? DEFAULT_TENANT_ID}`;
+  return {
+    get: () => tickMarks.get(key()),
+    set: (value) => {
+      if (value === undefined) tickMarks.delete(key());
+      else tickMarks.set(key(), value);
+    },
+  };
 }
 
 export function fixedTenantRoute<R extends Request, A extends unknown[]>(tenantId: string, handler: Handler<R, A>): Handler<R, A> {
@@ -38,6 +59,13 @@ export function perTenantTick<R extends Request, A extends unknown[]>(tag: strin
     let tenantIds: string[];
     try {
       tenantIds = await listActiveTenantIds();
+      // 이 틱이 속한 기능을 끈 회사는 건너뛴다(384).
+      const feature = featureOfTick(tag);
+      if (feature) {
+        const on = await Promise.all(tenantIds.map((t) => isFeatureEnabledFor(t, feature)));
+        tenantIds = tenantIds.filter((_, i) => on[i]);
+        if (tenantIds.length === 0) return NextResponse.json({ skipped: `feature ${feature} off` });
+      }
     } catch (err) {
       console.error(`[${tag}] 회사 목록 조회 실패`, err);
       return NextResponse.json({ error: "tenant list unavailable" }, { status: 500 });

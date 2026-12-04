@@ -10,6 +10,7 @@ import type { NextAuthConfig } from "next-auth";
 import { NextResponse } from "next/server";
 import { hasAnyPerm } from "./perms";
 import { ADMIN_AREA_KEYS, requiredPermissionsForPath } from "@/config/menu-permissions";
+import { featureOffMarks, featureOfPath, featuresOffOf } from "@/config/tenant-features";
 
 /**
  * users.role — admin | member (마이그 292). admin 은 부트스트랩 플래그(seed.ts 최초 관리자·RBAC_ADMIN_BYPASS)일 뿐
@@ -48,7 +49,10 @@ export const edgeAuthConfig: NextAuthConfig = {
           t.mustChangePassword === true;
         // 권한 요약(lib/auth/perms.ts) — 메뉴 노출·화면 게이트가 읽는다(permsOf 가 [] 로 정규화).
         // 구 토큰(배포 전 발급)은 undefined 로 **그대로 둔다** — authorized 의 1차 차단 유예가 이 값으로 구 토큰을 구분한다(R-2).
-        (session.user as { perms?: string[] }).perms = Array.isArray(t.perms) ? (t.perms as string[]) : undefined;
+        // 회사가 끈 기능(384, jwt 의 foff)은 "!feature:<키>" 표식으로 함께 싣는다 — 메뉴·매뉴얼·미들웨어가 같은 목록을 본다.
+        (session.user as { perms?: string[] }).perms = Array.isArray(t.perms)
+          ? [...(t.perms as string[]), ...featureOffMarks(Array.isArray(t.foff) ? (t.foff as string[]) : [])]
+          : undefined;
         // 로그인한 회사(멀티 테넌트 MT-2) — Node 쪽 jwt 콜백이 채운다. DB 판정은 lib/tenant/request-tenant.ts 가 토큰에서 직접 읽는다.
         (session.user as { tenantId?: string }).tenantId = typeof t.tenantId === "string" ? t.tenantId : undefined;
       }
@@ -137,6 +141,17 @@ export const edgeAuthConfig: NextAuthConfig = {
       //   perms 가 없는 토큰(배포 전 발급)은 1차 차단을 건너뛰고 라우트·화면 판정에 맡긴다 —
       //   전 직원 일제 차단을 피하기 위한 유예. config.ts 가 다음 Node 요청에서 채운다.
       const perms = Array.isArray(user.perms) ? user.perms : null;
+      // 회사가 끈 기능(384)의 화면·API — 권한과 무관하게 막는다(관리 영역 판정보다 먼저).
+      const offFeature = perms ? featureOfPath(path) : null;
+      if (offFeature && featuresOffOf(perms).includes(offFeature)) {
+        if (path.startsWith("/api/")) {
+          return NextResponse.json({ error: "이 회사에서 사용하지 않는 기능입니다." }, { status: 403 });
+        }
+        const url = new URL("/forbidden", nextUrl);
+        url.searchParams.set("from", path);
+        url.searchParams.set("feature", offFeature);
+        return NextResponse.rewrite(url);
+      }
       if (perms) {
         // 직원 증명사진 조회는 아바타로 전 화면에서 쓰여 관리 키 없이도 열어야 한다(라우트가 인증만 확인).
         //   업로드(POST)는 그대로 관리 영역 차단 + 라우트의 staffing.edit 판정을 받는다.

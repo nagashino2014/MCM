@@ -49,6 +49,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
+    "test:tenant-context": "node scripts/test-tenant-context.mjs",
     "test:integration-watch": "node scripts/test-integration-watch.mjs"
   },
   "dependencies": {

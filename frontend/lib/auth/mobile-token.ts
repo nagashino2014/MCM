@@ -9,6 +9,7 @@
 
 import { SignJWT, jwtVerify } from "jose";
 import type { Role, UserStatus } from "./users";
+import { DEFAULT_TENANT_ID, isValidTenantId } from "@/lib/tenant/context";
 
 const ACCESS_TTL = "60m"; // 짧게: 권한 변경이 최대 60분 내 반영되도록
 const REFRESH_TTL = "30d"; // 길게: 외근 중 잦은 재로그인 방지
@@ -26,6 +27,8 @@ export interface MobileAccessClaims {
   role: Role;
   status: UserStatus;
   mustChangePassword: boolean;
+  /** 로그인한 회사(멀티 테넌트 MT-2, 클레임 tid). tid 없는 옛 토큰은 DEFAULT_TENANT_ID. */
+  tenantId: string;
 }
 
 export async function signAccessToken(u: MobileAccessClaims): Promise<string> {
@@ -35,6 +38,7 @@ export async function signAccessToken(u: MobileAccessClaims): Promise<string> {
     role: u.role,
     status: u.status,
     mustChangePassword: u.mustChangePassword,
+    tid: u.tenantId,
     typ: "access",
   })
     .setProtectedHeader({ alg: "HS256" })
@@ -44,8 +48,8 @@ export async function signAccessToken(u: MobileAccessClaims): Promise<string> {
     .sign(secretKey());
 }
 
-export async function signRefreshToken(userId: string): Promise<string> {
-  return new SignJWT({ typ: "refresh" })
+export async function signRefreshToken(userId: string, tenantId: string): Promise<string> {
+  return new SignJWT({ typ: "refresh", tid: tenantId })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(userId)
     .setIssuedAt()
@@ -65,6 +69,7 @@ export async function verifyAccessToken(token: string): Promise<MobileAccessClai
       role: (payload.role as Role) ?? "member",
       status: (payload.status as UserStatus) ?? "active",
       mustChangePassword: payload.mustChangePassword === true,
+      tenantId: isValidTenantId(payload.tid) ? payload.tid : DEFAULT_TENANT_ID,
     };
   } catch {
     return null;
@@ -72,11 +77,11 @@ export async function verifyAccessToken(token: string): Promise<MobileAccessClai
 }
 
 /** refresh 토큰 검증. 무효/만료/타입불일치면 null. (status/role 은 발급 시 DB 재확인) */
-export async function verifyRefreshToken(token: string): Promise<{ userId: string } | null> {
+export async function verifyRefreshToken(token: string): Promise<{ userId: string; tenantId: string } | null> {
   try {
     const { payload } = await jwtVerify(token, secretKey());
     if (payload.typ !== "refresh" || !payload.sub) return null;
-    return { userId: String(payload.sub) };
+    return { userId: String(payload.sub), tenantId: isValidTenantId(payload.tid) ? payload.tid : DEFAULT_TENANT_ID };
   } catch {
     return null;
   }

@@ -11,6 +11,7 @@
 // 파일 공통 env: ADT_FILE_DELIMITER(tab|space|comma|<문자>, 기본 tab), ADT_FILE_HAS_HEADER(true 면 첫 줄 스킵).
 // 공통 env: ADT_INGEST_BATCH_LIMIT(1회 처리 스테이징 행 수, 기본 5000). DB(PG*)·AWS_REGION 은 next task def env 재사용.
 import { runAdtIngest } from "@/lib/adt/ingest";
+import { DEFAULT_TENANT_ID, runWithTenant } from "@/lib/tenant/context";
 
 function resolveDelimiter(raw: string | undefined): string | undefined {
   if (raw == null || raw === "") return undefined;
@@ -52,7 +53,8 @@ async function main() {
   process.exit(0);
 }
 
-main().catch((err) => {
+// 회사 문맥(멀티 테넌트 MT-2): KESI ADT 근태 배치 — 기존 회사로 고정.
+runWithTenant(DEFAULT_TENANT_ID, main).catch((err) => {
   console.error("[adt-ingest] error", err);
   process.exit(1);
 });

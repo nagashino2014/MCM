@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getDb, rowsToObjects } from "@/lib/db";
 import { runCatalogRefresh } from "@/lib/catalog/refresh/service";
+import { perTenantTick } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export const maxDuration = 120;
 const RUN_HOURS = { from: 9, to: 18 };
 const g = globalThis as { __catalogRefreshHour?: string };
 
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) return NextResponse.json({ error: "forbidden" }, { status: 403 });
@@ -42,3 +43,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 활성 회사마다 한 번씩 실행한다.
+export const POST = perTenantTick("catalog-refresh-tick", handlePOST);

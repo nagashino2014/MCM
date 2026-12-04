@@ -144,6 +144,7 @@ CREATE POLICY group_shared ON facilities
   - **제외 85표 → MT-F**: 재무 설치 계약 고정 74표(감사 로그 포함) + **적용 스크립트의 회계 보호 접두어 표 11개**(급여 10표·재무 로고·재무 동기화 기록). 적용 스크립트(`staging-apply-migrations.ps1`)는 재무 계약 함수 이름의 접두어로 시작하는 표를 고치는 SQL을 회계 유지보수 절차(앱 중지·연결 배출)로만 받으므로, 일반 회차인 383에서 뺐다.
   - 동적 SQL·보호 이름 언급 0(생성기 자기 검사), 문장별 자동 커밋 + `lock_timeout 5s`, 재실행 멱등.
   - 열 추가로 깨지는 코드 점검: 열 목록 없는 INSERT는 개발용 스크립트뿐이며(새 열이 맨 뒤라 그대로 동작), 열 존재 검사 4곳은 "있는지"만 보고, 재무 전표 원천 해시·사업장 품질 트리거는 열을 골라 계산 → 영향 없음.
+  - **스테이징 적용 완료(12-04)**: PR #233 main 머지(`9519675a`) 후 `staging-apply-migrations.ps1 -Files 383_tenant_foundation.sql`. 읽기 전용 확인 — `tenant_id` 321표·`group_id` 43표, 회사 kesi(활성)·ecocnm(개설 전), RLS 0, 직원 36명 전부 kesi·사업장 2,091곳 전부 kesi-group, 재무 검사 함수 7개 통과. 앱 배포 없음.
 
 ### MT-2 앱 테넌트 문맥 (Next 배포, 여전히 KESI 단독, 약 1~1.5주)
 1. **`lib/tenant/context.ts`(신규)**: `AsyncLocalStorage<{ tenantId, groupId }>` + `runWithTenant(tenantId, fn)`(그룹은 `tenants`에서 조회) + `currentTenantId()`·`currentGroupId()`.
@@ -162,6 +163,15 @@ CREATE POLICY group_shared ON facilities
 8. **기능 스위치 `tenant_features`**(§6): JWT·메뉴·API 가드·틱 순회·홈 위젯·매뉴얼에 연결, KESI 전 기능 켬 시드.
 8-1. ~~근태 수집기 회사별 키·단말 표~~(§6-4, **12-04 보류**): 이번에는 KESI 반입구를 'kesi' 문맥으로 고정만 한다.
 9. 이 단계의 배포는 KESI 사용자에게 아무 변화가 없어야 한다 → 배포 후 경고 로그("테넌트 문맥 없음")가 0이 될 때까지 누락 경로 수정.
+- **1차 구현(12-04, 위 1~4)**: 마이그레이션 없음, Next·배치 이미지 배포 필요(KESI 사용자 변화 없음).
+  - `lib/tenant/context.ts` — `runWithTenant`·`explicitTenantId`(AsyncLocalStorage, 전역 1개), `DEFAULT_TENANT_ID='kesi'`·`DEFAULT_GROUP_ID='kesi-group'`.
+  - `lib/tenant/request-tenant.ts` — 회사 판정: ① `runWithTenant` ② 요청 토큰(모바일 Bearer `tid` → 웹 세션 쿠키 `tenantId`, `next-auth/jwt` `getToken`으로 해독·토큰 문자열 단위 기억, 옛 토큰은 kesi) ③ 경고 `[tenant] 회사 문맥 없음(no-request|no-session)` + kesi(호출 위치별 1회). `auth()`를 부르지 않는다 — jwt 콜백이 DB를 읽어 순환이 생기므로.
+  - `lib/db.ts` — `getDb()`는 회사를 정해 연결을 빌릴 때마다 `app.tenant_id`·`app.group_id`를 세션 값으로 맞춘다. 연결별로 마지막 값을 기억해(WeakMap) 같은 회사면 왕복을 생략 → 회사가 하나인 지금은 연결당 첫 1회만 추가 왕복. `withDbWrite`·`withDbRead`는 `BEGIN` 전에 같은 처리(트랜잭션 안에서 바꾸면 ROLLBACK 때 어긋나므로). 그룹은 `tenants`에서 5분 캐시, 등록되지 않은 회사는 연결을 내주지 않는다. `currentTenant()` 공개.
+  - 인증: 웹 `authorize`·jwt 콜백과 모바일 로그인·갱신이 회사 문맥에서 사용자를 조회하고 토큰에 회사를 싣는다(웹 `tenantId`, 모바일 access·refresh `tid`). 로그인 회사는 MT-5 전까지 kesi 고정. 옛 토큰은 다시 로그인하지 않아도 kesi로 동작. `AuthContext.tenantId` 추가.
+  - 세션 없는 코드: 내부 틱 11종은 `perTenantTick`(활성 회사마다 실행, 회사 하나면 응답 모양 그대로, 비밀 헤더가 틀리면 DB 조회 전에 403). KESI 전용 반입구(ADT·고시)·시험 발송·조직도 연동·메일 수신 큐·로그인 전 공개 라우트(아이디 찾기·재설정·수신 확인 픽셀·대용량 첨부·상태 점검)와 배치 4종(intel·intel 브리핑·ADT·메일 게이트웨이)은 kesi 고정 — 메일 수신·게이트웨이는 MT-5에서 전역 주소 원장으로, 수신 확인·대용량 첨부는 MT-4 엄격 RLS 전에 토큰→회사 판정으로 바꾼다.
+  - 시험 `npm run test:tenant-context`(일회용 PG는 `TENANT_TEST_DATABASE_URL`): 회사 식별자·문맥 중첩, 모바일·웹 토큰(옛 토큰·보안 쿠키 이름·변조·다른 비밀값), 틱 403, 연결 2개에 두 회사 40건 동시·롤백 뒤 대여·미등록 회사·SQL 오류 연결 폐기.
+  - ⚠ ADT·intel 고정 revision(754) 배치는 회사 값을 넣지 않는다 — RLS 전에는 영향 없음. MT-4 엄격 전환 전에 이번 이후 이미지로 재고정(계획대로).
+  - 남은 MT-2: 5(S3 키)·6(회사 프로필)·7(연동 설정)·8(기능 스위치 `tenant_features`) → 2차.
 
 ### MT-3 키 재정의 (SQL + Next, 확장/수축 2회 배포, 약 1주)
 - 자연 키 UNIQUE → `(tenant_id, …)` 복합 고유 인덱스. **순서**: ① 새 복합 인덱스 추가(옛 것과 공존) → ② `ON CONFLICT (tenant_id, …)`로 바꾼 코드 배포 → ③ 옛 단일 UNIQUE 삭제. (옛 인덱스를 먼저 지우면 배포 사이에 `ON CONFLICT`가 깨진다.)

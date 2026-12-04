@@ -9,6 +9,7 @@ import { logScraperRun } from "@/lib/scraper/run-log";
 import { collectBidSource } from "@/lib/bid/bid-sink";
 import { matchAndQueueBidNotices } from "@/lib/bid/match-notify";
 import { TICK_CACHE_BID_COLLECTORS, loadTickCached } from "@/lib/tick-cache";
+import { perTenantTick } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ const inFlight = new Set<string>();
  *    응답 없이 60초 타임아웃되는 사례 실측(2026-08-05). 소스별 batch_hour(기본 07시)에
  *    도달하면 수집하고, last_batch_date(KST)로 하루 1회 멱등을 보장한다.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) {
@@ -100,3 +101,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 활성 회사마다 한 번씩 실행한다.
+export const POST = perTenantTick("bid-collect-tick", handlePOST);

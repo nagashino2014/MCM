@@ -3,6 +3,8 @@ import { getDb } from "@/lib/db";
 import { ingestEumGosiItems } from "@/lib/intel/collect-gosi";
 import { disclosureCutoffIso, loadIntelSettings } from "@/lib/intel/intel-settings";
 import { recordHeartbeat } from "@/lib/ops/heartbeat";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { fixedTenantRoute } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -12,7 +14,7 @@ export const dynamic = "force-dynamic";
  * 로컬 PC(scripts/collect-eum-local.mjs)가 목록을 긁어 이 라우트로 올린다.
  * AUTH_SECRET 헤더 가드(bid-notify-tick 패턴). 적재는 서버 수집과 동일 규칙·멱등.
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) {
@@ -35,3 +37,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 고시·토지이음 수집 반입구(intel, KESI 전용 기능) — 기존 회사로 고정.
+export const POST = fixedTenantRoute(DEFAULT_TENANT_ID, handlePOST);

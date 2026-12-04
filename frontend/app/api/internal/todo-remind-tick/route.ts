@@ -4,6 +4,7 @@ import { dispatchTodoWeekly } from "@/lib/todo/weekly";
 import { dispatchTodoRules } from "@/lib/todo/rules";
 import { snapshotBoardProgress } from "@/lib/todo/snapshots";
 import { archiveCompletedItems } from "@/lib/todo/store";
+import { perTenantTick } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
  * 리마인드(remind_at 도래·스누즈 고려, remind_sent_at 선점) → 아침 요약(KST 일 1회, 0건 미발송) → 완료 30일 보관.
  * 각 단계는 독립 실패(한 단계 오류가 다음을 막지 않음).
  */
-export async function POST(req: NextRequest) {
+async function handlePOST(req: NextRequest) {
   const key = req.headers.get("x-cron-key") ?? "";
   const secret = process.env.AUTH_SECRET ?? "";
   if (!secret || key !== secret) {
@@ -54,3 +55,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });
   }
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 활성 회사마다 한 번씩 실행한다.
+export const POST = perTenantTick("todo-remind-tick", handlePOST);

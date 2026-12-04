@@ -5,11 +5,13 @@ import path from "node:path";
 import { getDb, getDbPath } from "@/lib/db";
 import { ensureAdminSeeded } from "@/lib/auth/seed";
 import { countAdmins } from "@/lib/auth/users";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { fixedTenantRoute } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-export async function GET(req: NextRequest) {
+async function handleGET(req: NextRequest) {
   // 기본(=ALB liveness): DB 를 전혀 건드리지 않는다.
   // 이 라우트는 ALB 타겟그룹 헬스체크(30초 주기)가 호출하는데, DB 를 건드리면
   // Aurora Serverless v2 가 매번 깨어나 auto-pause(유휴 300초) 가 영원히 발동하지 못한다.
@@ -65,3 +67,6 @@ export async function GET(req: NextRequest) {
     },
   });
 }
+
+// 회사 문맥(멀티 테넌트 MT-2): 상태 점검(세션 없음) — 기존 회사로 고정.
+export const GET = fixedTenantRoute(DEFAULT_TENANT_ID, handleGET);

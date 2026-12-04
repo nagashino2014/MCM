@@ -124,7 +124,7 @@ async function applyCardClassification(db: PgDatabase, cardTxnId: string, patch:
       await db.run(
         `INSERT INTO card_merchant_links (store_corp_num, category_key, store_name_snapshot, confirm_count, last_confirmed_at, created_at)
          VALUES ($1, $2, $3, 1, $4, $4)
-         ON CONFLICT (store_corp_num) DO UPDATE SET
+         ON CONFLICT (tenant_id, store_corp_num) DO UPDATE SET
            category_key = EXCLUDED.category_key, store_name_snapshot = EXCLUDED.store_name_snapshot,
            confirm_count = card_merchant_links.confirm_count + 1, last_confirmed_at = EXCLUDED.last_confirmed_at`,
         [String(row.store_corp_num), patch.categoryKey, row.store_name ? String(row.store_name) : null, KST_NOW()],

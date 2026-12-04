@@ -281,7 +281,7 @@ async function allocateDocNo(txn: PgDatabase, ruleKey: string, year: string): Pr
         rowsToObjects(
           await txn.exec(
             `INSERT INTO doc_no_sequences (rule_key, year, last_seq) VALUES ($1, $2, $3)
-             ON CONFLICT (rule_key, year) DO UPDATE SET last_seq = doc_no_sequences.last_seq + 1
+             ON CONFLICT (tenant_id, rule_key, year) DO UPDATE SET last_seq = doc_no_sequences.last_seq + 1
              RETURNING last_seq`,
             [ruleKey, year, isLetter || isNotice ? 1001 : 1]
           )
@@ -633,7 +633,7 @@ export async function releaseDocNo(txn: PgDatabase, docNo: string | null): Promi
   if (!pool) return false;
   await txn.run(
     `INSERT INTO doc_no_pool (rule_key, year, seq, released_at) VALUES ($1, $2, $3, $4)
-     ON CONFLICT (rule_key, year, seq) DO NOTHING`,
+     ON CONFLICT (tenant_id, rule_key, year, seq) DO NOTHING`,
     [pool.rule, pool.year, pool.seq, new Date().toISOString()]
   );
   return true;

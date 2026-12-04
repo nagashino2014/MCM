@@ -93,7 +93,7 @@ async function checked<K extends ContentKey>(txn: PgDatabase, key: K, data: Cont
 async function upsertDraft(txn: PgDatabase, key: ContentKey, data: unknown, now: string, actorUserId: string | null) {
   await txn.run(
     `INSERT INTO catalog_contents (content_key, draft, updated_at, updated_by) VALUES ($1, $2::jsonb, $3, $4)
-     ON CONFLICT (content_key) DO UPDATE SET draft = EXCLUDED.draft, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
+     ON CONFLICT (tenant_id, content_key) DO UPDATE SET draft = EXCLUDED.draft, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
     [key, JSON.stringify(data), now, actorUserId]
   );
 }

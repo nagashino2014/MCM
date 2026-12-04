@@ -424,7 +424,7 @@ export async function postDirectSharedRecordInTransaction(db: PgDatabase, sender
   if (active.length !== 2) throw new ChatAccessError("활성 대화 상대 계정을 확인하세요.");
   const now = nowIso();
   const rooms = rowsToObjects(await db.exec(`INSERT INTO chat_rooms(room_type,dm_key,created_by,created_at) VALUES('dm',$1,$2,$3)
-    ON CONFLICT(dm_key) DO UPDATE SET dm_key=EXCLUDED.dm_key RETURNING room_id`, [`dm:${pair[0]}:${pair[1]}`, senderId, now]));
+    ON CONFLICT(tenant_id,dm_key) DO UPDATE SET dm_key=EXCLUDED.dm_key RETURNING room_id`, [`dm:${pair[0]}:${pair[1]}`, senderId, now]));
   const roomId = Number(rooms[0].room_id);
   for (const userId of pair) await db.run(`INSERT INTO chat_room_members(room_id,user_id,member_role,joined_at) VALUES($1,$2,$3,$4)
     ON CONFLICT(room_id,user_id) DO UPDATE SET left_at=NULL`, [roomId, userId, userId === senderId ? "owner" : "member", now]);

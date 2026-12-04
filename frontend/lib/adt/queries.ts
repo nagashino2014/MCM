@@ -314,7 +314,7 @@ export async function ignoreAdtEmpNo(adtEmpNo: string, opts: { label?: string | 
     await db.run(
       `INSERT INTO attendance_ignored_emp (adt_emp_no, label, reason, created_by)
        VALUES ($1,$2,$3,$4)
-       ON CONFLICT (adt_emp_no) DO UPDATE SET label = EXCLUDED.label, reason = EXCLUDED.reason`,
+       ON CONFLICT (tenant_id, adt_emp_no) DO UPDATE SET label = EXCLUDED.label, reason = EXCLUDED.reason`,
       [no, opts.label ?? null, opts.reason ?? null, opts.actorUserId ?? null]
     );
   });

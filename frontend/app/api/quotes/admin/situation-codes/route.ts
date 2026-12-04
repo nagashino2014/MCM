@@ -33,7 +33,7 @@ export async function PUT(req: NextRequest) {
       for (const c of codes) {
         const code = String(c.code ?? "").trim();
         if (!code) continue;
-        await txn.run(`INSERT INTO quote_situation_codes (code, label, sort, enabled) VALUES ($1, $2, $3, $4) ON CONFLICT (code) DO NOTHING`, [
+        await txn.run(`INSERT INTO quote_situation_codes (code, label, sort, enabled) VALUES ($1, $2, $3, $4) ON CONFLICT (tenant_id, code) DO NOTHING`, [
           code,
           String(c.label ?? code),
           i++,

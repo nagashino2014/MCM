@@ -73,7 +73,7 @@ export async function saveExternalClientConfig(input: Partial<ExternalClientConf
   await withDbWrite(async (db) => {
     await db.run(
       `INSERT INTO mail_settings (key, value, updated_at) VALUES ('external_client', $1, $2)
-       ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
+       ON CONFLICT (tenant_id, key) DO UPDATE SET value = EXCLUDED.value, updated_at = EXCLUDED.updated_at`,
       [JSON.stringify(next), new Date().toISOString()]
     );
   });

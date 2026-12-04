@@ -49,7 +49,7 @@ export async function assignManualNoticeNo(txn: PgDatabase, docId: string, no: s
   await txn.run(`UPDATE approval_docs SET doc_no = $2 WHERE doc_id = $1`, [docId, normalized]);
   await txn.run(
     `INSERT INTO doc_no_sequences (rule_key, year, last_seq) VALUES ($1, $2, $3)
-     ON CONFLICT (rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
+     ON CONFLICT (tenant_id, rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
     [NOTICE_RULE_KEY, NOTICE_SEQ_YEAR, seq]
   );
   await txn.run(`DELETE FROM doc_no_pool WHERE rule_key = $1 AND year = $2 AND seq = $3`, [NOTICE_RULE_KEY, NOTICE_SEQ_YEAR, seq]);

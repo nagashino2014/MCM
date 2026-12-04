@@ -52,7 +52,7 @@ export async function saveTripLodgingRule(rule: TripLodgingRule): Promise<void> 
     await db.exec(
       `INSERT INTO trip_lodging_allowance_rules (rank_from, label, daily_amount, is_active, note, updated_at)
        VALUES ($1, $2, $3, $4, $5, now()::text)
-       ON CONFLICT (rank_from) DO UPDATE SET label = EXCLUDED.label, daily_amount = EXCLUDED.daily_amount,
+       ON CONFLICT (tenant_id, rank_from) DO UPDATE SET label = EXCLUDED.label, daily_amount = EXCLUDED.daily_amount,
          is_active = EXCLUDED.is_active, note = EXCLUDED.note, updated_at = EXCLUDED.updated_at`,
       [rule.rankFrom, rule.label.trim(), Math.round(rule.dailyAmount), rule.isActive ? 1 : 0, rule.note]
     );

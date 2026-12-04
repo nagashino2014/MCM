@@ -54,7 +54,7 @@ export async function saveLongevityRule(rule: LongevityRule): Promise<void> {
     await db.exec(
       `INSERT INTO longevity_reward_rules (years, leave_days, allowance_amount, is_active, note, updated_at)
        VALUES ($1, $2, $3, $4, $5, now()::text)
-       ON CONFLICT (years) DO UPDATE SET leave_days = EXCLUDED.leave_days, allowance_amount = EXCLUDED.allowance_amount,
+       ON CONFLICT (tenant_id, years) DO UPDATE SET leave_days = EXCLUDED.leave_days, allowance_amount = EXCLUDED.allowance_amount,
          is_active = EXCLUDED.is_active, note = EXCLUDED.note, updated_at = EXCLUDED.updated_at`,
       [rule.years, rule.leaveDays, Math.round(rule.allowanceAmount), rule.isActive ? 1 : 0, rule.note]
     );

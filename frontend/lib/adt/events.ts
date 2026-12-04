@@ -198,7 +198,7 @@ async function upsertEventStaging(db: PgDatabase, records: AdtRawRecord[]): Prom
       await db.exec(
         `INSERT INTO adt_attendance_raw (e_idno, e_name, d_date, in_time, out_time, source, ingested_at, processed)
          VALUES ($1,$2,$3,$4,$5,'event', now(), false)
-         ON CONFLICT (e_idno, d_date) DO UPDATE SET
+         ON CONFLICT (tenant_id, e_idno, d_date) DO UPDATE SET
            e_name = COALESCE(EXCLUDED.e_name, adt_attendance_raw.e_name),
            in_time = EXCLUDED.in_time,
            out_time = EXCLUDED.out_time,

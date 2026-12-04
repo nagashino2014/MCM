@@ -355,7 +355,7 @@ export async function insertImportedLetter(params: {
            (letter_id, doc_id, source, letter_no, year, title, letter_kind, recipients, cc_refs, drafter_name, issue_date,
             pdf_key, hwp_key, hwpx_key, attach_keys, send_status, created_at, updated_at)
          VALUES ($1, NULL, 'imported', $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9, $10, $11, $12, $13::jsonb, 'archived', $14, $14)
-         ON CONFLICT (letter_no) DO NOTHING
+         ON CONFLICT (tenant_id, letter_no) DO NOTHING
          RETURNING letter_id`,
         [
           letterId,
@@ -380,7 +380,7 @@ export async function insertImportedLetter(params: {
     if (inserted && parsed) {
       await txn.run(
         `INSERT INTO doc_no_sequences (rule_key, year, last_seq) VALUES ($1, $2, $3)
-         ON CONFLICT (rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
+         ON CONFLICT (tenant_id, rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
         [LETTER_RULE_KEY, parsed.year, parsed.seq]
       );
       await txn.run(`DELETE FROM doc_no_pool WHERE rule_key = $1 AND year = $2 AND seq = $3`, [
@@ -480,7 +480,7 @@ export async function assignManualDocNo(txn: PgDatabase, docId: string, letterNo
   // 자동 채번이 이 번호를 다시 내주지 않도록 시퀀스를 끌어올리고, 반납 풀에 있으면 제거한다.
   await txn.run(
     `INSERT INTO doc_no_sequences (rule_key, year, last_seq) VALUES ($1, $2, $3)
-     ON CONFLICT (rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
+     ON CONFLICT (tenant_id, rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
     [LETTER_RULE_KEY, parsed.year, parsed.seq]
   );
   await txn.run(`DELETE FROM doc_no_pool WHERE rule_key = $1 AND year = $2 AND seq = $3`, [

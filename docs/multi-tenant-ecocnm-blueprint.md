@@ -203,6 +203,7 @@ CREATE POLICY group_shared ON facilities
   - 회사 데이터 모듈 캐시를 회사별 Map으로: 계약 대분류(다른 회사는 비어 있어도 KESI 기본 분류로 대신하지 않음, 서버는 화면용 모듈 스냅샷을 갱신하지 않음), AI 설정, AI 예산 차단 판정·조직 예산 비율·호출 후 평가 주기. 전역 참조 자료(통합허가 업종·모델 단가)는 그대로.
   - 시험: `npm run test:tenant-context` 15개 통과(연동 관문·틱 표시·일회용 PG에서 회사별 캐시), 384 리허설 재실행(재무 검사 함수 7개 OK), `next build`·`test:manual` 통과.
   - **MT-2 2차 완료.** KESI 사용자 변화 없음. 다음은 MT-3(키 재정의).
+  - **적용·배포(12-04)**: PR #235 머지(`e3cafbab`), 384 스테이징 적용(KESI 7개 켬·에코씨앤엠 7개 끔·앱 권한 확인·재무 검사 함수 7개 OK), next:870(메일 게이트웨이 :150 동반). 배포 뒤 로그에 `[tenant]` 경고·오류 없음, 연동 감시 정상. ADT·intel 배치는 754 고정 유지.
 
 ### MT-3 키 재정의 (SQL + Next, 확장/수축 2회 배포, 약 1주)
 - 자연 키 UNIQUE → `(tenant_id, …)` 복합 고유 인덱스. **순서**: ① 새 복합 인덱스 추가(옛 것과 공존) → ② `ON CONFLICT (tenant_id, …)`로 바꾼 코드 배포 → ③ 옛 단일 UNIQUE 삭제. (옛 인덱스를 먼저 지우면 배포 사이에 `ON CONFLICT`가 깨진다.)
@@ -214,6 +215,12 @@ CREATE POLICY group_shared ON facilities
 - ⚠ 결재 문서 번호 반납(346)·전결 등 기존 채번 로직 회귀 시험 필수.
 - P 표의 자연 키(사업자번호·IEPS 사업장 코드 등) → `(group_id, …)` 복합 고유. 같은 확장→코드→수축 순서.
 - **그룹 공유 보조 함수**(소유자 권한, 반환 열 최소화): `facility_group_references(facility_id)`(사업장 삭제·병합 막기용, 그룹 전 회사의 계약·견적·계산서 참조 건수와 회사명), `group_member_directory()`(그룹 내 직원 이름·회사·재직 여부). 사업장 삭제 막기(PR #199)와 사업장 화면의 담당자·수정자 표시를 이 함수로 바꾼다.
+- **1차 "확장"(12-04)**: `385_tenant_scoped_keys.sql`(생성기 `infra/aws/ops/tenant/build-mt3-sql.mjs`) — 새 복합 고유 인덱스 86개(회사 79·그룹 7)를 옛 키와 **공존**시켜 추가. 복합 PK로 바꿀 표 50개는 `(회사 열, PK 열)`, 범위화할 고유 키 36개는 등록부 `to` 열(부분 인덱스는 같은 WHERE). 재무 계약·회계 보호 접두어 표는 제외(MT-F).
+  - 앱 `ON CONFLICT` 81곳(65파일, scraper 2곳 포함)을 `(tenant_id, …)`·`(group_id, …)`로 바꿨다. 남은 `change` 10곳은 모두 MT-F 표. 스캐너(`scan-code.mjs`)는 바꾼 곳을 `scoped`로 분류한다.
+  - **적용 순서: 385 적용 → next 배포.** 385 없이 새 코드가 돌면 `ON CONFLICT` 대상 인덱스가 없어 오류. 옛 키가 남아 있어 고정 revision(754) ADT·intel 배치와 옛 worker의 `ON CONFLICT`는 그대로 맞는다 → 스케줄 재고정 불필요(인덱스 추가만, 열·키 삭제 없음).
+  - 지금은 회사 열 기본값이 상수('kesi')라 동작 변화 없음. 옛 키가 남아 있는 동안 다른 회사가 같은 키를 쓰면 옛 키에서 충돌하므로 **2차 수축이 에코씨앤엠 실데이터(MT-5)보다 먼저**다.
+  - 리허설(스테이징 스키마 사본+383·384): 적용·재적용 멱등, 인덱스 86개, 앱 `ON CONFLICT` 대상 56종 모두 같은 열의 조건 없는 고유 인덱스 존재(누락 0), 대표 upsert 동작, 재무 검사 함수 7개 OK, `test:tenant-context` 15개 통과. 과거 마이그레이션의 `DO` 블록 16곳이 옛 키로 `ON CONFLICT` — 일회성이라 그대로(수축 뒤 그 파일을 다시 돌리면 실패하므로 재실행 금지).
+  - 남은 MT-3: 2차 수축(옛 단일 키 삭제·PK 교체·복합 FK, 그 전에 ADT·intel 스케줄 새 이미지로 재고정·worker 재배포), 로그인·아이디 찾기·비번 재설정의 회사 조건(MT-5 로그인 목록과 함께), 채번 접두어 회사 설정, 그룹 공유 보조 함수, 계약 분류 속성 데이터화(§6-1), KESI 부서 ID 14곳.
 
 ### MT-4 RLS 적용 (SQL + 배치 재고정, 약 3~4일)
 1. T 표 전부(재무 계약 74표·`audit_log` 제외 → MT-F) `ENABLE ROW LEVEL SECURITY` + `tenant_isolation` 정책. 뷰 `ai_usage_daily`는 `ALTER VIEW … SET (security_invoker = true)`(PG 17.9 확인), 기본값을 `current_setting('app.tenant_id')`로 전환. P 표는 `group_shared` 정책, 기본값 `current_setting('app.group_id')`.

@@ -61,7 +61,7 @@ export async function assignManualQuoteNo(txn: PgDatabase, docId: string, quoteN
   const ruleKey = QUOTE_RULE_PREFIX + label;
   await txn.run(
     `INSERT INTO doc_no_sequences (rule_key, year, last_seq) VALUES ($1, $2, $3)
-     ON CONFLICT (rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
+     ON CONFLICT (tenant_id, rule_key, year) DO UPDATE SET last_seq = GREATEST(doc_no_sequences.last_seq, EXCLUDED.last_seq)`,
     [ruleKey, parsed.year, parsed.seq]
   );
   await txn.run(`DELETE FROM doc_no_pool WHERE rule_key = $1 AND year = $2 AND seq = $3`, [ruleKey, parsed.year, parsed.seq]);

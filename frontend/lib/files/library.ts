@@ -507,7 +507,7 @@ export async function saveRetentionPolicies(policies: RetentionPolicies, userId:
     await db.exec(
       `INSERT INTO file_retention_policies (size_tier, retention, updated_at, updated_by)
        VALUES ($1, $2, $3, $4)
-       ON CONFLICT (size_tier) DO UPDATE SET retention = $2, updated_at = $3, updated_by = $4`,
+       ON CONFLICT (tenant_id, size_tier) DO UPDATE SET retention = $2, updated_at = $3, updated_by = $4`,
       [tier, val, now, userId]
     );
   }

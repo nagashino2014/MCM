@@ -46,7 +46,7 @@ export async function saveLeaveTypes(items: LeaveTypeItem[], _actorUserId: strin
       await txn.run(
         `INSERT INTO leave_types (key, label, group_name, days, deduct, sort_order, active, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)
-         ON CONFLICT (key) DO UPDATE SET
+         ON CONFLICT (tenant_id, key) DO UPDATE SET
            label = EXCLUDED.label, group_name = EXCLUDED.group_name, days = EXCLUDED.days,
            deduct = EXCLUDED.deduct, sort_order = EXCLUDED.sort_order, active = EXCLUDED.active, updated_at = EXCLUDED.updated_at`,
         [it.key.trim(), it.label.trim(), it.group.trim(), special ? null : it.days, special ? null : it.deduct, i, it.active ? 1 : 0, now]

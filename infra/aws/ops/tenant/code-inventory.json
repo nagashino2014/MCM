@@ -1,198 +1,20 @@
 {
-  "generatedAt": "2026-12-04T01:15:47.858Z",
-  "filesScanned": 2260,
+  "generatedAt": "2026-12-04T09:32:19.555Z",
+  "filesScanned": 2271,
   "onConflict": {
     "summary": {
       "pk-safe": 107,
-      "change": 91,
+      "scoped": 81,
       "keep-global": 2,
       "safe": 48,
       "no-target (DO NOTHING 전체) — 검토": 20,
       "class-G": 17,
       "unknown-table": 6,
+      "change": 10,
       "target-not-in-registry — 검토": 2,
       "class-S": 5
     },
     "needChange": [
-      {
-        "file": "frontend/lib/admin/permissions.ts",
-        "line": 181,
-        "table": "permission_templates",
-        "target": [
-          "template_id"
-        ],
-        "action": "change → (tenant_id, template_id)"
-      },
-      {
-        "file": "frontend/lib/adt/events.ts",
-        "line": 201,
-        "table": "adt_attendance_raw",
-        "target": [
-          "e_idno",
-          "d_date"
-        ],
-        "action": "change → (tenant_id, e_idno, d_date)"
-      },
-      {
-        "file": "frontend/lib/adt/ingest.ts",
-        "line": 121,
-        "table": "attendance_weekly",
-        "target": [
-          "adt_emp_no",
-          "week_start"
-        ],
-        "action": "change → (tenant_id, adt_emp_no, week_start)"
-      },
-      {
-        "file": "frontend/lib/adt/ingest.ts",
-        "line": 184,
-        "table": "attendance_daily",
-        "target": [
-          "adt_emp_no",
-          "work_date"
-        ],
-        "action": "change → (tenant_id, adt_emp_no, work_date)"
-      },
-      {
-        "file": "frontend/lib/adt/queries.ts",
-        "line": 317,
-        "table": "attendance_ignored_emp",
-        "target": [
-          "adt_emp_no"
-        ],
-        "action": "change → (tenant_id, adt_emp_no)"
-      },
-      {
-        "file": "frontend/lib/adt/source.ts",
-        "line": 39,
-        "table": "adt_attendance_raw",
-        "target": [
-          "e_idno",
-          "d_date"
-        ],
-        "action": "change → (tenant_id, e_idno, d_date)"
-      },
-      {
-        "file": "frontend/lib/ai/settings.ts",
-        "line": 175,
-        "table": "ai_settings",
-        "target": [
-          "setting_key"
-        ],
-        "action": "change → (tenant_id, setting_key)"
-      },
-      {
-        "file": "frontend/lib/analytics/metric-store.ts",
-        "line": 54,
-        "table": "metric_definitions",
-        "target": [
-          "metric_key"
-        ],
-        "action": "change → (tenant_id, metric_key)"
-      },
-      {
-        "file": "frontend/lib/approval/docs.ts",
-        "line": 284,
-        "table": "doc_no_sequences",
-        "target": [
-          "rule_key",
-          "year"
-        ],
-        "action": "change → (tenant_id, rule_key, year)"
-      },
-      {
-        "file": "frontend/lib/approval/docs.ts",
-        "line": 636,
-        "table": "doc_no_pool",
-        "target": [
-          "rule_key",
-          "year",
-          "seq"
-        ],
-        "action": "change → (tenant_id, rule_key, year, seq)"
-      },
-      {
-        "file": "frontend/lib/approval/fixed-line.ts",
-        "line": 316,
-        "table": "approval_line_templates",
-        "target": [
-          "form_id"
-        ],
-        "action": "change → (tenant_id, form_id)"
-      },
-      {
-        "file": "frontend/lib/approval/forms.ts",
-        "line": 91,
-        "table": "approval_form_folders",
-        "target": [
-          "folder_id"
-        ],
-        "action": "change → (tenant_id, folder_id)"
-      },
-      {
-        "file": "frontend/lib/approval/forms.ts",
-        "line": 143,
-        "table": "approval_forms",
-        "target": [
-          "form_id"
-        ],
-        "action": "change → (tenant_id, form_id)"
-      },
-      {
-        "file": "frontend/lib/approval/forms.ts",
-        "line": 177,
-        "table": "approval_form_versions",
-        "target": [
-          "form_id",
-          "version"
-        ],
-        "action": "change → (tenant_id, form_id, version)"
-      },
-      {
-        "file": "frontend/lib/approval/leave-types-store.ts",
-        "line": 49,
-        "table": "leave_types",
-        "target": [
-          "key"
-        ],
-        "action": "change → (tenant_id, key)"
-      },
-      {
-        "file": "frontend/lib/approval/notify.ts",
-        "line": 134,
-        "table": "approval_notify_settings",
-        "target": [
-          "event"
-        ],
-        "action": "change → (tenant_id, event)"
-      },
-      {
-        "file": "frontend/lib/approval/notify.ts",
-        "line": 192,
-        "table": "approval_notify_log",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/approval/semantic-concepts-store.ts",
-        "line": 57,
-        "table": "semantic_concepts",
-        "target": [
-          "key"
-        ],
-        "action": "change → (tenant_id, key)"
-      },
-      {
-        "file": "frontend/lib/barobill/classify.ts",
-        "line": 268,
-        "table": "card_merchant_links",
-        "target": [
-          "store_corp_num"
-        ],
-        "action": "change → (tenant_id, store_corp_num)"
-      },
       {
         "file": "frontend/lib/barobill/hometax.ts",
         "line": 288,
@@ -201,33 +23,6 @@
           "nts_send_key"
         ],
         "action": "change → (tenant_id, nts_send_key)"
-      },
-      {
-        "file": "frontend/lib/barobill/invoicing.ts",
-        "line": 220,
-        "table": "tax_invoice_issuer_emails",
-        "target": [
-          "email"
-        ],
-        "action": "change → (tenant_id, email)"
-      },
-      {
-        "file": "frontend/lib/barobill/recon.ts",
-        "line": 1133,
-        "table": "bank_remitter_links",
-        "target": [
-          "remitter_name_norm"
-        ],
-        "action": "change → (tenant_id, remitter_name_norm)"
-      },
-      {
-        "file": "frontend/lib/barobill/sync.ts",
-        "line": 63,
-        "table": "bank_accounts",
-        "target": [
-          "account_no"
-        ],
-        "action": "change → (tenant_id, account_no)"
       },
       {
         "file": "frontend/lib/barobill/sync.ts",
@@ -240,159 +35,12 @@
       },
       {
         "file": "frontend/lib/barobill/sync.ts",
-        "line": 167,
-        "table": "bank_transactions",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/barobill/sync.ts",
         "line": 247,
         "table": "card_transactions",
         "target": [
           "dedup_key"
         ],
         "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/barobill/vat.ts",
-        "line": 127,
-        "table": "card_merchant_links",
-        "target": [
-          "store_corp_num"
-        ],
-        "action": "change → (tenant_id, store_corp_num)"
-      },
-      {
-        "file": "frontend/lib/bid/notify-settings.ts",
-        "line": 258,
-        "table": "intel_settings",
-        "target": [
-          "setting_key"
-        ],
-        "action": "change → (tenant_id, setting_key)"
-      },
-      {
-        "file": "frontend/lib/bid/package-store.ts",
-        "line": 448,
-        "table": "bid_package_forms",
-        "target": [
-          "org_name"
-        ],
-        "action": "change → (tenant_id, org_name)"
-      },
-      {
-        "file": "frontend/lib/bid/view-config.ts",
-        "line": 102,
-        "table": "bid_view_configs",
-        "target": [
-          "bid_type"
-        ],
-        "action": "change → (tenant_id, bid_type)"
-      },
-      {
-        "file": "frontend/lib/bonus/draft.ts",
-        "line": 85,
-        "table": "bonus_period_settings",
-        "target": [
-          "period_year",
-          "period_half"
-        ],
-        "action": "change → (tenant_id, period_year, period_half)"
-      },
-      {
-        "file": "frontend/lib/bonus/targets.ts",
-        "line": 208,
-        "table": "bonus_period_settings",
-        "target": [
-          "period_year",
-          "period_half"
-        ],
-        "action": "change → (tenant_id, period_year, period_half)"
-      },
-      {
-        "file": "frontend/lib/catalog/contents.ts",
-        "line": 96,
-        "table": "catalog_contents",
-        "target": [
-          "content_key"
-        ],
-        "action": "change → (tenant_id, content_key)"
-      },
-      {
-        "file": "frontend/lib/catalog/studio/store.ts",
-        "line": 194,
-        "table": "catalog_infographic_prefs",
-        "target": [
-          "slot_key"
-        ],
-        "action": "change → (tenant_id, slot_key)"
-      },
-      {
-        "file": "frontend/lib/chat/queries.ts",
-        "line": 427,
-        "table": "chat_rooms",
-        "target": [
-          "dm_key"
-        ],
-        "action": "change → (tenant_id, dm_key)"
-      },
-      {
-        "file": "frontend/lib/contact-import/store.ts",
-        "line": 108,
-        "table": "contact_import_rows",
-        "target": [
-          "dedupe_key"
-        ],
-        "action": "change → (group_id, dedupe_key)"
-      },
-      {
-        "file": "frontend/lib/files/library.ts",
-        "line": 510,
-        "table": "file_retention_policies",
-        "target": [
-          "size_tier"
-        ],
-        "action": "change → (tenant_id, size_tier)"
-      },
-      {
-        "file": "frontend/lib/filings/store.ts",
-        "line": 120,
-        "table": "regulatory_filing_settings",
-        "target": [
-          "setting_key"
-        ],
-        "action": "change → (tenant_id, setting_key)"
-      },
-      {
-        "file": "frontend/lib/filings/store.ts",
-        "line": 786,
-        "table": "regulatory_filings",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/filings/store.ts",
-        "line": 851,
-        "table": "regulatory_filings",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/finance/closing.ts",
-        "line": 141,
-        "table": "opening_balances",
-        "target": [
-          "fiscal_year",
-          "account_code"
-        ],
-        "action": "change → (tenant_id, fiscal_year, account_code)"
       },
       {
         "file": "frontend/lib/finance/closing.ts",
@@ -402,24 +50,6 @@
           "fiscal_year"
         ],
         "action": "change → (tenant_id, fiscal_year)"
-      },
-      {
-        "file": "frontend/lib/finance/journal.ts",
-        "line": 837,
-        "table": "journal_party_accounts",
-        "target": [
-          "match_norm"
-        ],
-        "action": "change → (tenant_id, match_norm)"
-      },
-      {
-        "file": "frontend/lib/finance/receipts.ts",
-        "line": 521,
-        "table": "card_merchant_links",
-        "target": [
-          "store_corp_num"
-        ],
-        "action": "change → (tenant_id, store_corp_num)"
       },
       {
         "file": "frontend/lib/finance/transaction-links.ts",
@@ -442,281 +72,6 @@
         "action": "change → (tenant_id, period_year, period_term, period_kind)"
       },
       {
-        "file": "frontend/lib/hr/holidays.ts",
-        "line": 63,
-        "table": "company_annual_holidays",
-        "target": [
-          "month",
-          "day"
-        ],
-        "action": "change → (tenant_id, month, day)"
-      },
-      {
-        "file": "frontend/lib/hr/holidays.ts",
-        "line": 202,
-        "table": "company_holidays",
-        "target": [
-          "holiday_date"
-        ],
-        "action": "change → (tenant_id, holiday_date)"
-      },
-      {
-        "file": "frontend/lib/intel/briefing-important.ts",
-        "line": 9,
-        "table": "intel_briefing_runtime",
-        "target": [
-          "key"
-        ],
-        "action": "change → (tenant_id, key)"
-      },
-      {
-        "file": "frontend/lib/intel/briefing-important.ts",
-        "line": 23,
-        "table": "intel_briefing_runtime",
-        "target": [
-          "key"
-        ],
-        "action": "change → (tenant_id, key)"
-      },
-      {
-        "file": "frontend/lib/intel/briefing-important.ts",
-        "line": 48,
-        "table": "intel_notification_outbox",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/intel/briefing-notification-policy.ts",
-        "line": 41,
-        "table": "intel_notification_outbox",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/intel/briefing-runner.ts",
-        "line": 157,
-        "table": "intel_notification_outbox",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/intel/collect-eiass.ts",
-        "line": 225,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/collect-gosi.ts",
-        "line": 129,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/collect-gosi.ts",
-        "line": 250,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/collect-news.ts",
-        "line": 174,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/collect-press.ts",
-        "line": 193,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/collect.ts",
-        "line": 237,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/collect.ts",
-        "line": 300,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/custom-sink.ts",
-        "line": 171,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/intel-feedback.ts",
-        "line": 54,
-        "table": "intel_signal_feedback",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/intel-settings.ts",
-        "line": 178,
-        "table": "intel_settings",
-        "target": [
-          "setting_key"
-        ],
-        "action": "change → (tenant_id, setting_key)"
-      },
-      {
-        "file": "frontend/lib/intel/official-sources.ts",
-        "line": 101,
-        "table": "intel_signals",
-        "target": [
-          "source",
-          "external_id"
-        ],
-        "action": "change → (tenant_id, source, external_id)"
-      },
-      {
-        "file": "frontend/lib/intel/project-intelligence.ts",
-        "line": 244,
-        "table": "intel_facility_candidates",
-        "target": [
-          "candidate_key"
-        ],
-        "action": "change → (group_id, candidate_key)"
-      },
-      {
-        "file": "frontend/lib/intel/project-intelligence.ts",
-        "line": 347,
-        "table": "intel_facility_candidates",
-        "target": [
-          "candidate_key"
-        ],
-        "action": "change → (group_id, candidate_key)"
-      },
-      {
-        "file": "frontend/lib/letter/store.ts",
-        "line": 358,
-        "table": "official_letters",
-        "target": [
-          "letter_no"
-        ],
-        "action": "change → (tenant_id, letter_no)"
-      },
-      {
-        "file": "frontend/lib/letter/store.ts",
-        "line": 383,
-        "table": "doc_no_sequences",
-        "target": [
-          "rule_key",
-          "year"
-        ],
-        "action": "change → (tenant_id, rule_key, year)"
-      },
-      {
-        "file": "frontend/lib/letter/store.ts",
-        "line": 483,
-        "table": "doc_no_sequences",
-        "target": [
-          "rule_key",
-          "year"
-        ],
-        "action": "change → (tenant_id, rule_key, year)"
-      },
-      {
-        "file": "frontend/lib/mail/app-passwords.ts",
-        "line": 76,
-        "table": "mail_settings",
-        "target": [
-          "key"
-        ],
-        "action": "change → (tenant_id, key)"
-      },
-      {
-        "file": "frontend/lib/mail/gateway/smtp-submit.ts",
-        "line": 31,
-        "table": "mail_send_log",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/mail/send.ts",
-        "line": 106,
-        "table": "mail_send_log",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/notice/store.ts",
-        "line": 52,
-        "table": "doc_no_sequences",
-        "target": [
-          "rule_key",
-          "year"
-        ],
-        "action": "change → (tenant_id, rule_key, year)"
-      },
-      {
-        "file": "frontend/lib/notify/push-expo.ts",
-        "line": 219,
-        "table": "mobile_push_log",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/lib/notify/push-prefs.ts",
-        "line": 25,
-        "table": "mobile_push_tokens",
-        "target": [
-          "expo_token"
-        ],
-        "action": "change → (tenant_id, expo_token)"
-      },
-      {
         "file": "frontend/lib/payroll/edi.ts",
         "line": 99,
         "table": "payroll_insurance_rates",
@@ -725,72 +80,6 @@
           "valid_from"
         ],
         "action": "change → (tenant_id, kind, valid_from)"
-      },
-      {
-        "file": "frontend/lib/payroll/longevity.ts",
-        "line": 57,
-        "table": "longevity_reward_rules",
-        "target": [
-          "years"
-        ],
-        "action": "change → (tenant_id, years)"
-      },
-      {
-        "file": "frontend/lib/payroll/trip-allowance.ts",
-        "line": 55,
-        "table": "trip_lodging_allowance_rules",
-        "target": [
-          "rank_from"
-        ],
-        "action": "change → (tenant_id, rank_from)"
-      },
-      {
-        "file": "frontend/lib/quote/store.ts",
-        "line": 64,
-        "table": "doc_no_sequences",
-        "target": [
-          "rule_key",
-          "year"
-        ],
-        "action": "change → (tenant_id, rule_key, year)"
-      },
-      {
-        "file": "frontend/lib/todo/work-types.ts",
-        "line": 75,
-        "table": "todo_work_types",
-        "target": [
-          "type_key"
-        ],
-        "action": "change → (tenant_id, type_key)"
-      },
-      {
-        "file": "frontend/lib/todo/work-types.ts",
-        "line": 91,
-        "table": "todo_milestone_kinds",
-        "target": [
-          "type_key",
-          "kind_key"
-        ],
-        "action": "change → (tenant_id, type_key, kind_key)"
-      },
-      {
-        "file": "frontend/app/api/contracts/industry-options/route.ts",
-        "line": 64,
-        "table": "contract_industry_options",
-        "target": [
-          "option_name"
-        ],
-        "action": "change → (tenant_id, option_name)"
-      },
-      {
-        "file": "frontend/app/api/facilities/merge/exclusions/route.ts",
-        "line": 53,
-        "table": "facility_merge_exclusions",
-        "target": [
-          "match_type",
-          "facility_ids_key"
-        ],
-        "action": "change → (group_id, match_type, facility_ids_key)"
       },
       {
         "file": "frontend/app/api/finance/logos/[code]/route.ts",
@@ -803,30 +92,12 @@
       },
       {
         "file": "frontend/app/api/finance/statements/route.ts",
-        "line": 164,
-        "table": "bank_transactions",
-        "target": [
-          "dedup_key"
-        ],
-        "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/app/api/finance/statements/route.ts",
         "line": 246,
         "table": "card_transactions",
         "target": [
           "dedup_key"
         ],
         "action": "change → (tenant_id, dedup_key)"
-      },
-      {
-        "file": "frontend/app/api/mail/settings/route.ts",
-        "line": 73,
-        "table": "mail_settings",
-        "target": [
-          "key"
-        ],
-        "action": "change → (tenant_id, key)"
       },
       {
         "file": "frontend/app/api/payroll/rates/route.ts",
@@ -837,41 +108,12 @@
           "valid_from"
         ],
         "action": "change → (tenant_id, kind, valid_from)"
-      },
-      {
-        "file": "frontend/app/api/quotes/admin/situation-codes/route.ts",
-        "line": 36,
-        "table": "quote_situation_codes",
-        "target": [
-          "code"
-        ],
-        "action": "change → (tenant_id, code)"
-      },
-      {
-        "file": "scraper/lib/facility-enrichment/runner.ts",
-        "line": 73,
-        "table": "facility_quality_profile_cache",
-        "target": [
-          "source",
-          "identifier"
-        ],
-        "action": "change → (group_id, source, identifier)"
-      },
-      {
-        "file": "scraper/lib/facility-enrichment/source-guard.ts",
-        "line": 13,
-        "table": "facility_quality_source_requests",
-        "target": [
-          "source",
-          "day"
-        ],
-        "action": "change → (group_id, source, day)"
       }
     ],
     "review": [
       {
         "file": "frontend/lib/ai/budget.ts",
-        "line": 286,
+        "line": 287,
         "table": "ai_budget_alerts",
         "target": [],
         "action": "no-target (DO NOTHING 전체) — 검토"
@@ -1080,15 +322,15 @@
   "moduleCaches": [
     {
       "file": "frontend/lib/ai/budget.ts",
-      "line": 389,
+      "line": 392,
       "name": "gateCache",
-      "decl": "let gateCache: { at: number; blockAll: boolean; blockNoncritical: boolean; blockedFeatures: Set<string>; blockedModels: Set<string> } | null"
+      "decl": "const gateCache = new Map<string, GateState>();\r"
     },
     {
       "file": "frontend/lib/ai/budget.ts",
-      "line": 423,
+      "line": 428,
       "name": "orgPctCache",
-      "decl": "let orgPctCache: { at: number; pct: number | null } | null = null;\r"
+      "decl": "const orgPctCache = new Map<string, { at: number; pct: number | null }>();\r"
     },
     {
       "file": "frontend/lib/ai/pricing.ts",
@@ -1098,9 +340,9 @@
     },
     {
       "file": "frontend/lib/ai/settings.ts",
-      "line": 56,
-      "name": "cache",
-      "decl": "let cache: { at: number; value: AiSettings } | null = null;\r"
+      "line": 58,
+      "name": "cacheByTenant",
+      "decl": "const cacheByTenant = new Map<string, { at: number; value: AiSettings }>();\r"
     },
     {
       "file": "frontend/lib/catalog/illustrations.ts",
@@ -1109,16 +351,16 @@
       "decl": "const svgCache = new Map<string, string>();\r"
     },
     {
-      "file": "frontend/lib/contracts/service-categories-server.ts",
-      "line": 21,
+      "file": "frontend/lib/company/brand.ts",
+      "line": 31,
       "name": "cache",
-      "decl": "let cache: { at: number; list: ContractServiceType[]; fromTable: boolean } | null = null;\r"
+      "decl": "const cache: BrandCache = g.__mcmCompanyBrand ?? (g.__mcmCompanyBrand = new Map());\r"
     },
     {
       "file": "frontend/lib/contracts/service-categories-server.ts",
-      "line": 0,
-      "name": "(set…Snapshot 호출)",
-      "decl": "전역 스냅샷 갱신"
+      "line": 24,
+      "name": "cacheByTenant",
+      "decl": "const cacheByTenant = new Map<string, CategoryCache>();\r"
     },
     {
       "file": "frontend/lib/ieps/permit-industries-server.ts",
@@ -1143,6 +385,18 @@
       "line": 28,
       "name": "cachedQueueUrl",
       "decl": "let cachedQueueUrl: string | null = null;\r"
+    },
+    {
+      "file": "frontend/lib/storage/logo-storage.ts",
+      "line": 23,
+      "name": "cachedClient",
+      "decl": "let cachedClient: S3Client | null = null;\r"
+    },
+    {
+      "file": "frontend/lib/tenant/features.ts",
+      "line": 14,
+      "name": "cache",
+      "decl": "const cache: FeatureCache = globalForFeatures.__mcmTenantFeatures ?? (globalForFeatures.__mcmTenantFeatures = new Map());\r"
     }
   ],
   "rawPoolUsage": [
@@ -1166,6 +420,10 @@
         2,
         18
       ],
+      "frontend/lib/company/brand-shared.ts": [
+        43,
+        44
+      ],
       "frontend/lib/deliverable/format.ts": [
         127,
         127
@@ -1173,14 +431,6 @@
       "frontend/lib/mail/signatures.ts": [
         14,
         14
-      ],
-      "frontend/lib/quote/pdf.ts": [
-        253,
-        314
-      ],
-      "frontend/lib/quote/xlsx.ts": [
-        148,
-        199
       ],
       "frontend/lib/assets/types.ts": [
         24
@@ -1207,7 +457,7 @@
         5
       ],
       "frontend/lib/emergency-contacts-export.ts": [
-        17
+        18
       ],
       "frontend/lib/finance/income-ledger.ts": [
         229

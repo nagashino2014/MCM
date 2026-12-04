@@ -1130,7 +1130,7 @@ export async function confirmMatch(matchId: string, actorUserId: string | null):
       await db.run(
         `INSERT INTO bank_remitter_links (remitter_name_norm, facility_id, confidence_seed, confirm_count, last_confirmed_at, created_at)
          VALUES ($1, $2, $3, 1, $4, $4)
-         ON CONFLICT (remitter_name_norm) DO UPDATE SET
+         ON CONFLICT (tenant_id, remitter_name_norm) DO UPDATE SET
            facility_id = EXCLUDED.facility_id,
            confirm_count = bank_remitter_links.confirm_count + 1,
            last_confirmed_at = EXCLUDED.last_confirmed_at`,

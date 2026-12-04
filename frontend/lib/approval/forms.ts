@@ -88,7 +88,7 @@ export async function saveFolder(params: { folderId: string | null; name: string
     await txn.run(
       `INSERT INTO approval_form_folders (folder_id, name, sort_order, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $4)
-       ON CONFLICT (folder_id) DO UPDATE SET name = EXCLUDED.name, sort_order = EXCLUDED.sort_order, updated_at = EXCLUDED.updated_at`,
+       ON CONFLICT (tenant_id, folder_id) DO UPDATE SET name = EXCLUDED.name, sort_order = EXCLUDED.sort_order, updated_at = EXCLUDED.updated_at`,
       [folderId, params.name.trim(), params.sortOrder ?? 0, now]
     );
   });
@@ -140,7 +140,7 @@ export async function saveForm(params: {
          (form_id, folder_id, name, description, fields, doc_no_rule, retention_years,
           org_folder, dept_folder, use_yn, version, ref_form_id, created_by, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5::jsonb, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)
-       ON CONFLICT (form_id) DO UPDATE SET
+       ON CONFLICT (tenant_id, form_id) DO UPDATE SET
          folder_id = EXCLUDED.folder_id,
          name = EXCLUDED.name,
          description = EXCLUDED.description,
@@ -174,7 +174,7 @@ export async function saveForm(params: {
       await txn.run(
         `INSERT INTO approval_form_versions (form_id, version, fields, saved_by, saved_at)
          VALUES ($1, $2, $3::jsonb, $4, $5)
-         ON CONFLICT (form_id, version) DO UPDATE SET fields = EXCLUDED.fields, saved_by = EXCLUDED.saved_by, saved_at = EXCLUDED.saved_at`,
+         ON CONFLICT (tenant_id, form_id, version) DO UPDATE SET fields = EXCLUDED.fields, saved_by = EXCLUDED.saved_by, saved_at = EXCLUDED.saved_at`,
         [formId, nextVersion, JSON.stringify(params.fields), params.actorUserId, now]
       );
     }

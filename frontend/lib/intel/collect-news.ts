@@ -171,7 +171,7 @@ export async function classifyAndStoreNews(
               facility_id, match_status, match_type, status,
               industry, industry_relevance, relevance_note, created_at, updated_at)
            VALUES ($1,'news',$2,$3,$4,$5,$6,$7,$8,$9::jsonb,$10,$11,'detailed',$12,$13,'direct','new',$14,$15,$16,$17,$17)
-           ON CONFLICT (source, external_id) DO NOTHING
+           ON CONFLICT (tenant_id, source, external_id) DO NOTHING
            RETURNING signal_id`,
           [
             signalId, p.it.link, p.cls.companyName, p.it.title, p.cls.signalType, grade,

@@ -98,7 +98,7 @@ async function persistDocument(db: PgDatabase, source: Source, doc: OfficialDocu
     const signalType = /증설/.test(doc.title) ? "expansion" : /신설|착공|공장\s*건설/.test(doc.title) ? "new_site" : "investment";
     const existing = await query(db, `INSERT INTO intel_signals(signal_id,source,external_id,company_name,report_name,signal_type,signal_grade,disclosed_at,url,raw_json,summary,match_status,match_type,status,industry,industry_relevance,relevance_note,created_at,updated_at)
       VALUES($1,$2,$3,$4,$5,$6,'monitoring',$7,$8,$9,$10,'unmatched','direct','new',$11,'direct','공식 발표 기반 검토 후보. 사업장·시점·서비스 수요는 담당자 확인 필요.',$12,$12)
-      ON CONFLICT(source,external_id) DO UPDATE SET updated_at=EXCLUDED.updated_at RETURNING signal_id`, [signalId, `official:${source.provider.id}`, doc.externalId, doc.companyName, doc.title, signalType, doc.publishedAt?.slice(0, 10) ?? null, doc.url, JSON.stringify({ documentId, revisionId }), doc.title, doc.industries[0] ?? null, now]);
+      ON CONFLICT(tenant_id,source,external_id) DO UPDATE SET updated_at=EXCLUDED.updated_at RETURNING signal_id`, [signalId, `official:${source.provider.id}`, doc.externalId, doc.companyName, doc.title, signalType, doc.publishedAt?.slice(0, 10) ?? null, doc.url, JSON.stringify({ documentId, revisionId }), doc.title, doc.industries[0] ?? null, now]);
     signalId = String(existing[0].signal_id);
   }
   if (createSignal && signalId && changed) await db.exec("UPDATE intel_signals SET report_name=$2,summary=$2,url=$3,disclosed_at=$4,raw_json=$5,updated_at=$6 WHERE signal_id=$1 AND source=$7", [signalId, doc.title, doc.url, doc.publishedAt?.slice(0, 10) ?? null, JSON.stringify({ documentId, revisionId }), now, `official:${source.provider.id}`]);

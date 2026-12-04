@@ -72,7 +72,7 @@ export async function saveWorkTypes(userId: string, input: unknown): Promise<Tod
       await db.run(
         `INSERT INTO todo_work_types (type_key, label, builtin, sort_order, is_active, created_at, updated_at)
          VALUES ($1, $2, 0, $3, $4, $5, $5)
-         ON CONFLICT (type_key) DO UPDATE SET label = EXCLUDED.label, sort_order = EXCLUDED.sort_order, is_active = EXCLUDED.is_active, updated_at = EXCLUDED.updated_at`,
+         ON CONFLICT (tenant_id, type_key) DO UPDATE SET label = EXCLUDED.label, sort_order = EXCLUDED.sort_order, is_active = EXCLUDED.is_active, updated_at = EXCLUDED.updated_at`,
         [typeKey, label, (ti + 1) * 10, t.isActive === false ? 0 : 1, now]
       );
       seenTypes.push(typeKey);
@@ -88,7 +88,7 @@ export async function saveWorkTypes(userId: string, input: unknown): Promise<Tod
         await db.run(
           `INSERT INTO todo_milestone_kinds (type_key, kind_key, label, sort_order, is_active, created_at, updated_at)
            VALUES ($1, $2, $3, $4, $5, $6, $6)
-           ON CONFLICT (type_key, kind_key) DO UPDATE SET label = EXCLUDED.label, sort_order = EXCLUDED.sort_order, is_active = EXCLUDED.is_active, updated_at = EXCLUDED.updated_at`,
+           ON CONFLICT (tenant_id, type_key, kind_key) DO UPDATE SET label = EXCLUDED.label, sort_order = EXCLUDED.sort_order, is_active = EXCLUDED.is_active, updated_at = EXCLUDED.updated_at`,
           [typeKey, kindKey, kLabel, (ki + 1) * 10, k.isActive === false ? 0 : 1, now]
         );
         seenKinds.push(kindKey);

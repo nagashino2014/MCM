@@ -117,7 +117,7 @@ export async function saveFilingSettings(patch: unknown, updatedBy: string | nul
     await db.run(
       `INSERT INTO regulatory_filing_settings (setting_key, setting_json, updated_at, updated_by)
        VALUES ($1, $2::jsonb, $3, $4)
-       ON CONFLICT (setting_key) DO UPDATE
+       ON CONFLICT (tenant_id, setting_key) DO UPDATE
          SET setting_json = EXCLUDED.setting_json, updated_at = EXCLUDED.updated_at, updated_by = EXCLUDED.updated_by`,
       [SETTINGS_KEY, JSON.stringify(merged), nowIso(), updatedBy]
     );
@@ -783,7 +783,7 @@ export async function syncFilings(): Promise<{ upserted: number; removed: number
            (filing_id, filing_kind, trigger_kind, dedup_key, source, employee_id, contract_id,
             title, subtitle, occurred_on, due_on, status, payload_json, created_at, updated_at)
          VALUES ($1, $2, $3, $4, 'derived', $5, $6, $7, $8, $9, $10, 'pending', $11::jsonb, $12, $12)
-         ON CONFLICT (dedup_key) DO UPDATE SET
+         ON CONFLICT (tenant_id, dedup_key) DO UPDATE SET
            title = EXCLUDED.title,
            subtitle = EXCLUDED.subtitle,
            occurred_on = EXCLUDED.occurred_on,
@@ -848,7 +848,7 @@ export async function recordGradeChangeFiling(
        (filing_id, filing_kind, trigger_kind, dedup_key, source, employee_id, contract_id,
         title, subtitle, occurred_on, due_on, status, payload_json, created_at, updated_at)
      VALUES ($1, 'ieps_staff', 'grade_change', $2, 'event', $3, NULL, $4, $5, $6, $7, 'pending', $8::jsonb, $9, $9)
-     ON CONFLICT (dedup_key) DO UPDATE SET
+     ON CONFLICT (tenant_id, dedup_key) DO UPDATE SET
        subtitle = EXCLUDED.subtitle, payload_json = EXCLUDED.payload_json, updated_at = EXCLUDED.updated_at
      WHERE regulatory_filings.status = 'pending'`,
     [

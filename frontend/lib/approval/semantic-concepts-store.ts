@@ -54,7 +54,7 @@ export async function saveSemanticConcepts(items: SemanticConceptItem[], _actorU
       await txn.run(
         `INSERT INTO semantic_concepts (key, label, group_name, applies_to, auto, sort_order, active, created_at, updated_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $8)
-         ON CONFLICT (key) DO UPDATE SET
+         ON CONFLICT (tenant_id, key) DO UPDATE SET
            label = EXCLUDED.label, group_name = EXCLUDED.group_name, applies_to = EXCLUDED.applies_to,
            auto = EXCLUDED.auto, sort_order = EXCLUDED.sort_order, active = EXCLUDED.active, updated_at = EXCLUDED.updated_at`,
         [it.key.trim(), it.label.trim(), it.group.trim(), it.appliesTo.join(","), it.auto ? 1 : 0, i, it.active ? 1 : 0, now]

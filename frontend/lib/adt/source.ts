@@ -36,7 +36,7 @@ export async function upsertRawRecords(
           in_time, out_time, leave_time, return_time, late_time, early_time,
           over_time, night_time, total_time, allow_time, source, ingested_at, processed)
        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19, now(), false)
-       ON CONFLICT (e_idno, d_date) DO UPDATE SET
+       ON CONFLICT (tenant_id, e_idno, d_date) DO UPDATE SET
           fpid=EXCLUDED.fpid, c_dept=EXCLUDED.c_dept, c_pos=EXCLUDED.c_pos, e_group=EXCLUDED.e_group,
           e_name=EXCLUDED.e_name, n_date=EXCLUDED.n_date, in_time=EXCLUDED.in_time, out_time=EXCLUDED.out_time,
           leave_time=EXCLUDED.leave_time, return_time=EXCLUDED.return_time, late_time=EXCLUDED.late_time,

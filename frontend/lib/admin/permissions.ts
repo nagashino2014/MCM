@@ -178,7 +178,7 @@ export async function savePermissionTemplate(
     await db.run(
       `INSERT INTO permission_templates (template_id, template_name, description, is_system, is_active, created_by, created_at, updated_at)
        VALUES ($1, $2, $3, 0, $4, $5, $6, $6)
-       ON CONFLICT (template_id) DO UPDATE SET
+       ON CONFLICT (tenant_id, template_id) DO UPDATE SET
          template_name = EXCLUDED.template_name,
          description = EXCLUDED.description,
          is_active = EXCLUDED.is_active,

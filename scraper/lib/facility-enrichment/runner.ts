@@ -70,7 +70,7 @@ export async function processQualityRun(db: Database, tx: Transaction, runId: st
               const crn = identifier(p.values.corporate_registration_no);
               const cacheId = validBrn(brn) ? `brn:${brn}` : crn.length === 13 ? `crn:${crn}` : null;
               if (cacheId) await t.run(`INSERT INTO facility_quality_profile_cache(source,identifier,profile,expires_at) VALUES($1,$2,$3::jsonb,now()+interval '24 hours')
-                ON CONFLICT(source,identifier) DO UPDATE SET profile=EXCLUDED.profile,expires_at=EXCLUDED.expires_at`, [source, cacheId, JSON.stringify(p)]);
+                ON CONFLICT(group_id,source,identifier) DO UPDATE SET profile=EXCLUDED.profile,expires_at=EXCLUDED.expires_at`, [source, cacheId, JSON.stringify(p)]);
             }
             outcomes[source] = { ...result, profiles: [] };
             await t.run("UPDATE facility_quality_items SET outcomes=$3::jsonb,updated_at=now() WHERE run_id=$1 AND facility_id=$2", [runId, snapshot.facility_id, JSON.stringify(outcomes)]);

@@ -38,7 +38,7 @@ export async function applyImportantDeliveryPolicy(row: Record<string, unknown>,
     if(count<=cap)return true;
     const key=`important-digest:${row.user_id}:${row.channel}:${window.day}`;
     const digest=rowsToObjects(await db.exec(`INSERT INTO intel_notification_outbox(delivery_id,dedup_key,profile_id,user_id,channel,kind,payload,next_attempt_at)
-      VALUES($1,$2,$3,$4,$5,'important',$6::jsonb,$7) ON CONFLICT(dedup_key) DO UPDATE SET updated_at=now() RETURNING delivery_id,status`,[briefingId("ibd"),key,row.profile_id,row.user_id,row.channel,JSON.stringify({title:"관심 프로젝트 중요 변화 모아보기",text:"개별 알림 상한을 초과한 중요 변화를 모았습니다.",link:"/sales/rag?tab=projects",digest:true}),window.nextMorning]))[0];
+      VALUES($1,$2,$3,$4,$5,'important',$6::jsonb,$7) ON CONFLICT(tenant_id,dedup_key) DO UPDATE SET updated_at=now() RETURNING delivery_id,status`,[briefingId("ibd"),key,row.profile_id,row.user_id,row.channel,JSON.stringify({title:"관심 프로젝트 중요 변화 모아보기",text:"개별 알림 상한을 초과한 중요 변화를 모았습니다.",link:"/sales/rag?tab=projects",digest:true}),window.nextMorning]))[0];
     if(digest.status!=="pending") throw briefingError("묶음 알림이 이미 전달 중입니다. 다음 시도에서 다시 확인합니다.",409);
     await db.run("UPDATE intel_notification_outbox SET status='pending',attempt=GREATEST(attempt-1,0),digest_delivery_id=$3,next_attempt_at='9999-12-31',lease_token=NULL,lease_until=NULL WHERE delivery_id=$1 AND lease_token=$2",[row.delivery_id,token,digest.delivery_id]);
     return false;

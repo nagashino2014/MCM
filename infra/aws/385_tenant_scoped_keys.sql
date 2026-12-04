@@ -2,7 +2,7 @@
 --   계획: docs/multi-tenant-ecocnm-blueprint.md §4 MT-3 · 분류: infra/aws/ops/tenant-table-registry.json
 --   생성: node infra/aws/ops/tenant/build-mt3-sql.mjs (손으로 고치지 말고 등록부·생성기를 고친 뒤 다시 생성)
 --
---   회사 범위(tenant_id, …) 79개 · 그룹 범위(group_id, …) 7개. 재무 설치 계약 표 등은 MT-F.
+--   회사 범위(tenant_id, …) 78개 · 그룹 범위(group_id, …) 7개. 재무 설치 계약 표 등은 MT-F.
 --
 -- 동작 변화 없음: 지금은 모든 행이 한 회사라 옛 키가 유일하면 새 인덱스도 유일하다. 옛 키는 그대로 두므로 옛 코드
 --   (고정 revision 배치·worker)의 ON CONFLICT 도 계속 맞는다. 이 파일을 적용한 뒤에 ON CONFLICT 를 바꾼 앱을 배포한다.
@@ -156,8 +156,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS process_stage_templates_tk_service_type_stage_
 CREATE UNIQUE INDEX IF NOT EXISTS purchase_contract_documents_tk_storage_key ON purchase_contract_documents (tenant_id, storage_key);
 -- quotations: 고유 (quote_no)
 CREATE UNIQUE INDEX IF NOT EXISTS quotations_tk_quote_no ON quotations (tenant_id, quote_no);
--- quote_rate_sets: 고유 (service_type, service_subtype, version)
-CREATE UNIQUE INDEX IF NOT EXISTS quote_rate_sets_tk_service_type_service_subtype_version ON quote_rate_sets (tenant_id, service_type, service_subtype, version);
 -- quote_rate_sets: 고유 uq_quote_rate_sets_scope
 CREATE UNIQUE INDEX IF NOT EXISTS quote_rate_sets_tk_75a3f883 ON quote_rate_sets (tenant_id, service_type, service_subtype, version, (coalesce(facility_id, '')));
 -- quote_situation_codes: PK (code)

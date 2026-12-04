@@ -173,7 +173,9 @@ function parseAlter(name, actions, file) {
       t.columns.delete(ident(m[1]));
     } else if ((m = /^DROP\s+CONSTRAINT\s+(?:IF EXISTS\s+)?("?\w+"?)/i.exec(a))) {
       const cn = ident(m[1]);
-      t.uniques = t.uniques.filter((u) => u.name !== cn);
+      // 이름 없이 만든 UNIQUE 는 PostgreSQL 기본 이름(<표>_<열들>_key)으로 지운다(270 quote_rate_sets 가 그 예).
+      const pgName = (u) => u.name ?? `${t.name}_${u.columns.join("_")}_key`.slice(0, 63);
+      t.uniques = t.uniques.filter((u) => pgName(u) !== cn);
       if (cn.endsWith("_pkey")) t.pk = null;
     } else if ((m = /^RENAME\s+COLUMN\s+("?\w+"?)\s+TO\s+("?\w+"?)/i.exec(a))) {
       const from = ident(m[1]);

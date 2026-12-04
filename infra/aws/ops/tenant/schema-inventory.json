@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-04T08:23:03.852Z",
+  "generatedAt": "2026-12-04T09:47:43.749Z",
   "source": "infra/aws/NNN_*.sql 정적 파싱 — 동적 DDL 은 누락 가능, 스테이징 pg_catalog 와 대조 필요",
-  "migrationFiles": 387,
+  "migrationFiles": 388,
   "tables": {
     "absence_statement_requests": {
       "createdIn": "202_frm_p1_forms.sql",
@@ -268,7 +268,19 @@
         "e_idno",
         "d_date"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "adt_attendance_raw_tk_e_idno_d_date",
+          "columns": [
+            "tenant_id",
+            "e_idno",
+            "d_date"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -591,6 +603,18 @@
           "where": null,
           "kind": "constraint",
           "file": "147_contract_agreements.sql"
+        },
+        {
+          "name": "agreement_templates_tk_service_type_service_subtype_version",
+          "columns": [
+            "tenant_id",
+            "service_type",
+            "service_subtype",
+            "version"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -684,17 +708,6 @@
         "alert_id"
       ],
       "uniques": [
-        {
-          "name": null,
-          "columns": [
-            "budget_id",
-            "ym",
-            "pct"
-          ],
-          "where": null,
-          "kind": "constraint",
-          "file": "217_ai_settings_budgets.sql"
-        },
         {
           "name": "ux_ai_budget_alerts_dedup",
           "columns": [
@@ -895,7 +908,18 @@
       "pk": [
         "setting_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "ai_settings_tk_setting_key",
+          "columns": [
+            "tenant_id",
+            "setting_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -1873,7 +1897,18 @@
       "pk": [
         "action_id"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "approval_form_actions_tk_action_id",
+          "columns": [
+            "tenant_id",
+            "action_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -1928,7 +1963,18 @@
       "pk": [
         "folder_id"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "approval_form_folders_tk_folder_id",
+          "columns": [
+            "tenant_id",
+            "folder_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -2048,7 +2094,19 @@
         "form_id",
         "version"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "approval_form_versions_tk_form_id_version",
+          "columns": [
+            "tenant_id",
+            "form_id",
+            "version"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -2169,7 +2227,18 @@
       "pk": [
         "form_id"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "approval_forms_tk_form_id",
+          "columns": [
+            "tenant_id",
+            "form_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -2353,7 +2422,18 @@
       "pk": [
         "form_id"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "approval_line_templates_tk_form_id",
+          "columns": [
+            "tenant_id",
+            "form_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -2567,6 +2647,16 @@
           "where": null,
           "kind": "index",
           "file": "091_approval_notify.sql"
+        },
+        {
+          "name": "approval_notify_log_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -2618,7 +2708,18 @@
       "pk": [
         "event"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "approval_notify_settings_tk_event",
+          "columns": [
+            "tenant_id",
+            "event"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -2657,7 +2758,18 @@
       "pk": [
         "org_folder"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "approval_org_folder_policies_tk_org_folder",
+          "columns": [
+            "tenant_id",
+            "org_folder"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -3381,7 +3493,19 @@
         "adt_emp_no",
         "work_date"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "attendance_daily_tk_adt_emp_no_work_date",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no",
+            "work_date"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -3436,7 +3560,18 @@
       "pk": [
         "adt_emp_no"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "attendance_emp_aliases_tk_adt_emp_no",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -3491,7 +3626,18 @@
       "pk": [
         "adt_emp_no"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "attendance_ignored_emp_tk_adt_emp_no",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -3686,7 +3832,19 @@
         "adt_emp_no",
         "week_start"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "attendance_weekly_tk_adt_emp_no_week_start",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no",
+            "week_start"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -3959,6 +4117,16 @@
           "where": null,
           "kind": "inline",
           "file": "170_barobill_finance.sql"
+        },
+        {
+          "name": "bank_accounts_tk_account_no",
+          "columns": [
+            "tenant_id",
+            "account_no"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -4009,7 +4177,18 @@
       "pk": [
         "remitter_name_norm"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "bank_remitter_links_tk_remitter_name_norm",
+          "columns": [
+            "tenant_id",
+            "remitter_name_norm"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -4127,6 +4306,16 @@
           "where": null,
           "kind": "inline",
           "file": "170_barobill_finance.sql"
+        },
+        {
+          "name": "bank_transactions_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -4446,6 +4635,16 @@
           "where": null,
           "kind": "index",
           "file": "078_bid_package.sql"
+        },
+        {
+          "name": "bid_package_forms_tk_org_name",
+          "columns": [
+            "tenant_id",
+            "org_name"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -4619,7 +4818,18 @@
       "pk": [
         "bid_type"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "bid_view_configs_tk_bid_type",
+          "columns": [
+            "tenant_id",
+            "bid_type"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -5148,7 +5358,19 @@
         "period_year",
         "period_half"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "bonus_period_settings_tk_period_year_period_half",
+          "columns": [
+            "tenant_id",
+            "period_year",
+            "period_half"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -6003,7 +6225,18 @@
       "pk": [
         "store_corp_num"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "card_merchant_links_tk_store_corp_num",
+          "columns": [
+            "tenant_id",
+            "store_corp_num"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -6225,6 +6458,17 @@
           "where": null,
           "kind": "index",
           "file": "173_card_store_rules.sql"
+        },
+        {
+          "name": "card_store_rules_tk_match_type_match_value",
+          "columns": [
+            "tenant_id",
+            "match_type",
+            "match_value"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -6942,7 +7186,19 @@
         "content_key",
         "version"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "catalog_content_versions_tk_content_key_version",
+          "columns": [
+            "tenant_id",
+            "content_key",
+            "version"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -6997,7 +7253,18 @@
       "pk": [
         "content_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "catalog_contents_tk_content_key",
+          "columns": [
+            "tenant_id",
+            "content_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -7305,7 +7572,18 @@
       "pk": [
         "figure_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "catalog_external_figures_tk_figure_key",
+          "columns": [
+            "tenant_id",
+            "figure_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -7800,7 +8078,18 @@
       "pk": [
         "slot_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "catalog_infographic_prefs_tk_slot_key",
+          "columns": [
+            "tenant_id",
+            "slot_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -8785,6 +9074,16 @@
           "where": null,
           "kind": "inline",
           "file": "145_chat_core.sql"
+        },
+        {
+          "name": "chat_rooms_tk_dm_key",
+          "columns": [
+            "tenant_id",
+            "dm_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -8899,7 +9198,19 @@
         "month",
         "day"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "company_annual_holidays_tk_month_day",
+          "columns": [
+            "tenant_id",
+            "month",
+            "day"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -9129,7 +9440,18 @@
       "pk": [
         "holiday_date"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "company_holidays_tk_holiday_date",
+          "columns": [
+            "tenant_id",
+            "holiday_date"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -9497,6 +9819,16 @@
           "where": null,
           "kind": "inline",
           "file": "342_contact_import_listing.sql"
+        },
+        {
+          "name": "contact_import_companies_tk_normalized_name",
+          "columns": [
+            "group_id",
+            "normalized_name"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -9617,6 +9949,16 @@
           "where": null,
           "kind": "inline",
           "file": "342_contact_import_listing.sql"
+        },
+        {
+          "name": "contact_import_rows_tk_dedupe_key",
+          "columns": [
+            "group_id",
+            "dedupe_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -11215,7 +11557,18 @@
       "pk": [
         "option_name"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "contract_industry_options_tk_option_name",
+          "columns": [
+            "tenant_id",
+            "option_name"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -12076,6 +12429,16 @@
           "where": null,
           "kind": "index",
           "file": "348_contract_service_categories.sql"
+        },
+        {
+          "name": "contract_service_subtypes_tk_subtype_id",
+          "columns": [
+            "tenant_id",
+            "subtype_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -12156,6 +12519,26 @@
           "where": null,
           "kind": "index",
           "file": "348_contract_service_categories.sql"
+        },
+        {
+          "name": "contract_service_types_tk_type_id",
+          "columns": [
+            "tenant_id",
+            "type_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        },
+        {
+          "name": "contract_service_types_tk_label",
+          "columns": [
+            "tenant_id",
+            "label"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -12968,7 +13351,20 @@
         "year",
         "seq"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "doc_no_pool_tk_rule_key_year_seq",
+          "columns": [
+            "tenant_id",
+            "rule_key",
+            "year",
+            "seq"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -13003,7 +13399,19 @@
         "rule_key",
         "year"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "doc_no_sequences_tk_rule_key_year",
+          "columns": [
+            "tenant_id",
+            "rule_key",
+            "year"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -14275,6 +14683,26 @@
           "where": "adt_emp_no IS NOT NULL",
           "kind": "index",
           "file": "089_adt_attendance.sql"
+        },
+        {
+          "name": "employee_profiles_tk_employee_no",
+          "columns": [
+            "tenant_id",
+            "employee_no"
+          ],
+          "where": "employee_no IS NOT NULL",
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        },
+        {
+          "name": "employee_profiles_tk_adt_emp_no",
+          "columns": [
+            "tenant_id",
+            "adt_emp_no"
+          ],
+          "where": "adt_emp_no IS NOT NULL",
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -14436,7 +14864,18 @@
       "pk": [
         "category_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "expense_categories_tk_category_key",
+          "columns": [
+            "tenant_id",
+            "category_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -14544,6 +14983,16 @@
           "where": null,
           "kind": "inline",
           "file": "203_expense_settlements.sql"
+        },
+        {
+          "name": "expense_settlement_items_tk_row_ref",
+          "columns": [
+            "tenant_id",
+            "row_ref"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -16861,6 +17310,17 @@
           "where": null,
           "kind": "constraint",
           "file": "001_initial_schema.sql"
+        },
+        {
+          "name": "facility_merge_exclusions_tk_match_type_facility_ids_key",
+          "columns": [
+            "group_id",
+            "match_type",
+            "facility_ids_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -17345,7 +17805,19 @@
         "source",
         "identifier"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "facility_quality_profile_cache_tk_source_identifier",
+          "columns": [
+            "group_id",
+            "source",
+            "identifier"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -17474,7 +17946,19 @@
         "source",
         "day"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "facility_quality_source_requests_tk_source_day",
+          "columns": [
+            "group_id",
+            "source",
+            "day"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -17553,7 +18037,18 @@
       "pk": [
         "size_tier"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "file_retention_policies_tk_size_tier",
+          "columns": [
+            "tenant_id",
+            "size_tier"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -20921,7 +21416,18 @@
       "pk": [
         "key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "intel_briefing_runtime_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -21559,6 +22065,16 @@
           "where": null,
           "kind": "inline",
           "file": "320_project_intelligence.sql"
+        },
+        {
+          "name": "intel_facility_candidates_tk_candidate_key",
+          "columns": [
+            "group_id",
+            "candidate_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -21949,6 +22465,16 @@
           "where": null,
           "kind": "inline",
           "file": "321_scheduled_intelligence_briefings.sql"
+        },
+        {
+          "name": "intel_notification_outbox_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -22041,7 +22567,19 @@
         "operation_scope",
         "request_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "intel_operation_keys_tk_operation_scope_request_key",
+          "columns": [
+            "tenant_id",
+            "operation_scope",
+            "request_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -22579,6 +23117,16 @@
           "where": null,
           "kind": "inline",
           "file": "320_project_intelligence.sql"
+        },
+        {
+          "name": "intel_projects_tk_ingestion_key",
+          "columns": [
+            "tenant_id",
+            "ingestion_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -22983,7 +23531,18 @@
       "pk": [
         "setting_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "intel_settings_tk_setting_key",
+          "columns": [
+            "tenant_id",
+            "setting_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -23095,6 +23654,17 @@
           "where": null,
           "kind": "index",
           "file": "085_intel_signal_feedback.sql"
+        },
+        {
+          "name": "intel_signal_feedback_tk_source_external_id",
+          "columns": [
+            "tenant_id",
+            "source",
+            "external_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -23297,6 +23867,17 @@
           "where": null,
           "kind": "index",
           "file": "059_intel_signals.sql"
+        },
+        {
+          "name": "intel_signals_tk_source_external_id",
+          "columns": [
+            "tenant_id",
+            "source",
+            "external_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -23740,7 +24321,18 @@
       "pk": [
         "match_norm"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "journal_party_accounts_tk_match_norm",
+          "columns": [
+            "tenant_id",
+            "match_norm"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -23964,6 +24556,17 @@
           "where": null,
           "kind": "constraint",
           "file": "156_labor_contracts.sql"
+        },
+        {
+          "name": "labor_contract_templates_tk_kind_version",
+          "columns": [
+            "tenant_id",
+            "kind",
+            "version"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -24220,7 +24823,18 @@
       "pk": [
         "round"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "leave_notice_templates_tk_round",
+          "columns": [
+            "tenant_id",
+            "round"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -24445,7 +25059,18 @@
       "pk": [
         "key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "leave_types_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -24741,7 +25366,18 @@
       "pk": [
         "years"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "longevity_reward_rules_tk_years",
+          "columns": [
+            "tenant_id",
+            "years"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -25981,6 +26617,16 @@
           "where": null,
           "kind": "inline",
           "file": "097_mail_send_log.sql"
+        },
+        {
+          "name": "mail_send_log_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -26174,7 +26820,18 @@
       "pk": [
         "key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "mail_settings_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -26625,7 +27282,18 @@
       "pk": [
         "metric_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "metric_definitions_tk_metric_key",
+          "columns": [
+            "tenant_id",
+            "metric_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -26819,6 +27487,16 @@
           "where": null,
           "kind": "inline",
           "file": "109_mobile_push.sql"
+        },
+        {
+          "name": "mobile_push_log_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -26909,6 +27587,16 @@
           "where": null,
           "kind": "inline",
           "file": "109_mobile_push.sql"
+        },
+        {
+          "name": "mobile_push_tokens_tk_expo_token",
+          "columns": [
+            "tenant_id",
+            "expo_token"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -27079,6 +27767,16 @@
           "where": null,
           "kind": "inline",
           "file": "135_official_letters.sql"
+        },
+        {
+          "name": "official_letters_tk_letter_no",
+          "columns": [
+            "tenant_id",
+            "letter_no"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -27144,6 +27842,17 @@
           "where": null,
           "kind": "constraint",
           "file": "185_fiscal_closing.sql"
+        },
+        {
+          "name": "opening_balances_tk_fiscal_year_account_code",
+          "columns": [
+            "tenant_id",
+            "fiscal_year",
+            "account_code"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -28399,7 +29108,18 @@
       "pk": [
         "template_id"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "permission_templates_tk_template_id",
+          "columns": [
+            "tenant_id",
+            "template_id"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -28690,6 +29410,16 @@
           "where": null,
           "kind": "index",
           "file": "001_initial_schema.sql"
+        },
+        {
+          "name": "permits_tk_decision_no",
+          "columns": [
+            "group_id",
+            "decision_no"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -29063,6 +29793,16 @@
           "where": null,
           "kind": "inline",
           "file": "012_user_org_rbac_hr_records.sql"
+        },
+        {
+          "name": "positions_tk_position_name",
+          "columns": [
+            "tenant_id",
+            "position_name"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -29273,6 +30013,17 @@
           "where": null,
           "kind": "constraint",
           "file": "030_contract_process_stages.sql"
+        },
+        {
+          "name": "process_stage_templates_tk_service_type_stage_order",
+          "columns": [
+            "tenant_id",
+            "service_type",
+            "stage_order"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -29880,6 +30631,16 @@
           "where": null,
           "kind": "index",
           "file": "331_purchase_contracts.sql"
+        },
+        {
+          "name": "purchase_contract_documents_tk_storage_key",
+          "columns": [
+            "tenant_id",
+            "storage_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -30725,6 +31486,16 @@
           "where": null,
           "kind": "inline",
           "file": "136_quotations.sql"
+        },
+        {
+          "name": "quotations_tk_quote_no",
+          "columns": [
+            "tenant_id",
+            "quote_no"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -31170,17 +31941,6 @@
       ],
       "uniques": [
         {
-          "name": null,
-          "columns": [
-            "service_type",
-            "service_subtype",
-            "version"
-          ],
-          "where": null,
-          "kind": "constraint",
-          "file": "136_quotations.sql"
-        },
-        {
           "name": "uq_quote_rate_sets_scope",
           "columns": [
             "service_type",
@@ -31191,6 +31951,19 @@
           "where": null,
           "kind": "index",
           "file": "270_quote_rate_set_facility_scope.sql"
+        },
+        {
+          "name": "quote_rate_sets_tk_75a3f883",
+          "columns": [
+            "tenant_id",
+            "service_type",
+            "service_subtype",
+            "version",
+            "(coalesce(facility_id, ''))"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -31252,7 +32025,18 @@
       "pk": [
         "code"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "quote_situation_codes_tk_code",
+          "columns": [
+            "tenant_id",
+            "code"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -32320,7 +33104,18 @@
       "pk": [
         "setting_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "regulatory_filing_settings_tk_setting_key",
+          "columns": [
+            "tenant_id",
+            "setting_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -32443,6 +33238,16 @@
           "where": null,
           "kind": "inline",
           "file": "213_regulatory_filings.sql"
+        },
+        {
+          "name": "regulatory_filings_tk_dedup_key",
+          "columns": [
+            "tenant_id",
+            "dedup_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -33039,6 +33844,16 @@
           "where": "kind = 'internal' AND reg_no IS NOT NULL",
           "kind": "index",
           "file": "266_internal_notice_regulations.sql"
+        },
+        {
+          "name": "rule_documents_tk_reg_no",
+          "columns": [
+            "tenant_id",
+            "reg_no"
+          ],
+          "where": "kind = 'internal' AND reg_no IS NOT NULL",
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [],
@@ -34320,7 +35135,18 @@
       "pk": [
         "key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "semantic_concepts_tk_key",
+          "columns": [
+            "tenant_id",
+            "key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -35581,7 +36407,18 @@
       "pk": [
         "email"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "tax_invoice_issuer_emails_tk_email",
+          "columns": [
+            "tenant_id",
+            "email"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -36980,7 +37817,19 @@
         "type_key",
         "kind_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "todo_milestone_kinds_tk_type_key_kind_key",
+          "columns": [
+            "tenant_id",
+            "type_key",
+            "kind_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [
@@ -37388,7 +38237,18 @@
       "pk": [
         "type_key"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "todo_work_types_tk_type_key",
+          "columns": [
+            "tenant_id",
+            "type_key"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -37908,7 +38768,18 @@
       "pk": [
         "rank_from"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "trip_lodging_allowance_rules_tk_rank_from",
+          "columns": [
+            "tenant_id",
+            "rank_from"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [],
       "rls": false
     },
@@ -38270,6 +39141,26 @@
           "where": "email_local IS NOT NULL",
           "kind": "index",
           "file": "042_account_org_unify.sql"
+        },
+        {
+          "name": "users_tk_email",
+          "columns": [
+            "tenant_id",
+            "email"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        },
+        {
+          "name": "users_tk_login_id",
+          "columns": [
+            "tenant_id",
+            "login_id"
+          ],
+          "where": "login_id IS NOT NULL",
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
         }
       ],
       "fks": [
@@ -42341,7 +43232,18 @@
       "pk": [
         "target_year"
       ],
-      "uniques": [],
+      "uniques": [
+        {
+          "name": "yearend_rule_policies_tk_target_year",
+          "columns": [
+            "tenant_id",
+            "target_year"
+          ],
+          "where": null,
+          "kind": "index",
+          "file": "385_tenant_scoped_keys.sql"
+        }
+      ],
       "fks": [
         {
           "columns": [

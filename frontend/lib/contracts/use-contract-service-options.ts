@@ -23,7 +23,8 @@ function fetchContractServiceTypes(): Promise<ContractServiceType[]> {
       .then(async (res) => {
         if (!res.ok) throw new Error("HTTP " + res.status);
         const json = (await res.json()) as { types?: ContractServiceType[] };
-        return Array.isArray(json.types) && json.types.length ? json.types : DEFAULT_CONTRACT_SERVICE_TYPES;
+        // 빈 목록도 그대로 쓴다 — 서버가 KESI(표가 비었을 때)에만 기본 분류를 준다. 다른 회사에 KESI 5종을 대신 보이지 않게(§6-1).
+        return Array.isArray(json.types) ? json.types : DEFAULT_CONTRACT_SERVICE_TYPES;
       })
       .catch(() => loaded ?? DEFAULT_CONTRACT_SERVICE_TYPES)
       .then((list) => {

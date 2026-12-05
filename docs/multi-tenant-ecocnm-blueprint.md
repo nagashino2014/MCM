@@ -230,7 +230,18 @@ CREATE POLICY group_shared ON facilities
   - **재고정·worker 재배포·387 적용(12-05)**: worker 이미지 `mt3-tenant-keys-20261205-113905`(main `048a029c`, 시설 품질 `ON CONFLICT (group_id, …)` 포함 확인)로 worker:8 등록(런타임 DB 경계 사전검사 통과). next 환경값 `MCM_FACILITY_QUALITY_TASK_DEFINITION`이 숫자 revision(worker:7)이라 871과 같은 이미지에 `-SkipBuild -FacilityQualityEnvironmentFile`로 worker:8만 연결한 next:872 배포(메일 게이트웨이 :152 동반). ADT·intel 두 target을 754→872로 재고정(FailedEntryCount 0, `schedule-pin-872`, 가드 통과, 원본 target 백업). 872 첫 ADT 실행(12:25) exit 0 확인 뒤 387 적용 — 읽기 전용 확인: 회사 포함 PK 54, 복합 FK 12/12, 배치 표 옛 고유 키 0, 무효 인덱스 0, 재무 검사 함수 7개 OK. 이후 754로 되돌리면 옛 키 `ON CONFLICT`가 깨지므로 배치 장애는 872 기준으로 고친다.
   - 리허설(오늘 덤프한 스테이징 스키마+383~387): 적용·재적용 멱등, 회사 포함 PK 54(대상 50+기존 4), 복합 FK 12개 모두 검증됨, 두 회사가 같은 키를 따로 가짐, 회사를 넘는 FK 거부, 옛 단일 키 0, 재무 검사 함수 7개 OK, `test:tenant-context` 15개 통과.
   - ⚠ 수축 뒤 `users.email`은 회사 안에서만 유일 — 로그인·아이디 찾기·비번 재설정이 회사 조건 없이 이메일로 찾으면 다른 회사 계정과 겹칠 수 있다 → **MT-5 로그인 목록 상자와 함께 회사 조건을 넣기 전에는 다른 회사 계정을 만들지 않는다**. 다른 단일 행 조회(양식 ID 등)는 MT-4 RLS가 회사로 거른다.
-  - 남은 MT-3: 로그인·아이디 찾기·비번 재설정의 회사 조건(MT-5 로그인 목록과 함께), 채번 접두어 회사 설정, 그룹 공유 보조 함수, 계약 분류 속성 데이터화(§6-1), KESI 부서 ID 14곳.
+- **3차 "나머지"(12-05, 브랜치 `claude/multi-tenant-mt3d`)**:
+  - **채번**: 카운터(`doc_no_sequences`·`doc_no_pool`)는 386에서 `(tenant_id, …)` 키가 됐고, 문서번호 접두어는 회사별 양식 데이터(`approval_forms.doc_no_rule`, T)에서 온다 → 추가 작업 없음. 남은 이름 매핑은 견적번호 종류뿐이라 §6-1로 처리.
+  - **`388_contract_service_type_attributes.sql`**: `contract_service_types`에 `quote_no_label`·`todo_work_type`·`is_fallback`(회사마다 많아야 1개, 부분 고유 인덱스). KESI 5종에 예전 코드 상수와 같은 값 시드(비어 있을 때만) → 동작 변화 없음.
+    - 코드: 견적번호 종류(결재 채번 2곳·직접 지정·다음 번호 API·견적 화면)와 할 일 자동 유형이 `quoteNoLabelFor`·`todoWorkTypeFor`(대분류 행 → 기본 귀속 분류 → '기타')를 읽는다. 견적번호 파싱·반납 키는 종류 목록에 묶지 않는다(`{연도}-{숫자로 시작하지 않는 이름}-{일련}`).
+    - 분류 로더는 RLS 전에도 `tenant_id = current_setting('app.tenant_id')`로 회사 행만 읽는다(이름으로 속성을 찾으므로 섞이면 안 됨). 388 적용 전(열 없음)에는 기본 대분류 ID로 속성을 채운다.
+    - 화면 공용 훅·스냅샷은 빈 목록을 그대로 쓴다 — 다른 회사에 KESI 5종을 대신 보이지 않는다(서버는 KESI만 빈 표일 때 기본 목록).
+    - 옮기지 않은 것: 결재 약칭(`short_label`)·계약 트리 색(`tree_style_key`) — 출장 신청서 분류는 이미 회사별 양식 필드(122)이고, 계약 트리 색·순서는 이름 부분 일치로 '기술진단'까지 이미 처리. 성과급 귀속·영업 발굴 매핑·법인카드 부서 규칙(KESI 부서 ID 14곳 = 성과급 `lib/bonus/*`·법인카드 `lib/finance/card-dept.ts`)은 에코씨앤엠에서 기능 스위치(384 bonus·intel·finance)로 꺼져 있어 **켤 때** 같은 방식으로 속성·데이터로 옮긴다.
+  - **`389_group_shared_helpers.sql`**: 소유자 권한 함수 `facility_group_references(사업장)`(같은 그룹 회사별 매출·매입 계약 건수·회사 이름) · `group_member_directory()`(그룹 직원 이름·회사·부서명·직급·재직 여부, 연락처 없음). 그룹은 연결의 `app.group_id`, 값이 없거나 다르면 0행. 실행 권한은 `mcm_app`만.
+    - 사업장 삭제 막기(`lib/facilities/contract-refs.ts`)가 이 회사 계약(이름 포함) + 다른 그룹사 계약(회사 이름·건수만)을 함께 센다. 함수가 없으면(389 전) 건너뛴다(트랜잭션 안이라 오류 대신 `to_regprocedure`로 확인).
+  - 리허설(12-04 덤프한 스테이징 스키마 + 383~389): 적용·재적용 멱등, 388 시드가 KESI 5종에 예전 상수값을 넣고 이미 있는 값은 유지, 함수 SECURITY DEFINER·`search_path` 고정·`mcm_app` 실행, 재무 검사 함수 7개 OK, `test:tenant-context` 17개 통과(회사별 견적번호 종류·기본 귀속, 두 회사 계약이 걸린 공유 사업장 건수, 다른 그룹 값이면 0행, `mcm_app`으로 함수 실행). 회귀: `test:todo` 38·`test:approval-admin-controls` 5·`test:facility-delete-guard` 6·`test:manual` 9·`test:sales-board` 5 통과.
+  - ⚠ 등록부 생성기(`scan-migrations.mjs`)는 386·387의 `PRIMARY KEY USING INDEX`를 해석하지 못해, 지금 다시 생성하면 복합 PK 표가 `keep`으로 바뀐다 → 386 이후 `tenant-table-registry.json`·`schema-inventory.json`은 다시 생성하지 않는다(코드 인벤토리만 갱신). 등록부를 다시 써야 하면 스캐너부터 고친다.
+  - 남은 MT-3 → 다음 단계로 넘김: 영업 담당자·참여자 선택의 "그룹사" 묶음과 이름 표시를 `group_member_directory`로(§3-4, 담당 제외 이름 `ASSIGNEE_EXCLUDE_NAMES`의 데이터화 포함) — 다른 회사 직원이 생기는 MT-5 전·RLS(MT-4)와 함께. 사업장 병합이 다른 그룹사 계약 참조를 옮기는 것(RLS 뒤에는 자기 회사 계약만 보임) — MT-4. §6-1 5번 서버 저장 검증 — MT-4 격리 시험과 함께. 로그인·아이디 찾기·비번 재설정의 회사 조건 — MT-5.
 
 ### MT-4 RLS 적용 (SQL + 배치 재고정, 약 3~4일)
 1. T 표 전부(재무 계약 74표·`audit_log` 제외 → MT-F) `ENABLE ROW LEVEL SECURITY` + `tenant_isolation` 정책. 뷰 `ai_usage_daily`는 `ALTER VIEW … SET (security_invoker = true)`(PG 17.9 확인), 기본값을 `current_setting('app.tenant_id')`로 전환. P 표는 `group_shared` 정책, 기본값 `current_setting('app.group_id')`.
@@ -317,6 +328,7 @@ CREATE POLICY group_shared ON facilities
    - KESI 5종 행에는 지금 코드 매핑과 같은 값을 시드 → **KESI 동작은 그대로**.
    - 코드의 9곳은 "이름 → 상수표" 대신 "현재 회사 분류 행의 속성"을 읽는다. '기타'·'통합허가'로 떨어지던 대체 규칙은 `is_fallback` 행으로 바뀐다.
    - 출장 신청서·업무계획처럼 고정 목록을 쓰던 화면은 회사 분류 목록을 읽는다.
+   - **진행(12-05, 388)**: `quote_no_label`·`todo_work_type`·`is_fallback`만 만들었다. 출장 신청서 분류는 이미 회사별 양식 필드(MT-5 개설 때 '기술진단'), 계약 트리 색·순서는 이름 부분 일치로 '기술진단' 포함, 성과급·영업 발굴은 에코씨앤엠에서 꺼짐 → `short_label`·`tree_style_key`·`bonus_category`·`intel_code`는 필요할 때 더한다(§4 MT-3 3차).
 3. **빈 표 대체 규칙 변경**(MT-2): 코드 기본 목록은 "표 자체가 없을 때(348 적용 전)"에만 쓰고, 표는 있는데 그 회사 행이 0개면 빈 목록 + 관리자 안내를 띄운다.
 4. **캐시를 회사별로**(MT-2): `cache`를 `Map<tenantId, …>`로, 전역 스냅샷은 요청 단위 조회로 바꾼다. 같은 유형의 캐시 33개 파일을 MT-0에서 전수 점검한다.
 5. **서버 저장 검증**: 계약·견적·계약서 저장 시 `service_type`이 **그 회사의 사용 중 분류**인지 서버에서 확인 → 에코씨앤엠에서 KESI 분류로 저장할 수 없다.

@@ -99,6 +99,8 @@ test("취소 문서 번호 반납 키 — 일반·공문·내부고시·견적 �
   assert.deepEqual(docNoPoolKey("2026-대외-01003"), { rule: "대외", year: "2026", seq: 1003 });
   assert.deepEqual(docNoPoolKey("내부고시-0007호"), { rule: "내부고시", year: "ALL", seq: 7 });
   assert.deepEqual(docNoPoolKey("2026-화관법-0012"), { rule: "견적:화관법", year: "2026", seq: 12 });
+  // 견적 종류는 회사 분류 속성(388) — KESI 5종 밖의 이름도 반납된다(에코씨앤엠 '기술진단').
+  assert.deepEqual(docNoPoolKey("2026-기술진단-0003"), { rule: "견적:기술진단", year: "2026", seq: 3 });
   assert.equal(docNoPoolKey(null), null);
   assert.equal(docNoPoolKey("수기번호"), null);
 });

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-04T09:47:54.565Z",
+  "generatedAt": "2026-12-05T07:59:32.589Z",
   "filesScanned": 2271,
   "onConflict": {
     "summary": {
@@ -358,9 +358,9 @@
     },
     {
       "file": "frontend/lib/contracts/service-categories-server.ts",
-      "line": 24,
+      "line": 27,
       "name": "cacheByTenant",
-      "decl": "const cacheByTenant = new Map<string, CategoryCache>();\r"
+      "decl": "const cacheByTenant = new Map<string, CategoryCache>();"
     },
     {
       "file": "frontend/lib/ieps/permit-industries-server.ts",
@@ -722,26 +722,12 @@
       10,
       11
     ],
-    "frontend/lib/approval/docs.ts": [
-      257,
-      258,
-      259,
-      259,
-      260
-    ],
     "frontend/lib/bonus/shared.ts": [
       17,
       26,
       19,
       27,
       75
-    ],
-    "frontend/lib/quote/types.ts": [
-      14,
-      15,
-      16,
-      16,
-      17
     ],
     "frontend/app/(app)/contracts/downloads/page.tsx": [
       173,
@@ -778,11 +764,6 @@
       115,
       115,
       115
-    ],
-    "frontend/lib/todo/work-types.ts": [
-      22,
-      24,
-      25
     ],
     "frontend/components/dashboard/ConceptSummaryCards.tsx": [
       17,
@@ -857,7 +838,7 @@
       27
     ],
     "frontend/components/approval/QuoteBoard.tsx": [
-      220
+      219
     ],
     "frontend/components/contracts/agreements/AgreementBoard.tsx": [
       199

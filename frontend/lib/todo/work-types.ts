@@ -8,6 +8,7 @@
 import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
 import { isSystemAdminUser } from "@/lib/auth/users";
+import { loadContractServiceTypes } from "@/lib/contracts/service-categories-server";
 import { isTodoAdmin } from "./visibility";
 import type { TodoWorkType } from "./types";
 
@@ -16,15 +17,13 @@ const fail = (message: string, status = 400) => Object.assign(new Error(message)
 const newKey = (prefix: string) => prefix + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
 const KEY_RE = /^[a-z][a-z0-9_]{0,39}$/;
 
-/** 계약 대분류(contracts.service_type) → 기본 유형 키 */
-const SERVICE_TYPE_TO_WORK_TYPE: Record<string, string> = {
-  통합허가: "permit",
-  "장외&화관법": "chem",
+/**
+ * 계약 대분류(contracts.service_type) → 기본 유형 키는 회사 분류 행의 속성(388 todo_work_type)이다.
+ * 이 표는 분류 목록에 없는 옛 이름(약칭으로 저장된 KESI 계약)만 받는다 — 회사 분류가 같은 이름을 가지면 그 행이 먼저다.
+ */
+const LEGACY_SERVICE_TYPE_TO_WORK_TYPE: Record<string, string> = {
   화관법: "chem",
-  HAPs: "haps",
-  ESG탄소중립: "esg",
   ESG: "esg",
-  기타: "etc",
 };
 
 export async function canEditWorkTypes(userId: string): Promise<boolean> {
@@ -113,7 +112,14 @@ export async function deriveWorkType(
   if (item.contractId) {
     const r = rowsToObjects(await db.exec(`SELECT service_type FROM contracts WHERE contract_id = $1`, [item.contractId]))[0];
     const st = r?.service_type != null ? String(r.service_type).trim() : "";
-    return SERVICE_TYPE_TO_WORK_TYPE[st] ?? (st ? "etc" : null);
+    if (!st) return null;
+    // 그 이름의 대분류 속성 → 옛 이름 → 기본 귀속 분류(KESI '기타' = etc). 회사에 기본 귀속 분류가 없으면 직접 선택.
+    // 분류는 별도 연결·회사별 캐시로 읽는다(호출자 트랜잭션을 쓰지 않는다 — 조회 오류가 트랜잭션을 깨뜨리지 않게).
+    const types = await loadContractServiceTypes();
+    const own = types.find((t) => t.label === st)?.todoWorkType;
+    if (own) return own;
+    if (LEGACY_SERVICE_TYPE_TO_WORK_TYPE[st]) return LEGACY_SERVICE_TYPE_TO_WORK_TYPE[st];
+    return types.find((t) => t.isFallback)?.todoWorkType ?? null;
   }
   if (item.linkKind === "sales_project" && item.linkId) return "sales";
   if (item.linkKind === "work_task" && item.linkId) {

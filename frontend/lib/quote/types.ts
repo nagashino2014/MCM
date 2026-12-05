@@ -9,21 +9,14 @@ export const QUOTE_FORM_ID = "frm-quotation";
 /** 채번 rule_key 접두 — 실제 키는 `견적:{용역 종류}` (docs.ts 가 {연도}-{종류}-{NNNN} 포맷으로 분기) */
 export const QUOTE_RULE_PREFIX = "견적:";
 
-/** 계약 대분류 → 견적번호 용역 종류 라벨 (2026-08-05 확정: 5종 독립 시퀀스) */
-export const QUOTE_NO_LABEL_BY_SERVICE_TYPE: Record<string, string> = {
-  통합허가: "통합허가",
-  "장외&화관법": "화관법",
-  HAPs: "HAPs",
-  ESG탄소중립: "ESG",
-  기타: "기타",
-};
-
-export function quoteRuleKey(serviceType: string): string {
-  return QUOTE_RULE_PREFIX + (QUOTE_NO_LABEL_BY_SERVICE_TYPE[serviceType] ?? "기타");
-}
-
-export function quoteNoLabel(serviceType: string): string {
-  return QUOTE_NO_LABEL_BY_SERVICE_TYPE[serviceType] ?? "기타";
+/**
+ * 견적번호 용역 종류 — 계약 대분류의 속성(388 contract_service_types.quote_no_label)이다.
+ * 화면: resolveQuoteNoLabel(useContractServiceOptions().all, 대분류), 서버: quoteNoLabelFor(대분류)
+ * (lib/contracts/service-categories*.ts). 예전 이름 → 상수표(통합허가·화관법·HAPs·ESG·기타 5종 독립 시퀀스, 2026-08-05)는
+ * KESI 시드로 옮겼다(멀티 테넌트 MT-3, §6-1).
+ */
+export function quoteRuleKeyOf(label: string): string {
+  return QUOTE_RULE_PREFIX + label;
 }
 
 /** 견적번호 `{연도}-{종류}-{NNNN}` — 직접 지정(관리자, 2026-09-30 공문 패턴 이식)·삭제 반납 파싱 공용 */
@@ -31,9 +24,10 @@ export function formatQuoteNo(year: string, label: string, seq: number): string 
   return `${year}-${label}-${String(seq).padStart(4, "0")}`;
 }
 
+// 종류는 회사 분류 속성이라 목록으로 거르지 않는다 — 숫자로 시작하지 않고 '-' 가 없는 이름이면 된다
+//   (일반 문서 `{약칭}-{연도}-{일련}`은 숫자로 시작하지 않고, 공문 `{연도}-대외-{5자리}`는 일련 자릿수로 걸러진다).
 export function parseQuoteNo(no: string): { year: string; label: string; seq: number } | null {
-  const labels = Object.values(QUOTE_NO_LABEL_BY_SERVICE_TYPE).join("|");
-  const m = new RegExp(`^(\\d{4})-(${labels})-(\\d{1,4})$`).exec((no ?? "").trim());
+  const m = /^(\d{4})-(\D[^-]*)-(\d{1,4})$/.exec((no ?? "").trim());
   if (!m) return null;
   const seq = Number(m[3]);
   return seq > 0 ? { year: m[1], label: m[2], seq } : null;

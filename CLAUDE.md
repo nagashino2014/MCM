@@ -39,6 +39,7 @@ IEPS(통합환경허가) 데이터 수집·파싱 + 계약/사업장 관리 모�
 - **언어**: 사용자 대면 텍스트·주석·커밋 메시지는 기존 관례대로 한국어 위주, 식별자는 영어.
 - **프론트 import 별칭**: `@/...` (= `frontend/`). 아이콘은 `lucide-react` 단일 세트.
 - **DB 변경**은 `infra/aws/NNN_*.sql` 멱등 마이그레이션으로 추가(기존 파일 수정 금지, 다음 번호로 신규 작성).
+- **멀티 테넌트 RLS(2026-12-05 MT-4, [계획서](docs/multi-tenant-ecocnm-blueprint.md))**: 새 회사 업무 표는 같은 마이그레이션에서 `tenant_id text NOT NULL DEFAULT app_tenant_id()` + 정책 `tenant_isolation`(USING·WITH CHECK `tenant_id = (SELECT app_tenant_id())`) + `ENABLE ROW LEVEL SECURITY`, 그룹 공유 표는 `group_id`·`app_group_id()`·`group_shared`. 고유 키는 `(tenant_id, …)`. `npm run test:tenant-isolation`이 회사 열이 있는데 정책이 없는 표를 잡는다. DB 접속은 `getDb()`/`withDbWrite()`(회사 값 자동), 세션 없는 코드는 `runWithTenant()` 안에서. 다른 회사 행을 세야 하면(공유 사업장 삭제·병합) 소유자 권한 함수(389·391)를 쓴다.
 - **수정 범위 최소화**: 요청과 무관한 리팩터링·포맷팅을 끼워 넣지 않는다.
 
 ## 사용 매뉴얼 동기화 (2026-10-20 사용자 요청) ★

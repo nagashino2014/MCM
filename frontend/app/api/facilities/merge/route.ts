@@ -20,7 +20,7 @@
  *      - permit_scales / product_outputs 는 permits를 통해 자동 follow
  *      - parsed_fields 는 attachment 단위라 별도 재할당 불필요(원본 그대로 유지)
  *   3. ★ source 를 가리키는 나머지 모든 참조(계약·사업장 부속정보·연락처·재무 등)를 target 으로 재할당
- *      (FACILITY_REF_COLUMNS / FACILITY_REF_UNIQUE_GUARDED). 종전에는 permits 만 옮겨서
+ *      (lib/facilities/merge-refs.ts 의 FACILITY_REF_COLUMNS / FACILITY_REF_UNIQUE_GUARDED). 종전에는 permits 만 옮겨서
  *      ① contracts.counterparty_facility_id 같은 ON DELETE RESTRICT 참조가 있으면 병합이 실패하고
  *      ② ON DELETE CASCADE 참조(대상사업장·사업자등록증·연차보고서 등)는 조용히 삭제됐다
  *      (2026-09-14 효성화학 4중복 병합 실패 리포트로 발견).
@@ -32,6 +32,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authErrorToResponse, requirePermission } from "@/lib/auth/guards";
 import { withDbWrite } from "@/lib/db";
 import { recordAuditLogInline } from "@/lib/auth/audit";
+import { FACILITY_REF_COLUMNS, FACILITY_REF_UNIQUE_GUARDED, facilityForeignMergeRefs, facilityMergeBlockedMessage } from "@/lib/facilities/merge-refs";
 import { extractRegion } from "@scraper/lib/ieps/region";
 import {
   normalizeAddress,
@@ -66,53 +67,6 @@ const MERGEABLE_FIELDS = [
   "industry_name",
   "memo",
 ] as const;
-
-/**
- * source facility 를 가리키는 참조 중 **중복 걱정 없이 그대로 옮길 수 있는** 것들.
- * (대리키 PK 라 같은 facility 행이 둘 있어도 무방한 테이블)
- * permits 는 승계 이력을 따로 남기므로 아래 본문에서 별도 처리한다.
- */
-const FACILITY_REF_COLUMNS: Array<{ table: string; column: string }> = [
-  // 계약 — counterparty_facility_id 는 ON DELETE RESTRICT 라 재할당하지 않으면 병합이 아예 실패한다.
-  { table: "contracts", column: "counterparty_facility_id" },
-  { table: "contracts", column: "facility_id" },
-  { table: "contract_outsourcing", column: "counterparty_facility_id" },
-  { table: "contract_agreements", column: "counterparty_facility_id" },
-  { table: "agreement_templates", column: "origin_facility_id" },
-  { table: "deliverable_templates", column: "owner_facility_id" },
-  { table: "work_plan_items", column: "facility_id" },
-  // 사업장 부속 정보 — ON DELETE CASCADE 라 재할당하지 않으면 source 삭제와 함께 사라진다.
-  { table: "facility_business_certificates", column: "facility_id" },
-  { table: "facility_aliases", column: "facility_id" },
-  { table: "facility_manual_products", column: "facility_id" },
-  { table: "facility_contact_people", column: "facility_id" },
-  { table: "facility_contact_departments", column: "facility_id" },
-  { table: "facility_contact_logs", column: "facility_id" },
-  // 영업·견적·정보
-  { table: "sales_projects", column: "facility_id" },
-  { table: "intel_signals", column: "facility_id" },
-  { table: "quotation_sites", column: "facility_id" },
-  // 재무 — 수금 자동대조 학습/판정과 세금계산서 귀속(FK 는 없지만 논리 참조)
-  { table: "bank_remitter_links", column: "facility_id" },
-  { table: "recon_matches", column: "matched_facility_id" },
-  { table: "tax_invoices", column: "invoicee_facility_id" },
-];
-
-/**
- * facility 컬럼이 PK/UNIQUE 의 일부라 그대로 옮기면 중복 충돌이 나는 참조.
- * target 에 같은 키의 행이 이미 있으면 source 행을 버리고(=target 값 우선), 없으면 옮긴다.
- * keys = facility 컬럼과 함께 유일성을 이루는 나머지 컬럼.
- */
-const FACILITY_REF_UNIQUE_GUARDED: Array<{ table: string; column: string; keys: string[] }> = [
-  { table: "contract_facilities", column: "facility_id", keys: ["contract_id", "relation_type"] },
-  { table: "facility_facility_info", column: "facility_id", keys: [] },
-  { table: "facility_order_info", column: "facility_id", keys: [] },
-  { table: "facility_annual_reports", column: "facility_id", keys: [] },
-  { table: "facility_facility_documents", column: "facility_id", keys: ["doc_type"] },
-  { table: "facility_contact_main_numbers", column: "facility_id", keys: [] },
-  { table: "facility_group_memberships", column: "facility_id", keys: [] },
-  { table: "facility_service_categories", column: "facility_id", keys: ["category"] },
-];
 
 function historyTypeFromMergeReason(reason: FacilityMergeReason): FacilityHistoryEventType {
   if (reason === "company_change") return "company_name_change";
@@ -161,6 +115,10 @@ export async function POST(req: NextRequest) {
       for (const sid of body.sourceIds) {
         if (!rowsByid.has(sid)) throw new Error("source facility " + sid + " 를 찾을 수 없습니다.");
       }
+
+      // 다른 그룹사 참조(391) — RLS 아래에서는 그 회사 행을 옮길 수 없으므로 아무것도 바꾸기 전에 막는다.
+      const blocked = facilityMergeBlockedMessage(await facilityForeignMergeRefs(db, body.sourceIds));
+      if (blocked) throw Object.assign(new Error(blocked), { status: 409 });
 
       // 필드별 우선순위 적용 → target 갱신
       const fieldOverrides = body.fieldOverrides ?? {};

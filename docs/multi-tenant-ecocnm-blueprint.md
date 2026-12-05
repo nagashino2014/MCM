@@ -241,6 +241,7 @@ CREATE POLICY group_shared ON facilities
     - 사업장 삭제 막기(`lib/facilities/contract-refs.ts`)가 이 회사 계약(이름 포함) + 다른 그룹사 계약(회사 이름·건수만)을 함께 센다. 함수가 없으면(389 전) 건너뛴다(트랜잭션 안이라 오류 대신 `to_regprocedure`로 확인).
   - 리허설(12-04 덤프한 스테이징 스키마 + 383~389): 적용·재적용 멱등, 388 시드가 KESI 5종에 예전 상수값을 넣고 이미 있는 값은 유지, 함수 SECURITY DEFINER·`search_path` 고정·`mcm_app` 실행, 재무 검사 함수 7개 OK, `test:tenant-context` 17개 통과(회사별 견적번호 종류·기본 귀속, 두 회사 계약이 걸린 공유 사업장 건수, 다른 그룹 값이면 0행, `mcm_app`으로 함수 실행). 회귀: `test:todo` 38·`test:approval-admin-controls` 5·`test:facility-delete-guard` 6·`test:manual` 9·`test:sales-board` 5 통과.
   - ⚠ 등록부 생성기(`scan-migrations.mjs`)는 386·387의 `PRIMARY KEY USING INDEX`를 해석하지 못해, 지금 다시 생성하면 복합 PK 표가 `keep`으로 바뀐다 → 386 이후 `tenant-table-registry.json`·`schema-inventory.json`은 다시 생성하지 않는다(코드 인벤토리만 갱신). 등록부를 다시 써야 하면 스캐너부터 고친다.
+  - **적용·배포(12-05)**: PR #242 머지(86b2475b) → 388·389 스테이징 적용(KESI 5종 속성=옛 상수값·기본 귀속 '기타' 1개·함수 SECURITY DEFINER·`mcm_app` 실행 권한·그룹 직원 38명·그룹 값 없으면 0행·재무 검사 7 OK) → next:874 배포(태그 deploy-20261205-184109, 정비 worker:8 연결 유지, 메일 게이트웨이 :154). ADT·intel은 872 고정 그대로, 배포 후 로그 오류 0.
   - 남은 MT-3 → 다음 단계로 넘김: 영업 담당자·참여자 선택의 "그룹사" 묶음과 이름 표시를 `group_member_directory`로(§3-4, 담당 제외 이름 `ASSIGNEE_EXCLUDE_NAMES`의 데이터화 포함) — 다른 회사 직원이 생기는 MT-5 전·RLS(MT-4)와 함께. 사업장 병합이 다른 그룹사 계약 참조를 옮기는 것(RLS 뒤에는 자기 회사 계약만 보임) — MT-4. §6-1 5번 서버 저장 검증 — MT-4 격리 시험과 함께. 로그인·아이디 찾기·비번 재설정의 회사 조건 — MT-5.
 
 ### MT-4 RLS 적용 (SQL + 배치 재고정, 약 3~4일)

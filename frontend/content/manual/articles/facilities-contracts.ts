@@ -337,7 +337,8 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
             "[[필드별 우선순위]]에서 상호·사업자등록번호·소재지·전화번호·업종·메모를 어느 사업장 값으로 채울지 고릅니다. 고르지 않으면 [[target 유지]]입니다.",
             "[[병합 실행]]을 누릅니다.",
           ] },
-          { kind: "warn", text: "병합하면 TARGET이 아닌 사업장은 삭제되고, 그 사업장을 가리키던 허가·계약·담당자·사업자등록증 등은 TARGET으로 옮겨집니다. 되돌릴 수 없으니 TARGET과 필드 선택을 꼭 확인하세요." },
+          { kind: "warn", text: "병합하면 TARGET이 아닌 사업장은 삭제되고, 그 사업장을 가리키던 허가·계약(매출·매입)·담당자·사업자등록증 등은 TARGET으로 옮겨집니다. 되돌릴 수 없으니 TARGET과 필드 선택을 꼭 확인하세요." },
+          { kind: "p", text: "사업장은 같은 그룹 회사가 함께 씁니다. 지울 사업장에 다른 그룹사의 계약·견적 등이 걸려 있으면 그 회사 자료는 옮길 수 없어 병합되지 않고, 회사 이름과 건수가 안내됩니다." },
         ],
       },
       {
@@ -354,7 +355,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["중복 병합", "사업장 합치기", "중복 사업장", "TARGET", "병합 제외"],
     sources: ["app/(app)/facilities/merge/page.tsx"],
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-05",
   },
   {
     id: "facilities.quality",

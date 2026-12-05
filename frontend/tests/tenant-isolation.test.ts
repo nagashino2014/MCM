@@ -1,0 +1,257 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import pg from "pg";
+import { runWithTenant } from "../lib/tenant/context";
+import { FACILITY_REF_COLUMNS, FACILITY_REF_UNIQUE_GUARDED, facilityMergeBlockedMessage } from "../lib/facilities/merge-refs";
+
+// 멀티 테넌트 MT-4 격리 시험(390 RLS·391 병합 막기) — 2026-12-05
+// TENANT_TEST_DATABASE_URL(로컬 일회용 PG, 스테이징 스키마 + 383~391, 관리자 접속)이 있을 때만 돈다.
+// 관리자(표 소유자·슈퍼유저)는 RLS 를 받지 않으므로, 시험이 앱 역할(mcm_app)의 로그인 역할 rh_app 을 만들어 그 역할로 확인한다.
+// ⚠ 로컬 전용: 일회용 DB 에서만 권한을 준다(스테이징에 쓰지 않는다).
+
+const url = process.env.TENANT_TEST_DATABASE_URL;
+const skip = !url && "TENANT_TEST_DATABASE_URL 없음";
+const catalog = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), "../infra/aws/ops/tenant/mt4-staging-catalog.json"), "utf8")) as {
+  tenantTables: string[];
+  groupTables: string[];
+  addressTables: string[];
+  platformTables: string[];
+  groupStampOnlyTables: string[];
+  views: Array<{ view: string }>;
+};
+
+const appUrl = (u: string) => {
+  const x = new URL(u);
+  x.username = "rh_app";
+  x.password = "";
+  return x.toString();
+};
+/** pg 는 저장소에서 타입 없이 선언돼 있다(types/aws-migration.d.ts) — 시험에 쓰는 메서드만 적는다. */
+type PgClient = {
+  connect(): Promise<void>;
+  query(sql: string, params?: unknown[]): Promise<{ rows: Array<Record<string, any>>; rowCount: number | null }>;
+  end(): Promise<void>;
+};
+async function connect(u: string): Promise<PgClient> {
+  const c: PgClient = new pg.Client({ connectionString: u });
+  await c.connect();
+  return c;
+}
+/** 앱(lib/db.ts)처럼 연결에 회사·그룹 값을 넣는다. null = 값 없음(빈 문자열). */
+async function setCtx(c: PgClient, tenant: string | null, group: string | null) {
+  await c.query("SELECT set_config('app.tenant_id', $1, false), set_config('app.group_id', $2, false)", [tenant ?? "", group ?? ""]);
+}
+const ids = async (c: PgClient, sql: string, params: unknown[] = []) => (await c.query(sql, params)).rows.map((r: Record<string, unknown>) => Object.values(r)[0]);
+
+test("RLS 구조(390) — 회사 열이 있는 표는 전부 정책, 그룹 표는 그룹 정책·고친 회사 기록, 뷰는 부른 역할 기준", { skip }, async () => {
+  const admin = await connect(url!);
+  try {
+    const cols = (await admin.query(`
+      SELECT c.relname AS t, a.attname AS col, c.relrowsecurity AS rls, pg_get_expr(d.adbin, d.adrelid) AS def,
+             (SELECT array_agg(p.polname::text ORDER BY p.polname) FROM pg_policy p WHERE p.polrelid = c.oid) AS pols,
+             EXISTS (SELECT 1 FROM pg_trigger tg WHERE tg.tgrelid = c.oid AND tg.tgname = 'tenant_stamp_updated' AND NOT tg.tgisinternal) AS stamp
+        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+        JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname IN ('tenant_id', 'group_id', 'created_tenant_id', 'updated_tenant_id') AND NOT a.attisdropped
+        LEFT JOIN pg_attrdef d ON d.adrelid = c.oid AND d.adnum = a.attnum
+       WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p')`)).rows as Array<{ t: string; col: string; rls: boolean; def: string | null; pols: string[] | null; stamp: boolean }>;
+    const tenantTables = new Set(cols.filter((r) => r.col === "tenant_id").map((r) => r.t));
+    const groupTables = new Set(cols.filter((r) => r.col === "group_id").map((r) => r.t));
+    const address = new Set(catalog.addressTables);
+    const platform = new Set(catalog.platformTables);
+    const stampOnly = new Set(catalog.groupStampOnlyTables);
+    // 스냅숏(스테이징 카탈로그)의 표는 모두 있다. 뒤에 생긴 회사 표도 아래 검사(정책 필수)를 받는다.
+    assert.deepEqual(catalog.tenantTables.filter((t) => !tenantTables.has(t)), []);
+    assert.deepEqual(catalog.groupTables.filter((t) => !groupTables.has(t)), []);
+    const problems: string[] = [];
+    for (const r of cols) {
+      if (platform.has(r.t)) continue; // 회사·기능 스위치 표 자체 — RLS 없음
+      if (r.col === "tenant_id" && !address.has(r.t)) {
+        if (!r.rls || !(r.pols ?? []).includes("tenant_isolation")) problems.push(`${r.t}: RLS·tenant_isolation 없음`);
+        if (r.def !== "app_tenant_id()") problems.push(`${r.t}.tenant_id 기본값 ${r.def}`);
+      }
+      if (r.col === "tenant_id" && address.has(r.t)) {
+        if (r.rls) problems.push(`${r.t}: 주소 원장은 RLS 없음`);
+        if (r.def !== "app_tenant_id()") problems.push(`${r.t}.tenant_id 기본값 ${r.def}`);
+      }
+      if (stampOnly.has(r.t)) {
+        // 그룹 공유지만 group_id 가 사업장 그룹 ID(회사 그룹 열 없음) — RLS 없이 고친 회사 기록만
+        if (r.rls) problems.push(`${r.t}: 회사 그룹 열이 없는데 RLS`);
+        if (!r.stamp) problems.push(`${r.t}: tenant_stamp_updated 트리거 없음`);
+        if ((r.col === "created_tenant_id" || r.col === "updated_tenant_id") && r.def !== "app_tenant_id()") problems.push(`${r.t}.${r.col} 기본값 ${r.def}`);
+        continue;
+      }
+      if (r.col === "group_id") {
+        if (!r.rls || !(r.pols ?? []).includes("group_shared")) problems.push(`${r.t}: RLS·group_shared 없음`);
+        if (r.def !== "app_group_id()") problems.push(`${r.t}.group_id 기본값 ${r.def}`);
+        if (!r.stamp) problems.push(`${r.t}: tenant_stamp_updated 트리거 없음`);
+      }
+      if ((r.col === "created_tenant_id" || r.col === "updated_tenant_id") && r.def !== "app_tenant_id()") problems.push(`${r.t}.${r.col} 기본값 ${r.def}`);
+    }
+    assert.deepEqual(problems, []);
+    // RLS 가 켜졌는데 정책이 없는 표(앱에 빈 표)는 없다
+    const bare = await ids(admin, `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+       WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p') AND c.relrowsecurity AND NOT EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid)`);
+    assert.deepEqual(bare, []);
+    for (const v of catalog.views) {
+      const opts = (await admin.query(`SELECT reloptions FROM pg_class WHERE relname = $1`, [v.view])).rows[0]?.reloptions ?? [];
+      assert.ok(opts.includes("security_invoker=true"), `${v.view}: security_invoker`);
+    }
+    // 판정 함수 — 과도기 대체값
+    assert.deepEqual((await admin.query(`SELECT app_tenant_id() AS t, app_group_id() AS g`)).rows[0], { t: "kesi", g: "kesi-group" });
+  } finally {
+    await admin.end();
+  }
+});
+
+test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차단·엄격 전환 모의·병합 막기", { skip }, async () => {
+  const admin = await connect(url!);
+  const now = new Date().toISOString();
+  const cleanup = async () => {
+    await admin.query(`DELETE FROM contracts WHERE contract_id LIKE 'rh-iso-%'`);
+    await admin.query(`DELETE FROM contract_service_types WHERE type_id = 'rh-iso'`);
+    await admin.query(`DELETE FROM facilities WHERE facility_id LIKE 'rh-iso-%'`);
+    await admin.query(`DELETE FROM tenants WHERE tenant_id = 'rh-third'`);
+    await admin.query(`DELETE FROM tenant_groups WHERE group_id = 'rh-group'`);
+  };
+  // 로컬 일회용 DB: 앱 역할 권한·로그인 역할
+  await admin.query(`DO $$ BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'mcm_app') THEN CREATE ROLE mcm_app; END IF;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'rh_app') THEN CREATE ROLE rh_app LOGIN IN ROLE mcm_app; END IF;
+  END $$`);
+  await admin.query(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO mcm_app`);
+  await admin.query(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO mcm_app`);
+  await cleanup();
+  await admin.query(`INSERT INTO tenant_groups (group_id, name) VALUES ('rh-group', '시험 그룹')`);
+  await admin.query(`INSERT INTO tenants (tenant_id, group_id, display_name, legal_name, status) VALUES ('rh-third', 'rh-group', '시험 회사', '시험 회사', 'active')`);
+  // 관리자(문맥 없음)가 만든 공유 사업장 → 기본값이 KESI 그룹·KESI
+  await admin.query(`INSERT INTO facilities (facility_id, company_name, created_at, updated_at) VALUES ('rh-iso-f1', '격리 시험 사업장', $1, $1)`, [now]);
+  assert.deepEqual(
+    (await admin.query(`SELECT group_id, created_tenant_id, updated_tenant_id FROM facilities WHERE facility_id = 'rh-iso-f1'`)).rows[0],
+    { group_id: "kesi-group", created_tenant_id: "kesi", updated_tenant_id: "kesi" }
+  );
+  await admin.query(
+    `INSERT INTO contract_service_types (tenant_id, type_id, label, sort_order) VALUES ('kesi', 'rh-iso', 'K 분류', 991), ('ecocnm', 'rh-iso', 'E 분류', 991)`
+  );
+  await admin.query(
+    `INSERT INTO contracts (tenant_id, contract_id, contract_title, counterparty_facility_id, created_at, updated_at)
+     VALUES ('kesi', 'rh-iso-k1', 'K 계약', 'rh-iso-f1', $1, $1), ('ecocnm', 'rh-iso-e1', 'E 계약', 'rh-iso-f1', $1, $1)`,
+    [now]
+  );
+
+  const app = await connect(appUrl(url!));
+  try {
+  try {
+    const myContracts = () => ids(app, `SELECT contract_id FROM contracts WHERE contract_id LIKE 'rh-iso-%' ORDER BY 1`);
+    // ── 회사 격리 ──
+    await setCtx(app, "ecocnm", "kesi-group");
+    assert.deepEqual(await myContracts(), ["rh-iso-e1"]);
+    assert.deepEqual(await ids(app, `SELECT label FROM contract_service_types WHERE type_id = 'rh-iso'`), ["E 분류"], "같은 키를 회사마다 따로");
+    await setCtx(app, "kesi", "kesi-group");
+    assert.deepEqual(await myContracts(), ["rh-iso-k1"]);
+    await setCtx(app, null, null);
+    assert.deepEqual(await myContracts(), ["rh-iso-k1"], "과도기: 문맥 없으면 KESI");
+
+    // ── 쓰기: 기본값은 세션 회사, 다른 회사 값은 거부, 다른 회사 행은 고치거나 지울 수 없다 ──
+    await setCtx(app, "ecocnm", "kesi-group");
+    const ins = await app.query(
+      `INSERT INTO contracts (contract_id, contract_title, counterparty_facility_id, created_at, updated_at) VALUES ('rh-iso-e2', 'E 새 계약', 'rh-iso-f1', $1, $1) RETURNING tenant_id`,
+      [now]
+    );
+    assert.equal(ins.rows[0].tenant_id, "ecocnm");
+    await assert.rejects(
+      app.query(`INSERT INTO contracts (tenant_id, contract_id, contract_title, counterparty_facility_id, created_at, updated_at) VALUES ('kesi', 'rh-iso-x', 'x', 'rh-iso-f1', $1, $1)`, [now]),
+      /row-level security/
+    );
+    assert.equal((await app.query(`UPDATE contracts SET contract_title = '덮어씀' WHERE contract_id = 'rh-iso-k1'`)).rowCount, 0);
+    assert.equal((await app.query(`DELETE FROM contracts WHERE contract_id = 'rh-iso-k1'`)).rowCount, 0);
+    await assert.rejects(app.query(`UPDATE contracts SET tenant_id = 'kesi' WHERE contract_id = 'rh-iso-e2'`), /row-level security/, "자기 행을 다른 회사로 넘길 수 없다");
+
+    // ── 그룹 공유: 같은 그룹은 함께 보고, 고친 회사가 남는다 ──
+    assert.deepEqual(await ids(app, `SELECT facility_id FROM facilities WHERE facility_id LIKE 'rh-iso-%'`), ["rh-iso-f1"]);
+    assert.equal((await app.query(`UPDATE facilities SET memo = '에코 메모' WHERE facility_id = 'rh-iso-f1'`)).rowCount, 1);
+    await app.query(`INSERT INTO facilities (facility_id, company_name, created_at, updated_at) VALUES ('rh-iso-f2', '에코가 만든 사업장', $1, $1)`, [now]);
+    assert.deepEqual(
+      (await admin.query(`SELECT facility_id, group_id, created_tenant_id, updated_tenant_id FROM facilities WHERE facility_id LIKE 'rh-iso-%' ORDER BY 1`)).rows,
+      [
+        { facility_id: "rh-iso-f1", group_id: "kesi-group", created_tenant_id: "kesi", updated_tenant_id: "ecocnm" },
+        { facility_id: "rh-iso-f2", group_id: "kesi-group", created_tenant_id: "ecocnm", updated_tenant_id: "ecocnm" },
+      ]
+    );
+    // ── 다른 그룹: 사업장도 안 보이고, 다른 그룹 값으로 쓸 수 없다 ──
+    await setCtx(app, "rh-third", "rh-group");
+    assert.deepEqual(await ids(app, `SELECT facility_id FROM facilities WHERE facility_id LIKE 'rh-iso-%'`), []);
+    assert.deepEqual(await myContracts(), []);
+    await assert.rejects(
+      app.query(`INSERT INTO facilities (group_id, facility_id, company_name, created_at, updated_at) VALUES ('kesi-group', 'rh-iso-x', 'x', $1, $1)`, [now]),
+      /row-level security/
+    );
+    assert.equal(
+      (await app.query(`INSERT INTO facilities (facility_id, company_name, created_at, updated_at) VALUES ('rh-iso-t1', '다른 그룹 사업장', $1, $1) RETURNING group_id`, [now])).rows[0].group_id,
+      "rh-group"
+    );
+    assert.equal((await app.query(`SELECT count(*)::int AS n FROM facility_group_references('rh-iso-f1')`)).rows[0].n, 0, "다른 그룹은 소유자 함수로도 0행");
+
+    // ── 소유자 권한 함수는 RLS 를 넘어 그룹 전체를 센다(389·391) ──
+    await setCtx(app, "kesi", "kesi-group");
+    assert.deepEqual(
+      (await app.query(`SELECT tenant_id, sales_count FROM facility_group_references('rh-iso-f1')`)).rows,
+      [{ tenant_id: "kesi", sales_count: 1 }, { tenant_id: "ecocnm", sales_count: 2 }]
+    );
+    assert.deepEqual(
+      (await app.query(`SELECT tenant_id, tenant_name, ref_count FROM facility_group_merge_refs(ARRAY['rh-iso-f1'])`)).rows,
+      [{ tenant_id: "kesi", tenant_name: "한국환경안전연구원", ref_count: 1 }, { tenant_id: "ecocnm", tenant_name: "에코씨앤엠", ref_count: 2 }]
+    );
+  } finally {
+    await app.end().catch(() => undefined);
+  }
+
+  // ── 엄격 전환 모의(MT-4 2차): 함수 본문에서 대체값을 빼면 문맥 없는 연결은 0행·쓰기 실패 ──
+  try {
+    await admin.query("BEGIN");
+    await admin.query(`CREATE OR REPLACE FUNCTION app_tenant_id() RETURNS text LANGUAGE sql STABLE PARALLEL SAFE AS $fn$ SELECT NULLIF(current_setting('app.tenant_id', true), '') $fn$`);
+    await admin.query(`CREATE OR REPLACE FUNCTION app_group_id() RETURNS text LANGUAGE sql STABLE PARALLEL SAFE AS $fn$ SELECT NULLIF(current_setting('app.group_id', true), '') $fn$`);
+    await admin.query(`SET LOCAL ROLE mcm_app`);
+    await admin.query(`SELECT set_config('app.tenant_id', '', true), set_config('app.group_id', '', true)`);
+    assert.equal((await admin.query(`SELECT count(*)::int AS n FROM contracts WHERE contract_id LIKE 'rh-iso-%'`)).rows[0].n, 0);
+    assert.equal((await admin.query(`SELECT count(*)::int AS n FROM facilities WHERE facility_id LIKE 'rh-iso-%'`)).rows[0].n, 0);
+    await admin.query("SAVEPOINT s1");
+    await assert.rejects(
+      admin.query(`INSERT INTO contract_service_types (type_id, label, sort_order) VALUES ('rh-iso-strict', 'x', 1)`),
+      /null value|not-null|row-level security/,
+      "문맥 없는 쓰기는 실패(fail-closed)"
+    );
+    await admin.query("ROLLBACK TO SAVEPOINT s1");
+    await admin.query(`SELECT set_config('app.tenant_id', 'ecocnm', true), set_config('app.group_id', 'kesi-group', true)`);
+    assert.deepEqual(await ids(admin, `SELECT contract_id FROM contracts WHERE contract_id LIKE 'rh-iso-%' ORDER BY 1`), ["rh-iso-e1", "rh-iso-e2"]);
+  } finally {
+    await admin.query("ROLLBACK");
+  }
+  assert.equal((await admin.query(`SELECT app_tenant_id() AS t`)).rows[0].t, "kesi", "모의는 되돌려진다");
+
+  // ── 앱 계층(lib/db.ts)이 넣는 회사 값으로 RLS 가 거른다 · 병합 막기(391) ──
+  Object.assign(process.env, { DATABASE_URL: appUrl(url!), PGSSL: "disable", PG_POOL_MAX: "2" });
+  const { getDb, rowsToObjects } = await import("../lib/db");
+  const { facilityForeignMergeRefs } = await import("../lib/facilities/merge-refs");
+  const contractsOf = (tenant: string) =>
+    runWithTenant(tenant, async () => rowsToObjects(await (await getDb()).exec(`SELECT contract_id FROM contracts WHERE contract_id LIKE 'rh-iso-%' ORDER BY 1`)).map((r) => r.contract_id));
+  assert.deepEqual(await contractsOf("ecocnm"), ["rh-iso-e1", "rh-iso-e2"]);
+  assert.deepEqual(await contractsOf("kesi"), ["rh-iso-k1"]);
+  const kesiView = await runWithTenant("kesi", async () => facilityForeignMergeRefs(await getDb(), ["rh-iso-f1"]));
+  assert.deepEqual(kesiView, [{ tenantName: "에코씨앤엠", count: 2 }]);
+  assert.match(facilityMergeBlockedMessage(kesiView)!, /에코씨앤엠 자료 2건/);
+  assert.equal(facilityMergeBlockedMessage([]), null);
+
+  // 병합이 옮기는 회사 소유 표 = 391 함수가 세는 표(목록이 갈라지면 실패)
+  const tenantCol = new Set(await ids(admin, `SELECT c.relname FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'tenant_id' JOIN pg_namespace n ON n.oid = c.relnamespace WHERE n.nspname = 'public'`));
+  const fnSrc = String((await admin.query(`SELECT pg_get_functiondef('facility_group_merge_refs(text[])'::regprocedure) AS d`)).rows[0].d);
+  const counted = new Set([...fnSrc.matchAll(/FROM (\w+) r\s+WHERE r\.(\w+) IN/g)].map((m) => `${m[1]}.${m[2]}`));
+  const moved = [...FACILITY_REF_COLUMNS, ...FACILITY_REF_UNIQUE_GUARDED].filter((x) => tenantCol.has(x.table)).map((x) => `${x.table}.${x.column}`);
+  assert.deepEqual([...counted].sort(), [...new Set(moved)].sort());
+  } finally {
+    // 실패해도 연결을 닫아 시험 프로세스가 멈추지 않게
+    await cleanup().catch(() => undefined);
+    await admin.end().catch(() => undefined);
+  }
+});

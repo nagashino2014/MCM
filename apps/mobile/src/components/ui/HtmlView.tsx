@@ -11,6 +11,13 @@ import { useTheme } from "@/theme/useTheme";
  * - JS 비활성, 원격 이미지는 기본 차단(`showImages` 로 사용자가 명시 허용).
  * - 링크 탭은 앱 안에서 열지 않고 외부 브라우저로 넘긴다.
  * - 높이는 내용에 맞춰 자동(부모 스크롤 안에 그대로 놓을 수 있게).
+ *
+ * 높이 측정(2026-12-05, 안드로이드 결재 양식 본문이 두세 줄 높이로 멈춘다는 직원 보고):
+ * 예전에는 `load`·120ms·600ms 세 번만 documentElement.scrollHeight 를 쟀다. WebView 폭이 잡히기 전이나
+ * 글꼴 배율·이미지로 내용이 나중에 커지면 다시 재지 않아, 처음 잰 작은 값(또는 초기 80)에 멈췄다 —
+ * 웹 메일 iframe 의 같은 결함(11-24, PR #217)과 같은 구조. 이제 본문을 #mcm-root 로 감싸 **그 상자의 높이**를
+ * 즉시·DOMContentLoaded·load·ResizeObserver·창 크기 변경·이미지 로드마다 보낸다.
+ * 상자 높이는 WebView(뷰포트) 높이와 무관하므로 높이를 늘려도 되먹임으로 계속 커지지 않는다.
  */
 export function HtmlView({
   html,
@@ -52,11 +59,25 @@ export function HtmlView({
   /* 다크(2026-10-18): 메일 원문의 인라인 color·bgcolor(검정 글자·흰 배경)가 어두운 캔버스를 덮지 않게 전부 무시한다 — 원문 색보다 가독성. */
   body *{color:${c.text}!important;background-color:transparent!important;background-image:none!important;border-color:${c.border}!important}
   body a{color:${c.primary}!important}` : ''}
-</style></head><body>${body}
+  #mcm-root{display:flow-root}
+</style></head><body><div id="mcm-root">${body}</div>
 <script>
-  function post(){window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(
-    String(document.documentElement.scrollHeight));}
-  window.addEventListener('load',post);setTimeout(post,120);setTimeout(post,600);
+  (function(){
+    var root=document.getElementById('mcm-root'),last=-1;
+    function post(){
+      if(!root||!window.ReactNativeWebView)return;
+      var h=Math.ceil(Math.max(root.getBoundingClientRect().height,root.scrollHeight));
+      if(h>0&&h!==last){last=h;window.ReactNativeWebView.postMessage(String(h));}
+    }
+    post();
+    document.addEventListener('DOMContentLoaded',post);
+    window.addEventListener('load',post);
+    window.addEventListener('resize',post);
+    if(window.ResizeObserver)new ResizeObserver(post).observe(root);
+    var imgs=document.images;for(var i=0;i<imgs.length;i++){imgs[i].addEventListener('load',post);imgs[i].addEventListener('error',post);}
+    if(document.fonts&&document.fonts.ready)document.fonts.ready.then(post);
+    setTimeout(post,120);setTimeout(post,600);setTimeout(post,1500);
+  })();
 </script>
 </body></html>`;
   }, [html, showImages, dark, c.card, c.text, c.surface, c.border, c.primary, c.muted]);

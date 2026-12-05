@@ -92,9 +92,10 @@ function RootNavigator() {
   }
 
   // 네비게이터가 그리는 헤더도 공용 AppHeader(NavHeader) — 홈·전체 메뉴를 뺀 모든 화면의 상단이 같은 모양(2026-11-04).
+  // 루트 스택 화면은 돌아갈 화면이 없어도(알림으로 바로 연 경우) 뒤로가기를 보인다 — 그 기능의 목록으로 간다(2026-12-05).
   const header = {
     headerShown: true,
-    header: (p: unknown) => <NavHeader {...(p as NavHeaderProps)} />,
+    header: (p: unknown) => <NavHeader {...(p as NavHeaderProps)} alwaysBack />,
   };
 
   const stack = (

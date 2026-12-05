@@ -49,6 +49,12 @@ export function routeForLink(link: string | null | undefined): Href | null {
     return filter === "deadline" ? { pathname: "/bids", params: { filter } } : "/bids";
   }
 
+  // 일정 — 일정 등록·변경 푸시는 /schedule?date=YYYY-MM-DD 로 온다(앱 일정 화면은 날짜 파라미터 없이 연다, 2026-12-05).
+  if (path === "/schedule") return "/schedule";
+
+  // 업무보고 — 제출·검토 푸시는 /work-reports 로 온다(2026-12-05).
+  if (path === "/work-reports") return "/work-reports";
+
   // 할 일(274) — 상세 푸시는 /todo/<id>(§25-4, 옛 형식 /todo?item=<id> 도 수용), 아침 요약은 /todo 로 온다.
   const todoItem = /^\/todo\/([^/]+)$/.exec(path);
   if (todoItem && todoItem[1] !== "inbox") return { pathname: "/todo/[itemId]", params: { itemId: decodeURIComponent(todoItem[1]) } };

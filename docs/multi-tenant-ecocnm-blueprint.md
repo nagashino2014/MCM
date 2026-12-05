@@ -226,14 +226,16 @@ CREATE POLICY group_shared ON facilities
   - `386_tenant_keys_contract.sql`(지금 적용 가능): PK 교체 40 · 옛 단일 고유 키 삭제 32 · 복합 FK 12. 385 인덱스를 **같은 이름 그대로** PK로 승격(`PRIMARY KEY USING INDEX`)해 385 재실행 때 중복 인덱스가 안 생긴다. 그 PK를 가리키던 FK 12개(결재 양식·폴더·동작, 권한 템플릿 3, 회사소개서 본문, 계약 분류, 할 일 유형)는 한 트랜잭션에서 지우고 `(tenant_id, 열)` 복합 FK로 다시 단다(NOT VALID → VALIDATE). `ON DELETE SET NULL`은 `SET NULL (열)`로 회사 열을 비우지 않는다(PG15+).
   - `387_tenant_keys_contract_batch.sql`(**선행 필수**): PK 교체 10 · 옛 키 삭제 3 — 고정 revision 754(소스 `123fd75e`의 intel-batch·adt-ingest 번들을 esbuild 메타파일로 추적)가 옛 키로 `ON CONFLICT` 하는 표 11개(ai_settings·intel_settings·intel_signals·intel_signal_feedback·mobile_push_log, ADT 원본·일별·주별·제외 사번·휴무일 2)와 시설 품질 worker 표 2개. **ADT·intel 두 스케줄을 MT-3 1차 이후 revision으로 재고정(보호 태그)하고 worker를 재배포한 뒤에만** 적용한다.
   - 적용 순서: MT-3 1차 next 배포가 서비스에 올라간 뒤 386 → (재고정·worker 재배포) → 387.
+  - **386 적용(12-04)**: PR #238 머지(`048a029c`) 후 적용. 읽기 전용 확인 — 회사 포함 PK 44(386의 40 + 기존 4), 복합 FK 12개 모두 검증됨, 옛 FK·옛 단일 키 0, 387 대상 표의 옛 PK 유지, 무효 인덱스 0, 재무 검사 함수 7개 OK. 앱 배포 없음(next:871 그대로). 387은 보류.
+  - **재고정·worker 재배포·387 적용(12-05)**: worker 이미지 `mt3-tenant-keys-20261205-113905`(main `048a029c`, 시설 품질 `ON CONFLICT (group_id, …)` 포함 확인)로 worker:8 등록(런타임 DB 경계 사전검사 통과). next 환경값 `MCM_FACILITY_QUALITY_TASK_DEFINITION`이 숫자 revision(worker:7)이라 871과 같은 이미지에 `-SkipBuild -FacilityQualityEnvironmentFile`로 worker:8만 연결한 next:872 배포(메일 게이트웨이 :152 동반). ADT·intel 두 target을 754→872로 재고정(FailedEntryCount 0, `schedule-pin-872`, 가드 통과, 원본 target 백업). 872 첫 ADT 실행(12:25) exit 0 확인 뒤 387 적용 — 읽기 전용 확인: 회사 포함 PK 54, 복합 FK 12/12, 배치 표 옛 고유 키 0, 무효 인덱스 0, 재무 검사 함수 7개 OK. 이후 754로 되돌리면 옛 키 `ON CONFLICT`가 깨지므로 배치 장애는 872 기준으로 고친다.
   - 리허설(오늘 덤프한 스테이징 스키마+383~387): 적용·재적용 멱등, 회사 포함 PK 54(대상 50+기존 4), 복합 FK 12개 모두 검증됨, 두 회사가 같은 키를 따로 가짐, 회사를 넘는 FK 거부, 옛 단일 키 0, 재무 검사 함수 7개 OK, `test:tenant-context` 15개 통과.
   - ⚠ 수축 뒤 `users.email`은 회사 안에서만 유일 — 로그인·아이디 찾기·비번 재설정이 회사 조건 없이 이메일로 찾으면 다른 회사 계정과 겹칠 수 있다 → **MT-5 로그인 목록 상자와 함께 회사 조건을 넣기 전에는 다른 회사 계정을 만들지 않는다**. 다른 단일 행 조회(양식 ID 등)는 MT-4 RLS가 회사로 거른다.
-  - 남은 MT-3: 386·387 적용(위 순서), 로그인·아이디 찾기·비번 재설정의 회사 조건(MT-5 로그인 목록과 함께), 채번 접두어 회사 설정, 그룹 공유 보조 함수, 계약 분류 속성 데이터화(§6-1), KESI 부서 ID 14곳.
+  - 남은 MT-3: 로그인·아이디 찾기·비번 재설정의 회사 조건(MT-5 로그인 목록과 함께), 채번 접두어 회사 설정, 그룹 공유 보조 함수, 계약 분류 속성 데이터화(§6-1), KESI 부서 ID 14곳.
 
 ### MT-4 RLS 적용 (SQL + 배치 재고정, 약 3~4일)
 1. T 표 전부(재무 계약 74표·`audit_log` 제외 → MT-F) `ENABLE ROW LEVEL SECURITY` + `tenant_isolation` 정책. 뷰 `ai_usage_daily`는 `ALTER VIEW … SET (security_invoker = true)`(PG 17.9 확인), 기본값을 `current_setting('app.tenant_id')`로 전환. P 표는 `group_shared` 정책, 기본값 `current_setting('app.group_id')`.
    - 과도기 정책: `USING (tenant_id = COALESCE(current_setting('app.tenant_id', true), 'kesi'))` 로 먼저 켜서 누락 경로가 있어도 KESI 운영이 멈추지 않게 하고, 앱 경고 로그 0 확인 후 **엄격 정책(COALESCE 제거)으로 교체**. 에코씨앤엠 실데이터는 엄격 정책 이후에만 넣는다.
-2. **고정 revision 배치(ADT·intel)**: 754 이미지는 테넌트 변수를 설정하지 않으므로 RLS 엄격 전환 **전에** MT-2 이후 이미지로 스케줄을 재고정해야 한다 → CLAUDE.md "ADT·intel이 쓰는 표의 스키마 변경 = 스케줄 동반 전환" 대상. `staging-protect-pinned-image.ps1`로 새 revision 보호 태그 필수. 시설 품질 워커(`mcm_worker`)·`adt_writer`도 같은 방식으로 테넌트 설정 또는 G 표 한정 권한으로 정리.
+2. **고정 revision 배치(ADT·intel)**: 872(12-05 재고정) 이미지도 테넌트 변수를 설정하지 않으므로 RLS 엄격 전환 **전에** MT-2 이후 이미지로 스케줄을 재고정해야 한다 → CLAUDE.md "ADT·intel이 쓰는 표의 스키마 변경 = 스케줄 동반 전환" 대상. `staging-protect-pinned-image.ps1`로 새 revision 보호 태그 필수. 시설 품질 워커(`mcm_worker`)·`adt_writer`도 같은 방식으로 테넌트 설정 또는 G 표 한정 권한으로 정리.
 3. **격리 시험 스위트**(`npm run test:tenant-isolation`, 일회용 로컬 PG): 테넌트 A·B에 같은 사번·같은 문서번호를 만들고 모든 T 표에서 B 문맥으로 A 행이 0건인지, 문맥 없이 INSERT가 실패하는지, 주요 API를 B 세션으로 호출해 A 데이터가 안 섞이는지 확인. 그룹 공유 시험: 같은 그룹 A·B는 사업장을 함께 보고 계약은 따로 보는지, **다른 그룹 C는 사업장도 0건**인지, B의 계약이 걸린 사업장을 A가 삭제하지 못하는지. ⚠ 로컬 시험은 AWS 자격증명을 끊고 실행(메모리 "로컬 시험 AWS 자격증명" 사고 참고).
 
 ### MT-F 재무 설치 계약 개정 (SQL + Next 같은 점검 시간대, 약 5~7일) — MT-0에서 신설(12-01)
@@ -426,7 +428,7 @@ KESI는 1206~1210호, 에코씨앤엠은 **1202호**를 쓰고 **ADT캡스 출�
 3. **심장박동·연동 감시를 회사별로**: `adt.collector` → `adt.collector:<tenant>`. PC가 꺼지거나 수집이 멈추면 **그 회사 관리자**에게 알린다.
 4. **단말기 이름을 회사별 데이터로**: `attendance_terminals(tenant_id, terminal_id, name)`(T), KESI 7대 시드. 처음 보는 단말 ID는 "이름 없는 단말 ○○○○"으로 표시하고 관리자가 이름을 입력(1202호 출입문 등).
 5. **ADT 사번은 회사 범위**: 에코씨앤엠 ADT 사원번호는 KESI와 별개 체계 → `adt_attendance_raw (tenant_id, e_idno, d_date)`, `attendance_daily/weekly`, `attendance_emp_aliases`, `employee_profiles.adt_emp_no` 고유를 회사 범위로(MT-3, 이미 목록에 있음).
-6. **보조 배치 `adt-ingest`**: 재정규화를 회사 순회로 — MT-4 배치 재고정 때 함께(고정 revision 754 규칙).
+6. **보조 배치 `adt-ingest`**: 재정규화를 회사 순회로 — MT-4 배치 재고정 때 함께(고정 revision 규칙, 현재 872).
 7. **엑셀 업로드**: 업로드한 사람의 회사 문맥으로 저장되므로 그대로 동작.
 
 ### 앞서 적은 "ADT 사번 → 회사 배정표"는 폐기
@@ -447,7 +449,7 @@ KESI는 1206~1210호, 에코씨앤엠은 **1202호**를 쓰고 **ADT캡스 출�
 |---|---|
 | 테넌트 문맥 누락 → 남의 회사 데이터 노출 | RLS 기본 거부(fail-closed), 과도기 COALESCE 정책은 KESI 단독 기간에만, 격리 시험 스위트 |
 | 풀 연결에 이전 요청의 테넌트 값이 남음 | 매 대여마다 설정 + 반납 전 RESET, 풀 직접 사용 금지 검사 |
-| 고정 revision 배치(754)가 RLS 엄격 전환 후 쓰기 실패 | MT-4 전에 스케줄 재고정 + 보호 태그, 전환 순서를 런북에 고정 |
+| 고정 revision 배치(현재 872)가 RLS 엄격 전환 후 쓰기 실패 | MT-4 전에 스케줄 재고정 + 보호 태그, 전환 순서를 런북에 고정 |
 | 재무 설치 계약·감시 표 검사가 열 추가/키 변경/RLS에 깨짐(331 전례, MT-0에서 확인: 49표 구조·74표 RLS 속성·177함수 고정) | 재무 74표·`audit_log`는 MT-1/3/4에서 제외하고 MT-F에서 리허설 DB로 새 계약을 다시 뽑아 SQL·Next를 같은 점검 시간대에 적용, 재무 쓰기 경로 회귀 시험 |
 | `ON CONFLICT` 대상 불일치로 저장 실패 | 확장(새 인덱스) → 코드 → 수축(옛 인덱스) 순서 |
 | 소유자 역할 운영 SQL이 RLS 우회 | 런북 경고, 운영 점검 스크립트에 tenant 조건 강제 |

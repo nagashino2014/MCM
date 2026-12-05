@@ -3,20 +3,21 @@ import { authErrorToResponse, requirePermission } from "@/lib/auth/guards";
 import { hasPermission } from "@/lib/auth/rbac";
 import { getDb, rowsToObjects } from "@/lib/db";
 import { checkQuoteNoAvailable } from "@/lib/quote/store";
-import { quoteRuleKey, QUOTE_RULE_PREFIX } from "@/lib/quote/types";
+import { quoteNoLabelFor } from "@/lib/contracts/service-categories-server";
+import { quoteRuleKeyOf, QUOTE_RULE_PREFIX } from "@/lib/quote/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // GET: 다음 채번 예정 견적번호 — 작성 화면 표시용(확정은 상신 시 allocateDocNo).
-// ?serviceType=통합허가 등 대분류에 따라 5종 시퀀스로 분기(136).
+// ?serviceType=통합허가 등 대분류에 따라 시퀀스로 분기(136) — 종류는 회사 분류 속성(388 quote_no_label).
 //   canAssign  직접 지정 권한(approval.manage) — 공문과 같은 관리자 예외(2026-09-30)
 //   check=<번호>[&docId=]  해당 번호 사용 가능 여부(available/usedBy)
 export async function GET(req: NextRequest) {
   try {
     const ctx = await requirePermission("approval.view");
     const serviceType = req.nextUrl.searchParams.get("serviceType") ?? "기타";
-    const ruleKey = quoteRuleKey(serviceType);
+    const ruleKey = quoteRuleKeyOf(await quoteNoLabelFor(serviceType));
     const db = await getDb();
     const year = new Date().getFullYear().toString();
     const pool = rowsToObjects(

@@ -6,12 +6,12 @@
 import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
 import { lockSentDraft } from "@/lib/approval/draft-lock";
+import { quoteNoLabelFor } from "@/lib/contracts/service-categories-server";
 import { docStageOf, parseSendHistory, type SendHistoryEntry } from "@/lib/approval/doc-stage";
 import {
   QUOTE_FORM_ID,
   QUOTE_RULE_PREFIX,
   parseQuoteNo,
-  quoteNoLabel,
   type QuoteFieldValues,
   type QuoteRecipient,
   type QuoteResult,
@@ -44,7 +44,7 @@ export async function checkQuoteNoAvailable(quoteNo: string, excludeDocId?: stri
 export async function assignManualQuoteNo(txn: PgDatabase, docId: string, quoteNo: string, serviceType: string): Promise<void> {
   const parsed = parseQuoteNo(quoteNo);
   if (!parsed) throw Object.assign(new Error("견적번호 형식이 올바르지 않습니다(예: 2026-통합허가-0012)."), { status: 400 });
-  const label = quoteNoLabel(serviceType);
+  const label = await quoteNoLabelFor(serviceType);
   if (parsed.label !== label) {
     throw Object.assign(new Error(`견적번호 종류(${parsed.label})가 용역 분류(${label})와 다릅니다.`), { status: 400 });
   }

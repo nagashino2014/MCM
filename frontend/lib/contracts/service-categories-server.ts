@@ -11,6 +11,9 @@ import { randomUUID } from "node:crypto";
 import { getDb, rowsToObjects, type PgDatabase } from "@/lib/db";
 import {
   DEFAULT_CONTRACT_SERVICE_TYPES,
+  defaultTypeAttributes,
+  resolveQuoteNoLabel,
+  serviceTypeAttribute,
   type ContractServiceSubtype,
   type ContractServiceType,
 } from "@/lib/contracts/service-categories";
@@ -60,6 +63,41 @@ function isMissingTable(err: unknown): boolean {
   return (err as { code?: string } | null)?.code === "42P01";
 }
 
+function isMissingColumn(err: unknown): boolean {
+  return (err as { code?: string } | null)?.code === "42703";
+}
+
+/**
+ * 대분류 행 — 속성 열(388)이 없으면 옛 열만 읽고 기본 대분류 ID 로 속성을 채운다(배포 순서가 어긋나도 동작).
+ * 회사 조건은 RLS(MT-4) 전에도 명시한다 — 분류 이름으로 속성을 찾으므로 다른 회사 행이 섞이면 번호·유형이 틀어진다.
+ */
+async function loadTypeRows(handle: PgDatabase): Promise<Record<string, unknown>[]> {
+  try {
+    return rowsToObjects(
+      await handle.exec(
+        `SELECT type_id, label, sort_order, active, lock_reason, quote_no_label, todo_work_type, is_fallback
+           FROM contract_service_types
+          WHERE tenant_id = current_setting('app.tenant_id', true)
+          ORDER BY sort_order ASC, label ASC`
+      )
+    );
+  } catch (err) {
+    if (!isMissingColumn(err)) throw err;
+    const rows = rowsToObjects(
+      await handle.exec(
+        `SELECT type_id, label, sort_order, active, lock_reason
+           FROM contract_service_types
+          WHERE tenant_id = current_setting('app.tenant_id', true)
+          ORDER BY sort_order ASC, label ASC`
+      )
+    );
+    return rows.map((r) => {
+      const a = defaultTypeAttributes(String(r.type_id ?? ""));
+      return { ...r, quote_no_label: a.quoteNoLabel, todo_work_type: a.todoWorkType, is_fallback: a.isFallback };
+    });
+  }
+}
+
 function rowToSubtype(row: Record<string, unknown>): ContractServiceSubtype {
   return {
     id: String(row.subtype_id ?? ""),
@@ -85,17 +123,12 @@ export async function loadContractServiceTypesWithSource(
   if (cache && Date.now() - cache.at < CACHE_TTL_MS) return { list: cache.list, fromTable: cache.fromTable };
   try {
     const handle = db ?? (await getDb());
-    const typeRows = rowsToObjects(
-      await handle.exec(
-        `SELECT type_id, label, sort_order, active, lock_reason
-           FROM contract_service_types
-          ORDER BY sort_order ASC, label ASC`
-      )
-    );
+    const typeRows = await loadTypeRows(handle);
     const subRows = rowsToObjects(
       await handle.exec(
         `SELECT subtype_id, type_id, label, aliases, sort_order, active, lock_reason
            FROM contract_service_subtypes
+          WHERE tenant_id = current_setting('app.tenant_id', true)
           ORDER BY sort_order ASC, label ASC`
       )
     );
@@ -106,6 +139,9 @@ export async function loadContractServiceTypesWithSource(
         sortOrder: Number(row.sort_order ?? 0),
         active: isTrue(row.active),
         lockReason: row.lock_reason == null ? null : String(row.lock_reason),
+        quoteNoLabel: row.quote_no_label == null || row.quote_no_label === "" ? null : String(row.quote_no_label),
+        todoWorkType: row.todo_work_type == null || row.todo_work_type === "" ? null : String(row.todo_work_type),
+        isFallback: isTrue(row.is_fallback),
         subtypes: subRows.filter((s) => String(s.type_id) === String(row.type_id)).map(rowToSubtype),
       }))
       .filter((t) => t.id && t.label);
@@ -130,6 +166,16 @@ export async function loadContractServiceTypesWithSource(
 
 export function invalidateContractServiceCache(): void {
   cacheByTenant.clear();
+}
+
+/** 현재 회사의 견적번호 종류(388 속성, 없으면 기본 귀속 분류 → '기타'). 채번·직접 지정·다음 번호 표시가 같이 쓴다. */
+export async function quoteNoLabelFor(serviceType: string | null | undefined): Promise<string> {
+  return resolveQuoteNoLabel(await loadContractServiceTypes(), serviceType);
+}
+
+/** 현재 회사에서 이 대분류 계약에 딸린 할 일의 자동 하위 작업 유형(388 속성, 없으면 기본 귀속 분류) — 없으면 null. */
+export async function todoWorkTypeFor(serviceType: string | null | undefined): Promise<string | null> {
+  return serviceTypeAttribute(await loadContractServiceTypes(), serviceType, "todoWorkType");
 }
 
 // ── 사용 건수 ────────────────────────────────────────────────────

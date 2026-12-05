@@ -29,6 +29,12 @@ export interface ContractServiceType {
   sortOrder: number;
   active: boolean;
   lockReason: string | null;
+  /** 견적번호 `{연도}-{종류}-{NNNN}`의 종류(388) — null 이면 기본 귀속 분류의 값 */
+  quoteNoLabel: string | null;
+  /** 관련 계약이 이 대분류인 할 일의 자동 하위 작업 유형(todo_work_types.type_key, 388) — null 이면 기본 귀속 분류의 값 */
+  todoWorkType: string | null;
+  /** 매핑 없는 대분류가 귀속될 분류(388, 회사마다 많아야 1개) */
+  isFallback: boolean;
   subtypes: ContractServiceSubtype[];
 }
 
@@ -46,6 +52,24 @@ const DEFAULT_TYPE_IDS: Record<string, string> = {
   기타: "etc",
 };
 
+/**
+ * KESI 기본 5종의 속성(388 시드와 같은 값). 예전 코드 상수(견적번호 종류·할 일 업무 유형)를 옮긴 것이다.
+ * 표가 없거나(348 적용 전) 속성 열이 없을 때(388 적용 전) 같은 이름의 대분류에 이 값을 쓴다.
+ */
+const DEFAULT_TYPE_ATTRIBUTES: Record<string, { quoteNoLabel: string; todoWorkType: string; isFallback: boolean }> = {
+  "integrated-permit": { quoteNoLabel: "통합허가", todoWorkType: "permit", isFallback: false },
+  chem: { quoteNoLabel: "화관법", todoWorkType: "chem", isFallback: false },
+  haps: { quoteNoLabel: "HAPs", todoWorkType: "haps", isFallback: false },
+  esg: { quoteNoLabel: "ESG", todoWorkType: "esg", isFallback: false },
+  etc: { quoteNoLabel: "기타", todoWorkType: "etc", isFallback: true },
+};
+
+/** 388 적용 전 — 기본 대분류 ID 로 속성을 채운다(다른 대분류는 null). */
+export function defaultTypeAttributes(typeId: string): Pick<ContractServiceType, "quoteNoLabel" | "todoWorkType" | "isFallback"> {
+  const a = DEFAULT_TYPE_ATTRIBUTES[typeId];
+  return a ? { ...a } : { quoteNoLabel: null, todoWorkType: null, isFallback: false };
+}
+
 export const TYPE_LOCK_REASON = "견적번호 종류·성과급 부서 귀속·할 일 업무 유형·영업 발굴 분류가 이 이름을 씁니다.";
 export const PERMIT_NO_LOCK_REASON = "계약 상세의 허가번호 입력이 이 세분류에서만 켜집니다.";
 const PERMIT_NO_SUBTYPES = new Set(["최초허가", "변경허가", "재검토"]);
@@ -59,6 +83,7 @@ export const DEFAULT_CONTRACT_SERVICE_TYPES: ContractServiceType[] = CONTRACT_SE
     sortOrder: (i + 1) * 10,
     active: true,
     lockReason: TYPE_LOCK_REASON,
+    ...defaultTypeAttributes(typeId),
     subtypes: option.subtypes.map((label, j) => ({
       id: `${typeId}-${j + 1}`,
       label,
@@ -95,6 +120,26 @@ export function withCurrentServiceOption(
   return options.map((o) => (o === found ? { ...o, subtypes: [...o.subtypes, subtype] } : o));
 }
 
+/**
+ * 대분류 속성 — 그 이름의 대분류 행 값, 없거나 비었으면 기본 귀속 분류(isFallback) 행의 값(388).
+ * 사용 중지된 대분류도 찾는다(이미 저장된 계약·견적의 번호·유형이 바뀌지 않게).
+ */
+export function serviceTypeAttribute(
+  list: ContractServiceType[],
+  serviceType: string | null | undefined,
+  key: "quoteNoLabel" | "todoWorkType"
+): string | null {
+  const label = String(serviceType ?? "").trim();
+  const own = label ? list.find((t) => t.label === label)?.[key] : null;
+  if (own) return own;
+  return list.find((t) => t.isFallback)?.[key] ?? null;
+}
+
+/** 견적번호 종류 — 대분류 속성, 없으면 '기타'(예전 규칙과 같다). */
+export function resolveQuoteNoLabel(list: ContractServiceType[], serviceType: string | null | undefined): string {
+  return serviceTypeAttribute(list, serviceType, "quoteNoLabel") ?? "기타";
+}
+
 /** 대분류의 세분류 목록(선택 목록에서) */
 export function subtypesOf(options: ContractServiceOption[], type: string | null | undefined): string[] {
   return options.find((o) => o.type === type)?.subtypes ?? [];
@@ -102,13 +147,17 @@ export function subtypesOf(options: ContractServiceOption[], type: string | null
 
 // ── 모듈 스냅샷 — 동기 함수(새 계약 기본값 등)가 최근에 읽은 목록을 쓰게 한다 ──
 let snapshot: ContractServiceType[] = DEFAULT_CONTRACT_SERVICE_TYPES;
+let snapshotLoaded = false;
 
+/** 서버가 준 목록으로 바꾼다 — 빈 목록도 그대로(회사 분류가 아직 없으면 KESI 기본 분류를 대신 보이지 않는다, §6-1). */
 export function setContractServiceSnapshot(list: ContractServiceType[]): void {
-  if (Array.isArray(list) && list.length) snapshot = list;
+  if (!Array.isArray(list)) return;
+  snapshot = list;
+  snapshotLoaded = true;
 }
 
 /** 최근에 읽은 사용 중 선택 목록(아직 못 읽었으면 기본 목록) */
 export function contractServiceOptionsSnapshot(): ContractServiceOption[] {
   const options = activeServiceOptions(snapshot);
-  return options.length ? options : activeServiceOptions(DEFAULT_CONTRACT_SERVICE_TYPES);
+  return options.length || snapshotLoaded ? options : activeServiceOptions(DEFAULT_CONTRACT_SERVICE_TYPES);
 }

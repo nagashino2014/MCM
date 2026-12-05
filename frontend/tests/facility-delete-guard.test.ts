@@ -4,26 +4,48 @@ import { facilityContractRefs, facilityDeleteBlockedMessage } from "@/lib/facili
 import { ORDERING_SUBJECT_CONSIGNED_OPERATOR, ORDERING_SUBJECT_PARENT_CORP, resolveSiteDirectTarget, siteDirectMissMessage, validateOrderingTargetFacility } from "@/lib/ieps/ordering-subject";
 import type { FacilityOperatingEntityInfo } from "@/lib/ieps/facility-operating-entity";
 
-/** db.exec 흉내 — 한 행짜리 결과 */
-const fakeDb = (row: Record<string, unknown>) => ({
+/** db.exec 흉내 — 이 회사 계약 한 행 + 다른 그룹사 함수(389) 결과 */
+const fakeDb = (row: Record<string, unknown>, others: Array<[string, number]> | null = []) => ({
   exec: async (sql: string, params: unknown[]) => {
+    const one = (r: Record<string, unknown>) => [{ columns: Object.keys(r), values: [Object.values(r)] }];
+    if (sql.includes("to_regprocedure")) return one({ ok: others !== null });
+    if (sql.includes("facility_group_references($1)")) {
+      assert.deepEqual(params, ["facl_x"]);
+      assert.match(sql, /IS DISTINCT FROM current_setting\('app\.tenant_id', true\)/);
+      return [{ columns: ["tenant_name", "n"], values: (others ?? []).map(([n, c]) => [n, c]) }];
+    }
     assert.match(sql, /counterparty_facility_id = \$1/);
     assert.match(sql, /contract_facilities/);
     assert.match(sql, /purchase_contracts/);
+    assert.match(sql, /c\.tenant_id = current_setting\('app\.tenant_id', true\)/);
+    assert.match(sql, /p\.tenant_id = current_setting\('app\.tenant_id', true\)/);
     assert.deepEqual(params, ["facl_x"]);
-    return [{ columns: Object.keys(row), values: [Object.values(row)] }];
+    return one(row);
   },
 });
 
 test("사업장 삭제 막기 — 계약이 걸리면 안내, 없으면 null", async () => {
   const refs = await facilityContractRefs(fakeDb({ sales_n: 4, purchase_n: 1, titles: "A 용역\nB 용역\nC 용역" }) as never, "facl_x");
-  assert.deepEqual(refs, { sales: 4, purchase: 1, titles: ["A 용역", "B 용역", "C 용역"] });
+  assert.deepEqual(refs, { sales: 4, purchase: 1, titles: ["A 용역", "B 용역", "C 용역"], otherTenants: [] });
   const msg = facilityDeleteBlockedMessage(refs)!;
   assert.match(msg, /매출 계약 4건·매입 계약 1건/);
   assert.match(msg, /예: A 용역, B 용역, C 용역 등/);
   assert.match(msg, /\[중복 병합\]/);
   assert.equal(facilityDeleteBlockedMessage({ sales: 0, purchase: 0, titles: [] }), null);
   assert.match(facilityDeleteBlockedMessage({ sales: 1, purchase: 0, titles: ["A"] })!, /매출 계약 1건 \(예: A\)\./);
+});
+
+test("사업장 삭제 막기 — 다른 그룹사 계약은 회사 이름·건수만(389), 함수가 없으면 건너뜀", async () => {
+  const refs = await facilityContractRefs(fakeDb({ sales_n: 0, purchase_n: 0, titles: null }, [["에코씨앤엠", 2]]) as never, "facl_x");
+  assert.deepEqual(refs.otherTenants, [{ tenantName: "에코씨앤엠", count: 2 }]);
+  const msg = facilityDeleteBlockedMessage(refs)!;
+  assert.match(msg, /지울 수 없습니다 — 에코씨앤엠 계약 2건\. /);
+  assert.doesNotMatch(msg, /예:/);
+  const mixed = facilityDeleteBlockedMessage({ sales: 1, purchase: 0, titles: ["A"], otherTenants: [{ tenantName: "에코씨앤엠", count: 3 }] })!;
+  assert.match(mixed, /매출 계약 1건·에코씨앤엠 계약 3건 \(예: A\)/);
+  const noFn = await facilityContractRefs(fakeDb({ sales_n: 0, purchase_n: 0, titles: null }, null) as never, "facl_x");
+  assert.deepEqual(noFn.otherTenants, []);
+  assert.equal(facilityDeleteBlockedMessage(noFn), null);
 });
 
 type FetchFn = typeof fetch;

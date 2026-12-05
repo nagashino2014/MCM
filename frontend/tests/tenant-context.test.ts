@@ -351,3 +351,130 @@ test("일회용 PostgreSQL: 회사 데이터 캐시는 회사별(계약 분류·
   const b = await runWithTenant("ecocnm", () => loadAiSettings());
   assert.ok(a && b);
 });
+
+test("계약 분류 속성(388) — 견적번호 종류·할 일 유형은 대분류 행, 없으면 기본 귀속 분류", async () => {
+  const { DEFAULT_CONTRACT_SERVICE_TYPES, resolveQuoteNoLabel, serviceTypeAttribute } = await import("../lib/contracts/service-categories");
+  const { parseQuoteNo } = await import("../lib/quote/types");
+  // KESI 기본 5종 = 예전 코드 상수와 같은 값
+  const kesi = DEFAULT_CONTRACT_SERVICE_TYPES;
+  assert.deepEqual(
+    ["통합허가", "장외&화관법", "HAPs", "ESG탄소중립", "기타"].map((t) => resolveQuoteNoLabel(kesi, t)),
+    ["통합허가", "화관법", "HAPs", "ESG", "기타"]
+  );
+  assert.equal(resolveQuoteNoLabel(kesi, "새 대분류"), "기타", "매핑 없는 이름은 기본 귀속(기타)");
+  assert.equal(serviceTypeAttribute(kesi, "HAPs", "todoWorkType"), "haps");
+  assert.equal(serviceTypeAttribute(kesi, "", "todoWorkType"), "etc");
+  // 다른 회사 — 자기 분류만, KESI 이름은 기본 귀속으로
+  const eco = [{ id: "tech-diagnosis", label: "기술진단", sortOrder: 10, active: true, lockReason: null, quoteNoLabel: "기술진단", todoWorkType: null, isFallback: true, subtypes: [] }];
+  assert.equal(resolveQuoteNoLabel(eco, "기술진단"), "기술진단");
+  assert.equal(resolveQuoteNoLabel(eco, "통합허가"), "기술진단");
+  assert.equal(serviceTypeAttribute(eco, "기술진단", "todoWorkType"), null);
+  assert.equal(resolveQuoteNoLabel([], "통합허가"), "기타", "분류가 없으면 예전 규칙");
+  // 견적번호 파싱 — 종류 목록에 묶이지 않는다. 공문(5자리)·일반 문서는 견적이 아니다.
+  assert.deepEqual(parseQuoteNo("2026-기술진단-0012"), { year: "2026", label: "기술진단", seq: 12 });
+  assert.deepEqual(parseQuoteNo("2026-화관법-0001"), { year: "2026", label: "화관법", seq: 1 });
+  assert.equal(parseQuoteNo("2026-대외-01003"), null);
+  assert.equal(parseQuoteNo("휴가신청-2026-0042"), null);
+  assert.equal(parseQuoteNo("2026-2026-0001"), null);
+});
+
+test("일회용 PostgreSQL: 분류 속성(388) 회사별 해석 · 그룹 보조 함수(389)", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
+  Object.assign(process.env, { DATABASE_URL: url, PGSSL: "disable", PG_POOL_MAX: "2" });
+  const { getDb, withDbWrite, rowsToObjects } = await import("../lib/db");
+  const { quoteNoLabelFor, todoWorkTypeFor, invalidateContractServiceCache } = await import("../lib/contracts/service-categories-server");
+  const { facilityContractRefs, facilityDeleteBlockedMessage } = await import("../lib/facilities/contract-refs");
+  const db = await runWithTenant("kesi", () => getDb());
+  const now = new Date().toISOString();
+  // ── 388: 두 회사 분류(시험 행) ──
+  await db.run(`DELETE FROM contract_service_types WHERE type_id LIKE 'rh-%'`);
+  await db.run(
+    `INSERT INTO contract_service_types (tenant_id, type_id, label, sort_order, quote_no_label, todo_work_type, is_fallback)
+     VALUES ('kesi','rh-chem','rh장외',20,'rh화관',  'chem', false),
+            ('kesi','rh-etc', 'rh기타',90,'rh기타',  'etc',  false),
+            ('ecocnm','rh-diag','rh기술진단',10,'rh기술진단', NULL, true)`
+  );
+  // KESI 기본 귀속 분류가 이미 있으면(388 시드) 그대로, 없으면 rh-etc 를 기본 귀속으로
+  const kesiFallback = rowsToObjects(await db.exec(`SELECT type_id FROM contract_service_types WHERE tenant_id='kesi' AND is_fallback`));
+  if (!kesiFallback.length) await db.run(`UPDATE contract_service_types SET is_fallback = true WHERE tenant_id='kesi' AND type_id='rh-etc'`);
+  const kesiFallbackLabel = String(
+    rowsToObjects(await db.exec(`SELECT quote_no_label FROM contract_service_types WHERE tenant_id='kesi' AND is_fallback`))[0]?.quote_no_label
+  );
+  await assert.rejects(
+    db.run(`UPDATE contract_service_types SET is_fallback = true WHERE tenant_id='kesi' AND type_id='rh-chem'`),
+    /duplicate key|unique/i,
+    "회사마다 기본 귀속 분류는 하나"
+  );
+  invalidateContractServiceCache();
+  assert.equal(await runWithTenant("kesi", () => quoteNoLabelFor("rh장외")), "rh화관");
+  assert.equal(await runWithTenant("kesi", () => quoteNoLabelFor("rh기술진단")), kesiFallbackLabel, "다른 회사 분류 이름은 기본 귀속");
+  assert.equal(await runWithTenant("kesi", () => todoWorkTypeFor("rh장외")), "chem");
+  assert.equal(await runWithTenant("ecocnm", () => quoteNoLabelFor("rh기술진단")), "rh기술진단");
+  assert.equal(await runWithTenant("ecocnm", () => quoteNoLabelFor("rh장외")), "rh기술진단", "KESI 분류 이름은 에코씨앤엠 기본 귀속");
+  assert.equal(await runWithTenant("ecocnm", () => todoWorkTypeFor("rh기술진단")), null);
+  await db.run(`DELETE FROM contract_service_types WHERE type_id LIKE 'rh-%'`);
+  invalidateContractServiceCache();
+
+  // ── 389: 그룹 공유 사업장의 회사별 계약 건수 ──
+  const fac = "rh-fac-389";
+  await db.run(`DELETE FROM contract_facilities WHERE contract_id LIKE 'rh-c-%'`);
+  await db.run(`DELETE FROM contracts WHERE contract_id LIKE 'rh-c-%'`);
+  await db.run(`DELETE FROM purchase_contracts WHERE purchase_contract_id LIKE 'rh-p-%'`);
+  await db.run(`DELETE FROM facilities WHERE facility_id IN ($1, 'rh-other')`, [fac]);
+  await db.run(`DELETE FROM employee_profiles WHERE employee_id LIKE 'rh-e-%'`);
+  await db.run(
+    `INSERT INTO facilities (facility_id, company_name, created_at, updated_at) VALUES ($1, '시험 사업장', $2, $2), ('rh-other', '다른 계약상대', $2, $2)`,
+    [fac, now]
+  );
+  await db.run(
+    `INSERT INTO contracts (tenant_id, contract_id, contract_title, counterparty_facility_id, created_at, updated_at)
+     VALUES ('kesi', 'rh-c-k1', 'KESI 계약', $1, $2, $2),
+            ('ecocnm', 'rh-c-e1', '에코 계약 1', $1, $2, $2),
+            ('ecocnm', 'rh-c-e2', '에코 계약 2', 'rh-other', $2, $2)`,
+    [fac, now]
+  );
+  await db.run(`INSERT INTO contract_facilities (tenant_id, contract_id, facility_id, created_at, updated_at) VALUES ('ecocnm', 'rh-c-e2', $1, $2, $2)`, [fac, now]);
+  await db.run(
+    `INSERT INTO purchase_contracts (tenant_id, purchase_contract_id, contract_title, counterparty_facility_id, contract_type, contract_category, created_at, updated_at)
+     VALUES ('ecocnm', 'rh-p-e1', '에코 매입', $1, 'outsourcing', '시험', $2, $2)`,
+    [fac, now]
+  );
+  const viaFn = rowsToObjects(await db.exec(`SELECT * FROM facility_group_references($1)`, [fac]));
+  assert.deepEqual(
+    viaFn.map((r) => [r.tenant_id, r.tenant_name, Number(r.sales_count), Number(r.purchase_count)]),
+    [["kesi", "한국환경안전연구원", 1, 0], ["ecocnm", "에코씨앤엠", 2, 1]]
+  );
+  // 사업장 삭제 막기 — 이 회사 계약은 이름까지, 다른 그룹사는 회사 이름·건수만
+  const kesiRefs = await runWithTenant("kesi", async () => facilityContractRefs(await getDb(), fac));
+  assert.deepEqual([kesiRefs.sales, kesiRefs.purchase, kesiRefs.titles, kesiRefs.otherTenants], [1, 0, ["KESI 계약"], [{ tenantName: "에코씨앤엠", count: 3 }]]);
+  assert.match(facilityDeleteBlockedMessage(kesiRefs)!, /매출 계약 1건·에코씨앤엠 계약 3건 \(예: KESI 계약\)/);
+  const ecoRefs = await runWithTenant("ecocnm", async () => facilityContractRefs(await getDb(), fac));
+  assert.deepEqual([ecoRefs.sales, ecoRefs.purchase, ecoRefs.otherTenants], [2, 1, [{ tenantName: "한국환경안전연구원", count: 1 }]]);
+  assert.doesNotMatch(facilityDeleteBlockedMessage(ecoRefs)!, /KESI 계약/, "다른 회사 계약 이름은 안 보인다");
+  // 그룹 직원 목록 — 같은 그룹 회사 직원, 최소 열만
+  await db.run(
+    `INSERT INTO employee_profiles (tenant_id, employee_id, name, status, mobile_phone, created_at, updated_at)
+     VALUES ('kesi', 'rh-e-k', '케이시 직원', 'active', '010-0000-0001', $1, $1), ('ecocnm', 'rh-e-e', '에코 직원', 'active', '010-0000-0002', $1, $1)`,
+    [now]
+  );
+  const dir = rowsToObjects(await db.exec(`SELECT * FROM group_member_directory() WHERE employee_id LIKE 'rh-e-%' ORDER BY employee_id`));
+  assert.deepEqual(dir.map((r) => [r.employee_id, r.tenant_name, r.is_active]), [["rh-e-e", "에코씨앤엠", true], ["rh-e-k", "한국환경안전연구원", true]]);
+  assert.ok(!("mobile_phone" in dir[0]), "연락처는 내주지 않는다");
+  // 그룹 값이 다르거나 없으면 아무것도 안 돌려준다 · 앱 역할로 실행 가능(소유자 권한)
+  await runWithTenant("kesi", () =>
+    withDbWrite(async (tx) => {
+      await tx.exec(`SELECT set_config('app.group_id', 'other-group', true)`);
+      assert.equal(Number(rowsToObjects(await tx.exec(`SELECT count(*) AS n FROM facility_group_references($1)`, [fac]))[0].n), 0);
+      assert.equal(Number(rowsToObjects(await tx.exec(`SELECT count(*) AS n FROM group_member_directory()`))[0].n), 0);
+      await tx.exec(`SELECT set_config('app.group_id', '', true)`);
+      assert.equal(Number(rowsToObjects(await tx.exec(`SELECT count(*) AS n FROM group_member_directory()`))[0].n), 0);
+      await tx.exec(`SELECT set_config('app.group_id', 'kesi-group', true)`);
+      await tx.exec(`SET LOCAL ROLE mcm_app`);
+      assert.equal(Number(rowsToObjects(await tx.exec(`SELECT count(*) AS n FROM facility_group_references($1)`, [fac]))[0].n), 2);
+    })
+  );
+  await db.run(`DELETE FROM employee_profiles WHERE employee_id LIKE 'rh-e-%'`);
+  await db.run(`DELETE FROM contract_facilities WHERE contract_id LIKE 'rh-c-%'`);
+  await db.run(`DELETE FROM contracts WHERE contract_id LIKE 'rh-c-%'`);
+  await db.run(`DELETE FROM purchase_contracts WHERE purchase_contract_id LIKE 'rh-p-%'`);
+  await db.run(`DELETE FROM facilities WHERE facility_id IN ($1, 'rh-other')`, [fac]);
+});

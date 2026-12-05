@@ -50,7 +50,6 @@ import {
   parseQuoteNo,
   sortGrades,
   printCostOf,
-  quoteNoLabel,
   sumOverCap,
   travelCostOf,
   travelTripsOf,
@@ -67,7 +66,7 @@ import {
   type QuoteWorkTag,
   type SituationEntry,
 } from "@/lib/quote/types";
-import { subtypesOf, withCurrentServiceOption } from "@/lib/contracts/service-categories";
+import { resolveQuoteNoLabel, subtypesOf, withCurrentServiceOption } from "@/lib/contracts/service-categories";
 import { useContractServiceOptions } from "@/lib/contracts/use-contract-service-options";
 import { computeAmounts, gradeTotals, matrixLaborCost, mdVectorTotal, priceFromSum, reverseAllocate, validateSumConstraint } from "@/lib/quote/rates";
 import "@/components/cdash/cdash.css";
@@ -292,7 +291,7 @@ export function QuoteBoard() {
   }, []);
 
   // 용역 분류 — 계약관리와 같은 원천(관리자 설정 '용역 분류', 348). 불러온 문서의 값이 목록에 없으면(사용 중지·옛 이름) 덧붙인다.
-  const { options: activeServiceOptions } = useContractServiceOptions();
+  const { options: activeServiceOptions, all: serviceTypes } = useContractServiceOptions();
   const serviceOptions = useMemo(
     () => withCurrentServiceOption(activeServiceOptions, serviceType, serviceSubtype === QUOTE_MULTI_SUBTYPE ? "" : serviceSubtype),
     [activeServiceOptions, serviceType, serviceSubtype]
@@ -881,7 +880,7 @@ export function QuoteBoard() {
 
   // 직접 지정 번호 — 연도는 채번 예정 번호(없으면 확정 번호/올해), 종류는 용역 분류 기준.
   const quoteYear = (nextNo ?? docNo ?? "").slice(0, 4) || String(new Date().getFullYear());
-  const manualNo = manualSeq.trim() ? formatQuoteNo(quoteYear, quoteNoLabel(serviceType), Number(manualSeq)) : "";
+  const manualNo = manualSeq.trim() ? formatQuoteNo(quoteYear, resolveQuoteNoLabel(serviceTypes, serviceType), Number(manualSeq)) : "";
   // 상신 이력이 있는 문서(반려 후 재편집)는 번호가 이미 확정돼 바꿀 수 없다.
   const noLocked = !!docNo && editMeta?.status !== "draft";
 
@@ -1201,7 +1200,7 @@ export function QuoteBoard() {
                     {manualOn && !noLocked ? (
                       <>
                         <span className="cd-label-text">견적번호</span>
-                        <span className="font-mono">{quoteYear}-{quoteNoLabel(serviceType)}-</span>
+                        <span className="font-mono">{quoteYear}-{resolveQuoteNoLabel(serviceTypes, serviceType)}-</span>
                         <span className="w-[68px] shrink-0">
                           <input
                             className="cd-input font-mono text-center text-[12px] px-1"

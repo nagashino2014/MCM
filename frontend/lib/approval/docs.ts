@@ -16,6 +16,7 @@ import { generateDocSummary } from "@/lib/approval/summarize";
 import { assignManualDocNo, markLetterPendingOnApproval } from "@/lib/letter/store";
 import { assignManualNoticeNo } from "@/lib/notice/store";
 import { assignManualQuoteNo, markQuotePendingOnApproval, resolveQuoteVersion } from "@/lib/quote/store";
+import { quoteNoLabelFor } from "@/lib/contracts/service-categories-server";
 import { markAgreementApproved, markAgreementDraftSendable, resolveAgreementVersion } from "@/lib/agreement/store";
 import { docStageOf, isDraftSent } from "@/lib/approval/doc-stage";
 import { runFormActionsForDoc } from "@/lib/approval/actions";
@@ -246,20 +247,13 @@ const NOTICE_RULE_KEY = "내부고시";
 const NOTICE_SEQ_YEAR = "ALL";
 const NOTICE_FORM_ID = "frm-internal-notice";
 
-// 견적(136) — rule_key `견적:{종류}` 5종(통합허가/화관법/HAPs/ESG/기타), 포맷 `{연도}-{종류}-{NNNN}`.
-// = lib/quote/types.ts QUOTE_RULE_PREFIX/QUOTE_NO_LABEL_BY_SERVICE_TYPE (DB 계층은 클라이언트 모듈 미참조)
+// 견적(136) — rule_key `견적:{종류}`, 포맷 `{연도}-{종류}-{NNNN}`. 종류는 회사 분류 속성(388 quote_no_label, quoteNoLabelFor)
+//   — KESI 는 통합허가/화관법/HAPs/ESG/기타. = lib/quote/types.ts QUOTE_RULE_PREFIX (DB 계층은 클라이언트 모듈 미참조)
 const QUOTE_RULE_PREFIX = "견적:";
 const QUOTE_FORM_ID = "frm-quotation"; // = lib/quote/types.ts QUOTE_FORM_ID (동일 사유)
 const AGREEMENT_FORM_ID = "frm-agreement"; // = lib/agreement/types.ts AGREEMENT_FORM_ID
 /** 초안/최종안 단계를 쓰는 양식(336) — 초안은 결재 없이 송부, 최종안만 결재 */
 const STAGED_FORM_IDS = new Set([QUOTE_FORM_ID, AGREEMENT_FORM_ID]);
-const QUOTE_NO_LABELS: Record<string, string> = {
-  통합허가: "통합허가",
-  "장외&화관법": "화관법",
-  HAPs: "HAPs",
-  ESG탄소중립: "ESG",
-  기타: "기타",
-};
 
 async function allocateDocNo(txn: PgDatabase, ruleKey: string, year: string): Promise<string> {
   const isLetter = ruleKey === LETTER_RULE_KEY;
@@ -620,8 +614,8 @@ export function docNoPoolKey(docNo: string | null): { rule: string; year: string
   if (letterM) return { rule: letterM[2], year: letterM[1], seq: Number(letterM[3]) };
   const noticeM = new RegExp(`^${NOTICE_RULE_KEY}-(\\d+)호$`).exec(docNo);
   if (noticeM) return { rule: NOTICE_RULE_KEY, year: NOTICE_SEQ_YEAR, seq: Number(noticeM[1]) };
-  const quoteLabels = Object.values(QUOTE_NO_LABELS).join("|");
-  const quoteM = new RegExp(`^(\\d{4})-(${quoteLabels})-(\\d+)$`).exec(docNo);
+  // 견적 종류는 회사 분류 속성(388)이라 목록으로 거르지 않는다 — 숫자로 시작하는 `{연도}-{이름}-{일련}`(공문은 위에서 걸러짐).
+  const quoteM = /^(\d{4})-(\D[^-]*)-(\d+)$/.exec(docNo);
   if (quoteM) return { rule: QUOTE_RULE_PREFIX + quoteM[2], year: quoteM[1], seq: Number(quoteM[3]) };
   const m = /^(.+)-(\d{4})-(\d+)$/.exec(docNo);
   return m ? { rule: m[1], year: m[2], seq: Number(m[3]) } : null;
@@ -983,10 +977,10 @@ export async function submitDoc(docId: string, actorUserId: string): Promise<{ d
 
     const now = new Date().toISOString();
     const year = now.slice(0, 4);
-    // 견적 양식(doc_no_rule='견적')은 문서의 용역 대분류에 따라 5종 시퀀스로 분기(136)
+    // 견적 양식(doc_no_rule='견적')은 문서의 용역 대분류에 따라 종류별 시퀀스로 분기(136, 종류=회사 분류 속성 388)
     let ruleKey = String(doc.doc_no_rule ?? doc.form_name ?? "문서");
     if (ruleKey === "견적") {
-      ruleKey = QUOTE_RULE_PREFIX + (QUOTE_NO_LABELS[String(doc.quote_service_type ?? "")] ?? "기타");
+      ruleKey = QUOTE_RULE_PREFIX + (await quoteNoLabelFor(String(doc.quote_service_type ?? "")));
     }
     docNo = doc.doc_no != null && String(doc.doc_no) ? String(doc.doc_no) : await allocateDocNo(txn, ruleKey, year);
     await txn.run(
@@ -1049,7 +1043,7 @@ export async function prepareDraftSend(docId: string, actorUserId: string): Prom
     docNo = doc.doc_no != null && String(doc.doc_no) ? String(doc.doc_no) : null;
     if (formId === QUOTE_FORM_ID) {
       if (!docNo) {
-        const ruleKey = QUOTE_RULE_PREFIX + (QUOTE_NO_LABELS[String(doc.quote_service_type ?? "")] ?? "기타");
+        const ruleKey = QUOTE_RULE_PREFIX + (await quoteNoLabelFor(String(doc.quote_service_type ?? "")));
         docNo = await allocateDocNo(txn, ruleKey, new Date().toISOString().slice(0, 4));
         await txn.run(`UPDATE approval_docs SET doc_no = $2 WHERE doc_id = $1`, [docId, docNo]);
       }

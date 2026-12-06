@@ -347,7 +347,7 @@ export async function saveMealOutAlertSettings(s: MealOutAlertSettings, actorUse
     await db.run(
       `INSERT INTO meal_out_alert_settings (id, enabled, long_out_minutes, lookback_days, repeat_count, updated_by, updated_at)
        VALUES ('default', $1, $2, $3, $4, $5, now()::text)
-       ON CONFLICT (id) DO UPDATE SET
+       ON CONFLICT (tenant_id, id) DO UPDATE SET
          enabled = EXCLUDED.enabled, long_out_minutes = EXCLUDED.long_out_minutes,
          lookback_days = EXCLUDED.lookback_days, repeat_count = EXCLUDED.repeat_count,
          updated_by = EXCLUDED.updated_by, updated_at = EXCLUDED.updated_at`,

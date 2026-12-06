@@ -1,10 +1,10 @@
 {
-  "generatedAt": "2026-12-05T07:59:32.589Z",
-  "filesScanned": 2271,
+  "generatedAt": "2026-12-06T06:07:30.494Z",
+  "filesScanned": 2275,
   "onConflict": {
     "summary": {
-      "pk-safe": 107,
-      "scoped": 81,
+      "pk-safe": 102,
+      "scoped": 86,
       "keep-global": 2,
       "safe": 48,
       "no-target (DO NOTHING 전체) — 검토": 20,
@@ -402,7 +402,7 @@
   "rawPoolUsage": [
     {
       "file": "scraper/lib/facility-quality/postgres.ts",
-      "line": 28,
+      "line": 51,
       "what": "new Pool("
     }
   ],

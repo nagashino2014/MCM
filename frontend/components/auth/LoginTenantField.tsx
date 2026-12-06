@@ -3,6 +3,8 @@
 // 로그인 회사 선택(멀티 테넌트 MT-5) — 로그인·아이디 찾기·비밀번호 재설정 요청 화면 공용.
 // 목록은 공개 API(/api/auth/tenants). 회사가 하나뿐이면 상자를 숨기고 값을 비워 둔다(서버가 기존 회사로 본다).
 // 마지막으로 고른 회사를 이 브라우저에 기억해 다음에 기본으로 고른다.
+// 주소에 ?tenant=<회사> 가 있으면 그 회사를 고른 채로 연다 — 목록에 없는 숨김 회사(개설 직후 관리자 입력 기간)도 이 링크로만 보인다.
+// 링크 없이 열어도(비밀번호 변경·로그아웃 뒤 /login) 이 브라우저가 기억한 숨김 회사는 다시 선택지에 넣는다.
 
 import { useEffect, useState } from "react";
 import { CdSelect } from "@/components/cdash/CdField";
@@ -18,20 +20,32 @@ export function useLoginTenant() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/auth/tenants", { cache: "no-store" })
+    let saved = "";
+    try {
+      saved = window.localStorage.getItem(STORAGE_KEY) ?? "";
+    } catch {
+      /* 저장소를 못 쓰는 브라우저 — 첫 회사 */
+    }
+    const requested = new URLSearchParams(window.location.search).get("tenant")?.trim() || saved;
+    const query = requested ? `?tenant=${encodeURIComponent(requested)}` : "";
+    fetch(`/api/auth/tenants${query}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : { tenants: [] }))
-      .then((d: { tenants?: LoginTenant[] }) => {
+      .then((d: { tenants?: LoginTenant[]; selected?: string | null }) => {
         if (!alive) return;
         const list = Array.isArray(d.tenants) ? d.tenants : [];
         setTenants(list);
         if (list.length > 1) {
-          let saved = "";
-          try {
-            saved = window.localStorage.getItem(STORAGE_KEY) ?? "";
-          } catch {
-            /* 저장소를 못 쓰는 브라우저 — 첫 회사 */
+          const preferred = d.selected && list.some((t) => t.tenantId === d.selected) ? d.selected : saved;
+          const chosen = list.some((t) => t.tenantId === preferred) ? preferred : list[0].tenantId;
+          setTenantIdState(chosen);
+          // 링크로 고른 회사도 기억한다(비밀번호 변경·로그아웃 뒤 링크 없는 /login 에서 다시 고를 수 있게).
+          if (d.selected && chosen === d.selected) {
+            try {
+              window.localStorage.setItem(STORAGE_KEY, chosen);
+            } catch {
+              /* 기억하지 못해도 로그인은 된다 */
+            }
           }
-          setTenantIdState(list.some((t) => t.tenantId === saved) ? saved : list[0].tenantId);
         }
       })
       .catch(() => undefined);

@@ -190,7 +190,16 @@
             "coalesce(day, '')"
           ],
           "where": null,
-          "action": "safe"
+          "action": "scope",
+          "to": [
+            "tenant_id",
+            "budget_id",
+            "ym",
+            "kind",
+            "pct",
+            "coalesce(day, '')"
+          ],
+          "why": "budget_id = 코드 고정 'budget-org'"
         }
       ],
       "personColumns": [],
@@ -208,7 +217,7 @@
       "pk": [
         "budget_id"
       ],
-      "pkAction": "keep",
+      "pkAction": "composite (tenant_id, budget_id) — 전체 예산 budget_id='budget-org'(lib/ai/budget.ts)",
       "naturalKeys": [],
       "personColumns": [],
       "seededIn": [
@@ -478,7 +487,14 @@
             "dept_head"
           ],
           "where": null,
-          "action": "safe"
+          "action": "scope",
+          "to": [
+            "tenant_id",
+            "form_id",
+            "coalesce(user_id, '')",
+            "dept_head"
+          ],
+          "why": "부서장 전결 규칙은 user_id 가 NULL"
         }
       ],
       "personColumns": [
@@ -1159,7 +1175,7 @@
       "pk": [
         "id"
       ],
-      "pkAction": "keep",
+      "pkAction": "composite (tenant_id, id) — 단일 행 id='default'(lib/adt/settings.ts)",
       "naturalKeys": [],
       "personColumns": [],
       "seededIn": [
@@ -2824,7 +2840,7 @@
       "pk": [
         "profile_id"
       ],
-      "pkAction": "keep",
+      "pkAction": "composite (tenant_id, profile_id) — 단일 행 profile_id='default'(lib/company/profile.ts)",
       "naturalKeys": [],
       "personColumns": [
         "updated_by"
@@ -3411,7 +3427,13 @@
             "label"
           ],
           "where": null,
-          "action": "safe"
+          "action": "scope",
+          "to": [
+            "tenant_id",
+            "type_id",
+            "label"
+          ],
+          "why": "type_id = 회사별 분류 ID"
         },
         {
           "name": "contract_service_subtypes_tk_subtype_id",
@@ -7029,7 +7051,7 @@
       "pk": [
         "id"
       ],
-      "pkAction": "keep",
+      "pkAction": "composite (tenant_id, id) — 단일 행 id='default'(lib/approval/leave.ts)",
       "naturalKeys": [],
       "personColumns": [],
       "seededIn": [
@@ -7643,7 +7665,7 @@
       "pk": [
         "id"
       ],
-      "pkAction": "keep",
+      "pkAction": "composite (tenant_id, id) — 단일 행 id='default'(lib/approval/meal-return.ts)",
       "naturalKeys": [],
       "personColumns": [
         "updated_by"
@@ -8238,7 +8260,15 @@
             "coalesce(scope_dept_id, '__null__')"
           ],
           "where": null,
-          "action": "safe"
+          "action": "scope",
+          "to": [
+            "tenant_id",
+            "template_id",
+            "permission_key",
+            "scope_kind",
+            "coalesce(scope_dept_id, '__null__')"
+          ],
+          "why": "template_id = 코드 고정 tpl-*"
         }
       ],
       "personColumns": [],

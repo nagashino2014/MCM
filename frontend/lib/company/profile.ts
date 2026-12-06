@@ -1,6 +1,5 @@
 import crypto from "node:crypto";
-import { currentTenant, getDb, rowsToObjects, withDbWrite } from "@/lib/db";
-import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
 
 /*
  * 회사 프로필(079) — 자사 일반현황·연혁·면허/인증 보유현황.
@@ -107,18 +106,10 @@ function parseJson<T>(value: unknown, fallback: T): T {
 }
 
 /**
- * 회사 프로필 행 조건(멀티 테넌트 MT-2) — 연결의 회사 값(app.tenant_id, lib/db.ts)으로 그 회사 행만.
- * 회사별 키 전환(MT-3) 전에는 'default' 행이 하나(KESI)라 다른 회사는 빈 프로필을 본다.
+ * 회사 프로필 행 조건(멀티 테넌트) — 연결의 회사 값(app.tenant_id, lib/db.ts)으로 그 회사 행만.
+ * 회사마다 자기 'default' 행을 가진다(키 (tenant_id, profile_id), 393·394). 새 회사 행은 개설 스크립트가 넣는다.
  */
 const PROFILE_ROW = "profile_id = 'default' AND tenant_id = current_setting('app.tenant_id', true)";
-
-/** 다른 회사의 프로필 저장은 MT-3(키에 회사 포함) 뒤에 연다 — 지금 'default' 행에 쓰면 KESI 행을 덮는다. */
-async function assertProfileWritable(): Promise<void> {
-  const { tenantId } = await currentTenant();
-  if (tenantId !== DEFAULT_TENANT_ID) {
-    throw new Error("이 회사의 회사 프로필은 아직 저장할 수 없습니다(회사별 저장 전환 준비 중). 관리자에게 문의하세요.");
-  }
-}
 
 export async function getCompanyProfile(): Promise<CompanyProfile> {
   const db = await getDb();
@@ -179,7 +170,6 @@ export async function saveCreditImage(params: {
   bytes: Uint8Array;
   actorUserId: string | null;
 }): Promise<{ storageKey: string; fileName: string }> {
-  await assertProfileWritable();
   const { putContractDocument, sanitizeFilename } = await import("@/lib/storage/contract-document-storage");
   const fileName = sanitizeFilename(params.fileName) || "credit-image.png";
   const storageKey = ["company", "credit-rating", fileName].join("/");
@@ -199,7 +189,6 @@ export async function saveCompanyProfile(
     Partial<Pick<CompanyProfile, "website" | "email" | "vision" | "slogan">>,
   actorUserId: string | null
 ): Promise<void> {
-  await assertProfileWritable();
   const now = new Date().toISOString();
   // 회사소개서 필드(310)는 보낸 값만 바꾼다 — 값을 모르는 호출이 빈 문자열로 덮지 않게 NULL 이면 기존 값 유지.
   const optional = (v: string | undefined) => (v === undefined ? null : s(v));
@@ -209,7 +198,7 @@ export async function saveCompanyProfile(
          (profile_id, company_name, ceo_name, biz_reg_no, corp_reg_no, address, phone, fax,
           biz_field, founded_ym, main_business, credit, finance, updated_by, updated_at)
        VALUES ('default', $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12::jsonb, $13, $14)
-       ON CONFLICT (profile_id) DO UPDATE SET
+       ON CONFLICT (tenant_id, profile_id) DO UPDATE SET
          company_name = EXCLUDED.company_name,
          ceo_name = EXCLUDED.ceo_name,
          biz_reg_no = EXCLUDED.biz_reg_no,

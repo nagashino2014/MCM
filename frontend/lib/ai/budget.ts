@@ -116,7 +116,7 @@ export async function upsertBudget(input: BudgetInput): Promise<AiBudget> {
     await db.run(
       `INSERT INTO ai_budgets (budget_id, scope, label, monthly_limit_usd, warn_pcts, action, recipients, enabled, created_at, updated_at)
        VALUES ($1, $2, $3, $4, $5::integer[], $6, $7::text[], $8, $9, $9)
-       ON CONFLICT (budget_id) DO UPDATE SET
+       ON CONFLICT (tenant_id, budget_id) DO UPDATE SET
          scope = EXCLUDED.scope, label = EXCLUDED.label, monthly_limit_usd = EXCLUDED.monthly_limit_usd,
          warn_pcts = EXCLUDED.warn_pcts, action = EXCLUDED.action, recipients = EXCLUDED.recipients,
          enabled = EXCLUDED.enabled, updated_at = EXCLUDED.updated_at`,

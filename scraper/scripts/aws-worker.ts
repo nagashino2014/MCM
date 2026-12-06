@@ -11,7 +11,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import fs from "node:fs";
 import os from "node:os";
-import { connectQualityDb } from "../lib/facility-quality/postgres";
+import { connectQualityDb, qualityTenant } from "../lib/facility-quality/postgres";
 import { processQualityRun } from "../lib/facility-enrichment/runner";
 import { processContactSearch } from "../lib/contact-import/search";
 import { resolveWorkerBackendUrl } from "../lib/worker-backend";
@@ -28,6 +28,22 @@ interface QueueMessage {
   backendUrl?: string;
   dryRun?: boolean;
   parseOnly?: ParseCategory;
+  /** 요청한 회사·그룹(MT-4). 이 필드가 없는 옛 메시지는 기존 회사(kesi)로 처리한다. */
+  tenantId?: string;
+  groupId?: string;
+}
+
+type RuntimeDb = ReturnType<typeof connectQualityDb>;
+
+/** 회사마다 연결 풀 하나 — 한 번의 drain 이 여러 회사의 작업을 처리할 수 있다. */
+const runtimeDbs = new Map<string, RuntimeDb>();
+async function runtimeDbFor(body: QueueMessage): Promise<RuntimeDb> {
+  const tenant = qualityTenant(body.tenantId, body.groupId);
+  const key = tenant.tenantId + "|" + tenant.groupId;
+  let db = runtimeDbs.get(key);
+  if (!db) { db = connectQualityDb(tenant); runtimeDbs.set(key, db); }
+  await db.ready;
+  return db;
 }
 
 const QUEUE_URL = process.env.MCM_JOB_QUEUE_URL;
@@ -86,7 +102,7 @@ function runCliCollect(message: QueueMessage): Promise<void> {
   });
 }
 
-async function pollOnce(runtimeDb: ReturnType<typeof connectQualityDb>): Promise<boolean> {
+async function pollOnce(): Promise<boolean> {
   const aws = await loadAwsSqs();
   const client = new aws.SQSClient({ region: REGION });
   const received = await client.send(
@@ -110,9 +126,11 @@ async function pollOnce(runtimeDb: ReturnType<typeof connectQualityDb>): Promise
   }, 60000);
   try {
     if (body.type === "facility-enrich") {
+      const runtimeDb = await runtimeDbFor(body);
       if (!body.runId || !/^[a-f0-9-]{36}$/.test(body.runId)) throw new Error("Invalid facility quality run ID");
       await processQualityRun(runtimeDb.db, runtimeDb.tx, body.runId);
     } else if (body.type === "contact-import-search") {
+      const runtimeDb = await runtimeDbFor(body);
       const result = await processContactSearch(runtimeDb.db, runtimeDb.tx);
       console.log(`[worker] contact search processed=${result.processed} stopped=${result.stopped.join(",")}`);
     } else if (body.type === "collect" || body.type === "parse") await runCliCollect(body);
@@ -131,17 +149,17 @@ async function pollOnce(runtimeDb: ReturnType<typeof connectQualityDb>): Promise
 }
 
 async function main() {
-  const runtimeDb = connectQualityDb();
+  // 기동 때 기본 연결의 역할 검사를 먼저 해 둔다(설정 오류를 첫 작업 전에 드러낸다).
+  await runtimeDbFor({ jobId: "startup", type: "facility-enrich", config: null });
   try {
-    await runtimeDb.ready;
     const once = process.argv.includes("--once");
     const drain = process.argv.includes("--drain");
     do {
-      const processed = await pollOnce(runtimeDb);
+      const processed = await pollOnce();
       if (drain && !processed) break;
     } while (!once);
   } finally {
-    await runtimeDb.close();
+    await Promise.all([...runtimeDbs.values()].map(db => db.close()));
   }
 }
 

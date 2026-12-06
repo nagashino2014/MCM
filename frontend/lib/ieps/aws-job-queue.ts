@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import type { CollectionConfig } from "./types";
 import type { ParseCategory } from "./job-runner";
 import { resolveJobBackendUrl } from "./job-backend-url";
+import { currentTenant } from "@/lib/db";
 
 export type AwsJobType = "collect" | "parse" | "facility-enrich" | "contact-import-search";
 
@@ -54,11 +55,15 @@ export async function enqueueAwsJob(request: AwsJobRequest): Promise<AwsQueuedJo
 
   const jobId = crypto.randomUUID();
   const backendUrl = resolveJobBackendUrl(request.backendUrl);
+  // 멀티 테넌트(MT-4): 워커가 요청한 회사·그룹으로 DB 세션을 맞춘다(392 엄격 전환 뒤 필수).
+  const { tenantId, groupId } = await currentTenant();
   const messageBody = JSON.stringify({
     jobId,
     requestedAt: new Date().toISOString(),
     ...request,
     backendUrl,
+    tenantId,
+    groupId,
   });
 
   const aws = await import("@aws-sdk/client-sqs");

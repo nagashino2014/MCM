@@ -207,7 +207,12 @@ async function copyFiles(keys, from, to) {
 // ── 본체 ─────────────────────────────────────────────────────────────────────
 async function main() {
   const args = parseArgs(process.argv.slice(2));
-  const client = new pg.Client(args.databaseUrl ? { connectionString: args.databaseUrl } : {});
+  // PG* 접속(터널)은 개설 스크립트·앱과 같은 TLS — 암호화하되 터널 주소(localhost)라 인증서 이름 검증은 하지 않는다.
+  const client = new pg.Client(
+    args.databaseUrl
+      ? { connectionString: args.databaseUrl }
+      : { ssl: process.env.PGSSLMODE === "disable" ? false : { rejectUnauthorized: false } }
+  );
   await client.connect();
   const report = { blockers: [], warnings: [], moved: [], deleted: [], kept: [], conflicts: [], catalog: null, files: null };
   const today = kstToday();

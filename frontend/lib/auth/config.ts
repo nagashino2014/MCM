@@ -15,6 +15,7 @@ import { loadPermissionSummary } from "./rbac";
 import { DEFAULT_TENANT_ID, isValidTenantId, runWithTenant } from "@/lib/tenant/context";
 import { resolveLoginTenant } from "@/lib/tenant/login-tenants";
 import { currentDisabledFeatures } from "@/lib/tenant/features";
+import { movedToOtherTenant } from "@/lib/tenant/transfer-guard";
 
 declare module "next-auth" {
   interface Session {
@@ -118,6 +119,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 async function jwtInTenant({ token, user, trigger }: { token: import("next-auth/jwt").JWT; user?: unknown; trigger?: string }) {
   // edge config 에 정의된 user 매핑 그대로 호출
   const t = token as Record<string, unknown>;
+  // 다른 회사로 소속을 옮긴 계정의 옛 회사 세션은 끝낸다(멀티 테넌트 §6-2, 396) — 다음 로그인에서 새 회사를 고른다.
+  if (!user && typeof t.userId === "string" && (await movedToOtherTenant(t.userId, String(t.tenantId ?? "")))) {
+    return null;
+  }
   if (user) {
     const u = user as { id?: string; role?: Role; status?: UserStatus; mustChangePassword?: boolean; rememberMe?: boolean };
     if (u.id) t.userId = u.id;

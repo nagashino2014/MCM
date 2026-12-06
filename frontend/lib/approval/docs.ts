@@ -16,7 +16,7 @@ import { generateDocSummary } from "@/lib/approval/summarize";
 import { assignManualDocNo, markLetterPendingOnApproval } from "@/lib/letter/store";
 import { assignManualNoticeNo } from "@/lib/notice/store";
 import { assignManualQuoteNo, markQuotePendingOnApproval, resolveQuoteVersion } from "@/lib/quote/store";
-import { quoteNoLabelFor } from "@/lib/contracts/service-categories-server";
+import { assertServiceSelection, quoteNoLabelFor } from "@/lib/contracts/service-categories-server";
 import { markAgreementApproved, markAgreementDraftSendable, resolveAgreementVersion } from "@/lib/agreement/store";
 import { docStageOf, isDraftSent } from "@/lib/approval/doc-stage";
 import { runFormActionsForDoc } from "@/lib/approval/actions";
@@ -356,16 +356,32 @@ export async function saveDoc(params: {
   // 초안 송부 잠금 표지는 서버만 기록한다(336) — 클라이언트가 보낸 값은 버린다
   if (staged) delete fieldValues.draft_sent_at;
   await withDbWrite(async (txn) => {
+    let prevFieldValues: unknown = null;
     if (params.docId) {
       const owned = rowsToObjects(
         await txn.exec(`SELECT drafter_user_id, status, field_values FROM approval_docs WHERE doc_id = $1`, [params.docId])
       );
       if (!owned.length) throw new Error("문서를 찾을 수 없습니다.");
+      prevFieldValues = owned[0].field_values;
       if (String(owned[0].drafter_user_id) !== params.actorUserId) throw new Error("본인 기안만 수정할 수 있습니다.");
       if (!["draft", "rejected"].includes(String(owned[0].status))) throw new Error("작성중/반려 문서만 수정할 수 있습니다.");
       if (staged && isDraftSent(owned[0].field_values as Record<string, unknown> | null)) {
         throw userError("발주처에 송부한 초안은 고칠 수 없습니다 — [새 버전]으로 수정본을 만드세요.", 409);
       }
+    }
+    // 견적 분류는 현재 회사의 사용 중 분류만(이미 저장된 값은 그대로 허용) — 멀티 테넌트 §6-1
+    if (params.formId === QUOTE_FORM_ID) {
+      let prev: Record<string, unknown> = {};
+      try {
+        prev = (typeof prevFieldValues === "string" ? JSON.parse(prevFieldValues) : prevFieldValues ?? {}) as Record<string, unknown>;
+      } catch {
+        prev = {};
+      }
+      await assertServiceSelection(
+        { type: fieldValues.service_type as string | null, subtype: fieldValues.service_subtype as string | null },
+        { type: prev.service_type as string | null, subtype: prev.service_subtype as string | null },
+        txn
+      );
     }
     // 견적 재견적(269) — 같은 용역 건의 상신된 버전 max+1 을 저장마다 재계산해 기안 시 자동 버전업
     if (params.formId === QUOTE_FORM_ID && typeof fieldValues.quote_root_doc_id === "string" && fieldValues.quote_root_doc_id) {

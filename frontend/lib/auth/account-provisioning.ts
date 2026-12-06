@@ -12,6 +12,7 @@ import { recordAuditLogInline } from "./audit";
 import { syncSalesStaffGrants } from "@/lib/sales/staff-access";
 import { computeEmployeeNo } from "../admin/employee-no";
 import { hashPassword } from "./password";
+import { mailLocalPartTaken } from "@/lib/mail/tenant-resolve";
 
 export interface ProvisionResult {
   userId: string;
@@ -64,12 +65,15 @@ export async function provisionAccountForEmployee(
     }
 
     // 이메일 로컬파트 — 충돌(이미 동일 email_local 보유) 시 사번 전용으로 NULL.
+    //   주소는 두 회사가 같은 도메인을 쓰므로 다른 회사 사용자·메일함·별칭까지 본다(395, §6-3).
+    //   RLS 아래 users 조회는 자기 회사만 보여 전역 고유 인덱스(idx_users_email_local)에 걸려 발급 전체가 실패했다.
     let emailLocal = localPartOf(emp.email as string | null);
     if (emailLocal) {
-      const conflict = rowsToObjects(
-        await db.exec("SELECT user_id FROM users WHERE email_local = $1 LIMIT 1", [emailLocal])
-      );
-      if (conflict.length) emailLocal = null;
+      const taken = await mailLocalPartTaken(emailLocal, null, db);
+      const conflict =
+        taken ??
+        rowsToObjects(await db.exec("SELECT user_id FROM users WHERE email_local = $1 LIMIT 1", [emailLocal])).length > 0;
+      if (conflict) emailLocal = null;
     }
 
     const userId = "u_" + crypto.randomBytes(8).toString("hex");

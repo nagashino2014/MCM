@@ -83,25 +83,46 @@ export function isTechnicalByGrade(envGrade: string): boolean {
   return TECHNICAL_ENV_GRADES.includes(envGrade.trim());
 }
 
-export async function listCatalogPeople(): Promise<CatalogPerson[]> {
-  const db = await getDb();
-  const rows = rowsToObjects(
-    await db.exec(
-      `SELECT e.employee_id, e.name, e.dept_id, d.dept_name, p.position_name, p.rank_order,
-              COALESCE(e.env_grade, '') AS env_grade, COALESCE(e.eng_grade, '') AS eng_grade,
-              COALESCE(e.hired_at, '') AS hired_at, e.photo_public_path,
+/*
+ * 다른 회사로 옮긴 사람(멀티 테넌트 §6-2, 396 catalog_retained_people) — 소속 이동 도구가 이동 시점의 인사 스냅숏을 남기면
+ * 재직자와 똑같이 싣는다(노출·구획·순서는 이 회사에 남은 인물 노출 설정을 그대로 쓴다). 396 미적용이면 재직자만.
+ */
+const PEOPLE_SELECT = `SELECT x.employee_id, x.name, x.dept_id, x.dept_name, x.position_name, x.rank_order,
+              x.env_grade, x.eng_grade, x.hired_at, x.photo_public_path,
               (m.employee_id IS NOT NULL) AS has_meta,
               m.display_override, m.section_override, m.order_no, m.role_label, m.bio_short, m.edu_override, m.cert_override, m.photo_consent, m.photo_asset_id, m.tech_override,
               (SELECT MAX(rank_order) FROM positions WHERE position_name = $1) AS manager_rank
-         FROM employee_profiles e
-         LEFT JOIN departments d ON d.dept_id = e.dept_id
-         LEFT JOIN positions p ON p.position_id = e.position_id
-         LEFT JOIN catalog_people_meta m ON m.employee_id = e.employee_id
-        WHERE COALESCE(e.status, 'active') = 'active'
-        ORDER BY m.order_no ASC NULLS LAST, p.rank_order DESC NULLS LAST, e.hired_at ASC NULLS LAST, e.name ASC`,
-      [MANAGER_POSITION_NAME]
-    )
-  );
+         FROM (
+           SELECT e.employee_id, e.name, e.dept_id, d.dept_name, p.position_name, p.rank_order,
+                  COALESCE(e.env_grade, '') AS env_grade, COALESCE(e.eng_grade, '') AS eng_grade,
+                  COALESCE(e.hired_at, '') AS hired_at, e.photo_public_path
+             FROM employee_profiles e
+             LEFT JOIN departments d ON d.dept_id = e.dept_id
+             LEFT JOIN positions p ON p.position_id = e.position_id
+            WHERE COALESCE(e.status, 'active') = 'active'
+           /*RETAINED*/
+         ) x
+         LEFT JOIN catalog_people_meta m ON m.employee_id = x.employee_id
+        ORDER BY m.order_no ASC NULLS LAST, x.rank_order DESC NULLS LAST, x.hired_at ASC NULLS LAST, x.name ASC`;
+const RETAINED_UNION = `UNION ALL
+           SELECT r.employee_id, r.name, NULL, r.dept_name, r.position_name, r.rank_order,
+                  COALESCE(r.env_grade, ''), COALESCE(r.eng_grade, ''), COALESCE(r.hired_at, ''), r.photo_public_path
+             FROM catalog_retained_people r
+            WHERE r.status = 'active' AND NOT EXISTS (SELECT 1 FROM employee_profiles e2 WHERE e2.employee_id = r.employee_id)`;
+
+/** 표가 없으면(마이그레이션 전) 42P01 — 그 경우만 대체 경로로 간다. */
+export const isMissingRelation = (err: unknown): boolean => (err as { code?: string })?.code === "42P01";
+
+export async function listCatalogPeople(): Promise<CatalogPerson[]> {
+  const db = await getDb();
+  let raw;
+  try {
+    raw = await db.exec(PEOPLE_SELECT.replace("/*RETAINED*/", RETAINED_UNION), [MANAGER_POSITION_NAME]);
+  } catch (err) {
+    if (!isMissingRelation(err)) throw err; // 396 전
+    raw = await db.exec(PEOPLE_SELECT.replace("/*RETAINED*/", ""), [MANAGER_POSITION_NAME]);
+  }
+  const rows = rowsToObjects(raw);
   return rows.map((r) => {
     const deptId = r.dept_id != null ? String(r.dept_id) : null;
     const rankOrder = r.rank_order != null ? Number(r.rank_order) : null;
@@ -200,10 +221,15 @@ export async function savePersonMeta(employeeId: string, patch: PersonMetaPatch,
     params.push(s(patch.photoAssetId) || null);
     sets.push(`photo_asset_id = (SELECT asset_id FROM catalog_assets WHERE asset_id = $${params.length})`);
   }
+  // 다른 회사로 옮긴 사람(396 스냅숏)도 노출 설정을 만들 수 있다 — 396 전이면 재직자만.
+  const hasRetained = rowsToObjects(
+    await (await getDb()).exec(`SELECT to_regclass('catalog_retained_people') IS NOT NULL AS ok`)
+  )[0]?.ok === true;
   await withDbWrite(async (txn) => {
     await txn.run(
       `INSERT INTO catalog_people_meta (employee_id, updated_by, updated_at)
        SELECT employee_id, $3, $2 FROM employee_profiles WHERE employee_id = $1
+       ${hasRetained ? "UNION SELECT employee_id, $3, $2 FROM catalog_retained_people WHERE employee_id = $1 AND status = 'active'" : ""}
        ON CONFLICT (employee_id) DO NOTHING`,
       params.slice(0, 3)
     );

@@ -5,6 +5,7 @@ import { authErrorToResponse, requirePermission } from "@/lib/auth/guards";
 import { recordAuditLogInline } from "@/lib/auth/audit";
 import { getContractDetail } from "@/lib/ieps/contracts";
 import { checkDateFields, dateFieldValue } from "@/lib/contracts/date-field";
+import { assertServiceSelection } from "@/lib/contracts/service-categories-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -43,6 +44,20 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
       "사전협의 통보일자": body.preconsultNotifiedAt,
     });
     if (dateError) return NextResponse.json({ error: dateError }, { status: 400 });
+    // 분류는 현재 회사의 사용 중 분류만(이미 저장된 값은 그대로 허용) — 멀티 테넌트 §6-1
+    if (body.serviceType !== undefined || body.serviceSubtype !== undefined) {
+      const prevSel = {
+        type: before.contract.service_type as string | null,
+        subtype: before.contract.service_subtype as string | null,
+      };
+      await assertServiceSelection(
+        {
+          type: body.serviceType !== undefined ? body.serviceType : prevSel.type,
+          subtype: body.serviceSubtype !== undefined ? body.serviceSubtype : prevSel.subtype,
+        },
+        prevSel
+      );
+    }
 
     await withContractTransactionWrite(contractId, null, async (db) => {
       const setClauses: string[] = [];

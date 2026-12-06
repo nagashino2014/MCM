@@ -21,6 +21,8 @@ import { buildMimeMessage, htmlToPlainText, type MimeAttachment } from "@/lib/ma
 import { putContractDocument, readContractDocument } from "@/lib/storage/contract-document-storage";
 import { getS3Client } from "@/lib/storage/logo-storage";
 import { describeStructure, parseMime, type StructNode } from "@/lib/mail/gateway/mime-tree";
+import { mailAddressTenants } from "@/lib/mail/tenant-resolve";
+import { DEFAULT_TENANT_ID, runWithTenant } from "@/lib/tenant/context";
 import {
   GwUserError,
   type FlagMode,
@@ -139,6 +141,22 @@ class RawCache {
   }
 }
 
+/**
+ * 세션 저장소 호출을 인증 때 정한 회사 문맥으로 감싼다(§6-3). 게이트웨이 소켓 콜백은 서버를 연 문맥(기존 회사)을
+ * 물려받으므로, 사용자를 첫 인자로 받는 메서드마다 그 사용자의 회사로 다시 들어간다. 인증은 스스로 회사를 정한다.
+ */
+export function tenantScopedStore(inner: GwStore): GwStore {
+  return new Proxy(inner, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      if (typeof value !== "function") return value;
+      if (prop === "authenticate") return value.bind(target);
+      return (user: GwUser, ...rest: unknown[]) =>
+        runWithTenant(user?.tenantId ?? DEFAULT_TENANT_ID, () => value.call(target, user, ...rest));
+    },
+  });
+}
+
 export class PgGatewayStore implements GwStore {
   private authCache = new Map<string, { appPasswordId: string; expires: number }>();
   private accessLogged = new Map<string, number>();
@@ -148,10 +166,22 @@ export class PgGatewayStore implements GwStore {
 
   // ── 인증 ──────────────────────────────────────────────────────────
 
+  /**
+   * 회사 판정(§6-3): 두 회사가 같은 도메인을 쓰므로 로그인 주소 하나로 회사를 정하고(395), 기능 켜짐·잠금·메일함 조회·
+   * 앱 비밀번호 확인을 모두 그 회사 문맥에서 한다. 판정 못 한 주소는 기존 회사에서 확인한다(없는 주소 → invalid).
+   */
   async authenticate(username: string, password: string, ip: string, proto: GwProto): Promise<GwAuthResult> {
+    const uname = String(username ?? "").trim().toLowerCase();
+    if (!uname.includes("@") || uname.length > 254) {
+      return runWithTenant(DEFAULT_TENANT_ID, () => this.authenticateIn(DEFAULT_TENANT_ID, uname, password, ip, proto));
+    }
+    const tenantId = (await mailAddressTenants([uname])).get(uname) ?? DEFAULT_TENANT_ID;
+    return runWithTenant(tenantId, () => this.authenticateIn(tenantId, uname, password, ip, proto));
+  }
+
+  private async authenticateIn(tenantId: string, uname: string, password: string, ip: string, proto: GwProto): Promise<GwAuthResult> {
     const cfg = await getExternalClientConfig();
     if (!cfg.enabled) return { ok: false, reason: "disabled" };
-    const uname = String(username ?? "").trim().toLowerCase();
     const throttleKey = `mailgw:${uname}`;
     if (!uname.includes("@") || uname.length > 254) return { ok: false, reason: "invalid" };
     if (await isLoginBlocked(throttleKey, ip)) return { ok: false, reason: "blocked" };
@@ -207,6 +237,7 @@ export class PgGatewayStore implements GwStore {
       displayName: r.display_name != null ? String(r.display_name) : String(r.address),
       sendAddresses: await this.sendAddresses(String(r.mailbox_id), String(r.address).toLowerCase()),
       appPasswordId,
+      tenantId,
     };
     await this.noteUse(user, ip, proto);
     return { ok: true, user };

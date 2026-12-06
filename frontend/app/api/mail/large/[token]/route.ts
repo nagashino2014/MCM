@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { resolveLargeAttachmentDownload } from "@/lib/mail/large-attachments";
-import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { DEFAULT_TENANT_ID, runWithTenant } from "@/lib/tenant/context";
+import { mailLargeAttachmentTenant } from "@/lib/mail/tenant-resolve";
 import { fixedTenantRoute } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
@@ -32,5 +33,9 @@ async function handleGET(_req: NextRequest, { params }: { params: Promise<{ toke
   }
 }
 
-// 회사 문맥(멀티 테넌트 MT-2): 외부 수신자의 대용량 첨부 내려받기(세션 없음) — MT-4 엄격 RLS 전에 토큰→회사 판정으로 바꾼다. 그 전까지 기존 회사로 고정.
-export const GET = fixedTenantRoute(DEFAULT_TENANT_ID, handleGET);
+// 회사 문맥: 그 첨부의 회사(395 — 토큰은 무작위·전역 유일). 없는 토큰은 기존 회사 문맥에서 "없음"으로 끝난다.
+export const GET = fixedTenantRoute(DEFAULT_TENANT_ID, async (req: NextRequest, ctx: { params: Promise<{ token: string }> }) => {
+  const { token } = await ctx.params;
+  const tenantId = (await mailLargeAttachmentTenant(String(token ?? ""))) ?? DEFAULT_TENANT_ID;
+  return runWithTenant(tenantId, () => handleGET(req, ctx));
+});

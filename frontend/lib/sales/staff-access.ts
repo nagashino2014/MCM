@@ -6,7 +6,9 @@
 //   - 지정에서 빠진 계정 → 회수(revoked_at)
 // 메뉴 노출은 세션 권한 요약(JWT)을 쓰므로 대상자가 다시 로그인해야 반영되고, API 판정은 즉시 반영된다.
 
-import { rowsToObjects, type PgDatabase } from "@/lib/db";
+import { rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
+import { runWithTenant } from "@/lib/tenant/context";
+import { otherGroupTenantIds } from "@/lib/tenant/group-directory";
 
 export const SALES_STAFF_TEMPLATE_ID = "tpl-sales-staff";
 
@@ -59,4 +61,27 @@ export async function syncSalesStaffGrants(db: PgDatabase, actorUserId: string |
   ).length;
 
   return { granted, revoked };
+}
+
+/**
+ * 같은 그룹의 다른 회사에서도 동기화한다(멀티 테넌트 §3-4) — 영업 담당자 목록(sales_assignees)은 그룹 공유지만
+ * 권한 부여는 회사 소유라, 다른 그룹사 직원의 영업 메뉴 권한은 그 회사 문맥에서만 줄 수 있다.
+ * 각 회사는 자기 직원에게만 부여·회수한다. 지정 트랜잭션이 끝난 뒤 부르고, 실패는 기록만 한다(지정 자체는 유지).
+ */
+export async function syncSalesStaffGrantsInGroup(): Promise<void> {
+  let tenants: string[] = [];
+  try {
+    tenants = await otherGroupTenantIds();
+  } catch (err) {
+    console.error("[sales-staff] 그룹사 목록 조회 실패", err);
+    return;
+  }
+  for (const tenantId of tenants) {
+    try {
+      // 부여자(assigned_by)는 비운다 — 지정한 사람의 계정은 다른 회사 표에 없다.
+      await runWithTenant(tenantId, () => withDbWrite((db) => syncSalesStaffGrants(db, null)));
+    } catch (err) {
+      console.error(`[sales-staff] ${tenantId} 동기화 실패`, err);
+    }
+  }
 }

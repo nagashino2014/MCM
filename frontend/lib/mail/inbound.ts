@@ -23,6 +23,8 @@ import { cleanSnippet, htmlToPlainText } from "@/lib/mail/mime";
 import { isSpamFor } from "@/lib/mail/spam";
 import { applySenderRuleToNewMail, senderCategoryFor } from "@/lib/mail/sender-rules";
 import { mailPushSkipReason, notifyNewInboxMails, type InboxMailForPush } from "@/lib/mail/inbound-push";
+import { groupAddressesByTenant } from "@/lib/mail/tenant-resolve";
+import { runWithTenant } from "@/lib/tenant/context";
 
 let sqs: InstanceType<typeof SQSClient> | null = null;
 let cachedQueueUrl: string | null = null;
@@ -188,7 +190,8 @@ async function resolveRecipients(destinations: string[]): Promise<TargetMailbox[
   // 별칭/배포리스트 fan-out.
   const aliases = rowsToObjects(
     await db.exec(
-      `SELECT target_mailbox_ids FROM mail_aliases WHERE alias_local = ANY($1::text[]) AND active = 1`,
+      `SELECT target_mailbox_ids FROM mail_aliases
+        WHERE alias_local = ANY($1::text[]) AND active = 1 AND tenant_id = app_tenant_id()`,
       [localArr]
     )
   );
@@ -358,7 +361,8 @@ export async function processInboundBatch(): Promise<InboundTickResult> {
   if (!messages.length) return { polled: 0, stored: 0 };
 
   let stored = 0;
-  const pushQueue: InboxMailForPush[] = [];
+  // 새 메일 푸시는 받는 사람 회사 문맥으로 보낸다(푸시 토큰·알림 설정은 회사 소유).
+  const pushByTenant = new Map<string, InboxMailForPush[]>();
   for (const m of messages) {
     try {
       const notif = parseNotification(m.Body ?? "");
@@ -367,8 +371,15 @@ export async function processInboundBatch(): Promise<InboundTickResult> {
         await deleteMsg(queueUrl, m.ReceiptHandle);
         continue;
       }
-      const targets = await resolveRecipients(notif.destination);
-      if (!targets.length) {
+      // 수신 큐는 회사 공용 — 받는 주소마다 회사를 정하고(395, §6-3) 그 회사 문맥에서 메일함을 찾고 저장한다.
+      //   한 메일이 두 회사 주소로 오면 회사마다 따로 저장된다. 회사를 못 정한 주소는 기존 회사 판정으로 넘긴다.
+      const groups = await groupAddressesByTenant(notif.destination);
+      const plan: Array<{ tenantId: string; targets: TargetMailbox[] }> = [];
+      for (const [tenantId, addrs] of groups) {
+        const targets = await runWithTenant(tenantId, () => resolveRecipients(addrs));
+        if (targets.length) plan.push({ tenantId, targets });
+      }
+      if (!plan.length) {
         // 우리 메일함에 해당 수신자 없음 → 영구, 삭제.
         console.warn("[mail-inbound] 수신자 mailbox 없음", notif.destination);
         await deleteMsg(queueUrl, m.ReceiptHandle);
@@ -376,8 +387,14 @@ export async function processInboundBatch(): Promise<InboundTickResult> {
       }
       const raw = await fetchRawMime(notif.bucketName, notif.objectKey);
       const parsed = await simpleParser(raw);
-      for (const t of targets) {
-        if (await storeForMailbox(t, parsed, notif, pushQueue)) stored++;
+      for (const { tenantId, targets } of plan) {
+        const pushQueue = pushByTenant.get(tenantId) ?? [];
+        pushByTenant.set(tenantId, pushQueue);
+        await runWithTenant(tenantId, async () => {
+          for (const t of targets) {
+            if (await storeForMailbox(t, parsed, notif, pushQueue)) stored++;
+          }
+        });
       }
       await deleteMsg(queueUrl, m.ReceiptHandle);
     } catch (err) {
@@ -386,7 +403,9 @@ export async function processInboundBatch(): Promise<InboundTickResult> {
     }
   }
   // 새 메일 푸시 — 적재가 끝난 뒤 fire-and-forget(발송 실패·지연이 수신 처리를 막지 않는다).
-  if (pushQueue.length) void notifyNewInboxMails(pushQueue);
+  for (const [tenantId, pushQueue] of pushByTenant) {
+    if (pushQueue.length) void runWithTenant(tenantId, () => notifyNewInboxMails(pushQueue));
+  }
   return { polled: messages.length, stored };
 }
 

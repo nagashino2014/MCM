@@ -16,6 +16,8 @@ export interface GwUser {
   sendAddresses: string[];
   displayName: string;
   appPasswordId: string;
+  /** 이 메일함의 회사(멀티 테넌트 §6-3) — 세션의 저장소 호출·발송을 이 회사 문맥으로 돌린다. 없으면 기존 회사. */
+  tenantId?: string;
 }
 
 export type GwAuthResult =

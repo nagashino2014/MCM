@@ -94,6 +94,25 @@ async function loadHrDetails(employeeIds: string[]): Promise<Map<string, HrDetai
   for (const r of rowsToObjects(career)) {
     out.get(s(r.employee_id))?.careers.push({ from: s(r.worked_from), to: s(r.worked_to), company: s(r.company_name), position: s(r.final_position) });
   }
+  // 다른 회사로 옮긴 사람(§6-2) — 인사 기록이 그 회사 소유라 안 보이므로 이동 시점 스냅숏(396)으로 채운다.
+  const empty = employeeIds.filter((id) => {
+    const d = out.get(id);
+    return d && !d.edu.length && !d.certs.length && !d.careers.length;
+  });
+  if (empty.length) {
+    try {
+      const kept = rowsToObjects(
+        await db.exec(`SELECT employee_id, hr_detail FROM catalog_retained_people WHERE status = 'active' AND employee_id = ANY($1)`, [empty])
+      );
+      for (const r of kept) {
+        const raw = typeof r.hr_detail === "string" ? JSON.parse(r.hr_detail) : r.hr_detail;
+        const d = (raw ?? {}) as Partial<HrDetail>;
+        out.set(s(r.employee_id), { edu: d.edu ?? [], certs: d.certs ?? [], careers: d.careers ?? [] });
+      }
+    } catch (err) {
+      if ((err as { code?: string })?.code !== "42P01") throw err; // 396 전
+    }
+  }
   return out;
 }
 

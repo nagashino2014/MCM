@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { recordOpen } from "@/lib/mail/receipts";
-import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
+import { DEFAULT_TENANT_ID, runWithTenant } from "@/lib/tenant/context";
+import { mailMessageTenant } from "@/lib/mail/tenant-resolve";
 import { fixedTenantRoute } from "@/lib/tenant/route-scope";
 
 export const runtime = "nodejs";
@@ -36,5 +37,8 @@ async function handleGET(req: NextRequest) {
   });
 }
 
-// 회사 문맥(멀티 테넌트 MT-2): 외부 수신자의 수신 확인 픽셀(세션 없음) — MT-4 엄격 RLS 전에 토큰→회사 판정으로 바꾼다. 그 전까지 기존 회사로 고정.
-export const GET = fixedTenantRoute(DEFAULT_TENANT_ID, handleGET);
+// 회사 문맥: 그 메일의 회사(395 — 메일 ID 는 무작위·전역 유일). 판정 실패여도 픽셀은 돌려준다(기존 회사로).
+export const GET = fixedTenantRoute(DEFAULT_TENANT_ID, async (req: NextRequest) => {
+  const tenantId = (await mailMessageTenant(String(req.nextUrl.searchParams.get("m") ?? "")).catch(() => null)) ?? DEFAULT_TENANT_ID;
+  return runWithTenant(tenantId, () => handleGET(req));
+});

@@ -303,6 +303,26 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
   };
   assert.deepEqual(await seen("ecocnm", "kesi-group"), { t: "ecocnm", n: 2, g: "kesi-group" });
   assert.deepEqual(await seen("rh-third", "rh-group"), { t: "rh-third", n: 1, g: "rh-group" }, "다른 그룹은 자기 그룹 사업장만");
+
+  // ── 로그인 회사(MT-5): 목록 = active·login_visible, 상단바 회사 이름은 회사가 둘 이상일 때만 ──
+  const { listLoginTenants, resolveLoginTenant, shellTenantName, clearLoginTenantCache } = await import("../lib/tenant/login-tenants");
+  const ecoBefore = (await admin.query(`SELECT status, login_visible FROM tenants WHERE tenant_id = 'ecocnm'`)).rows[0];
+  try {
+    await admin.query(`UPDATE tenants SET status = 'provisioning', login_visible = false WHERE tenant_id = 'ecocnm'`);
+    clearLoginTenantCache();
+    assert.deepEqual((await listLoginTenants()).map((t) => t.tenantId), ["kesi"]);
+    assert.equal(await resolveLoginTenant("ecocnm"), null, "개설 전 회사로는 로그인 불가");
+    assert.equal(await shellTenantName("kesi"), null, "회사 하나면 상단바 그대로");
+    await admin.query(`UPDATE tenants SET status = 'active', login_visible = true WHERE tenant_id = 'ecocnm'`);
+    clearLoginTenantCache();
+    assert.deepEqual(await listLoginTenants(), [{ tenantId: "kesi", name: "한국환경안전연구원" }, { tenantId: "ecocnm", name: "에코씨앤엠" }]);
+    assert.equal(await resolveLoginTenant("ecocnm"), "ecocnm");
+    assert.equal(await shellTenantName("ecocnm"), "에코씨앤엠");
+    assert.equal(await shellTenantName("rh-third"), "시험 회사", "목록 밖 회사는 회사 표의 이름");
+  } finally {
+    await admin.query(`UPDATE tenants SET status = $1, login_visible = $2 WHERE tenant_id = 'ecocnm'`, [ecoBefore.status, ecoBefore.login_visible]);
+    clearLoginTenantCache();
+  }
   } finally {
     // 실패해도 연결을 닫아 시험 프로세스가 멈추지 않게
     await cleanup().catch(() => undefined);

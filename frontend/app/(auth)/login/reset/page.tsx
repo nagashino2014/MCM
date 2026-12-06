@@ -1,6 +1,7 @@
 "use client";
 
 // 비밀번호 재설정(G-L) — 메일 링크(?token=)로 진입, 새 비밀번호 설정. 토큰은 30분·1회용.
+// 회사(멀티 테넌트 MT-5): 링크의 ?tenant= 를 그대로 보낸다(없으면 서버가 기존 회사로 본다).
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
@@ -21,6 +22,7 @@ function ResetForm() {
   const router = useRouter();
   const params = useSearchParams();
   const token = params.get("token") ?? "";
+  const tenantId = params.get("tenant") ?? "";
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -42,7 +44,7 @@ function ResetForm() {
       const r = await fetch("/api/auth/reset-confirm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, password }),
+        body: JSON.stringify({ token, password, tenantId }),
       });
       const d = await r.json().catch(() => ({}));
       if (!r.ok) {

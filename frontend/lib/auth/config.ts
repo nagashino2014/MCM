@@ -13,6 +13,7 @@ import type { Role, UserStatus } from "./users";
 import { edgeAuthConfig } from "./edge-config";
 import { loadPermissionSummary } from "./rbac";
 import { DEFAULT_TENANT_ID, isValidTenantId, runWithTenant } from "@/lib/tenant/context";
+import { resolveLoginTenant } from "@/lib/tenant/login-tenants";
 import { currentDisabledFeatures } from "@/lib/tenant/features";
 
 declare module "next-auth" {
@@ -72,10 +73,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         email: { label: "Email", type: "text" },
         password: { label: "Password", type: "password" },
         remember: { label: "Remember", type: "text" },
+        tenant: { label: "Tenant", type: "text" },
       },
       authorize: async (credentials, request) => {
-        // 로그인 회사 — MT-5 에서 로그인 화면의 회사 선택값을 받는다. 그 전까지는 기존 회사 하나.
-        const tenantId = DEFAULT_TENANT_ID;
+        // 로그인 회사(MT-5) — 로그인 화면에서 고른 회사. 값이 없으면 기존 회사, 목록에 없는 회사면 자격 불일치와 같게 실패.
+        const tenantId = await resolveLoginTenant(credentials?.tenant);
+        if (!tenantId) return null;
         // 웹/모바일 공유 검증 로직(verify-credentials.ts) — throttle·status·bcrypt 포함.
         const verified = await runWithTenant(tenantId, () =>
           verifyCredentials(

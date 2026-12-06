@@ -1,6 +1,7 @@
 "use client";
 
 // 아이디(사번)·비밀번호 찾기(G-L) — 탭 2종. 결과는 등록 이메일로 발송(계정 열거 방지 — 화면에는 항상 동일 안내).
+// 회사 선택(멀티 테넌트 MT-5): 로그인 화면과 같은 "회사" 상자 — 회사가 하나면 숨김.
 
 import { useState } from "react";
 import Link from "next/link";
@@ -8,6 +9,7 @@ import { ArrowLeft, KeyRound, MailCheck, UserSearch } from "lucide-react";
 import { CdButton } from "@/components/cdash/CdButton";
 import { CdInput } from "@/components/cdash/CdField";
 import { CdTabs } from "@/components/cdash/CdTabs";
+import { LoginTenantField, useLoginTenant } from "@/components/auth/LoginTenantField";
 
 type Tab = "id" | "pw";
 
@@ -19,6 +21,7 @@ export default function FindPage() {
   const [emailForPw, setEmailForPw] = useState("");
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
+  const tenant = useLoginTenant();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,13 +31,13 @@ export default function FindPage() {
         await fetch("/api/auth/find-id", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, email: emailForId }),
+          body: JSON.stringify({ name, email: emailForId, tenantId: tenant.tenantId }),
         });
       } else {
         await fetch("/api/auth/reset-request", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ loginId, email: emailForPw }),
+          body: JSON.stringify({ loginId, email: emailForPw, tenantId: tenant.tenantId }),
         });
       }
       setDone(true);
@@ -75,6 +78,7 @@ export default function FindPage() {
             onChange={setTab}
           />
           <form onSubmit={submit} className="flex flex-col gap-3.5">
+            <LoginTenantField state={tenant} />
             {tab === "id" ? (
               <>
                 <CdInput label="이름" required value={name} onChange={(e) => setName(e.target.value)} placeholder="홍길동" />

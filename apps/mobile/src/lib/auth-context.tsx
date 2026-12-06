@@ -10,6 +10,7 @@ import { API_BASE_URL } from "./config";
 import { saveTokens, clearTokens, getAccessToken } from "./tokens";
 import { apiJson, setUnauthorizedHandler } from "./api";
 import { kvClearUserData, kvGet, kvSet } from "./kv";
+import { LAST_TENANT_KEY } from "./login-tenants";
 import { unregisterPush } from "./push";
 
 const USER_KEY = "auth.user";
@@ -46,7 +47,8 @@ interface AuthState {
   login: (
     identifier: string,
     password: string,
-    opts?: { autoLogin?: boolean }
+    /** tenantId = 로그인 화면에서 고른 회사(MT-5). 비우면 서버가 기존 회사로 본다. */
+    opts?: { autoLogin?: boolean; tenantId?: string }
   ) => Promise<{ ok: boolean; error?: string }>;
   logout: () => Promise<void>;
 }
@@ -117,12 +119,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     })();
   }, []);
 
-  const login = useCallback(async (identifier: string, password: string, opts?: { autoLogin?: boolean }) => {
+  const login = useCallback(async (identifier: string, password: string, opts?: { autoLogin?: boolean; tenantId?: string }) => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/mobile/auth/login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ identifier, password }),
+        body: JSON.stringify({ identifier, password, ...(opts?.tenantId ? { tenantId: opts.tenantId } : {}) }),
       });
       if (!res.ok) {
         const d = (await res.json().catch(() => ({}))) as { error?: string };
@@ -138,6 +140,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       void kvSet(USER_KEY, d.user);
       void kvSet(AUTO_LOGIN_KEY, opts?.autoLogin !== false);
       void kvSet(LAST_ID_KEY, identifier);
+      if (opts?.tenantId) void kvSet(LAST_TENANT_KEY, opts.tenantId);
       setStatus("authed");
       return { ok: true };
     } catch {

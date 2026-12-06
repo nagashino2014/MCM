@@ -21,10 +21,12 @@ interface AppShellProps {
   perms: readonly string[];
   userName: string | null;
   userEmail: string | null;
+  /** 현재 회사 이름(멀티 테넌트 MT-5) — 로그인 목록 회사가 둘 이상일 때만 값이 있다. */
+  companyName?: string | null;
   children: React.ReactNode;
 }
 
-export function AppShell({ perms, userName, userEmail, children }: AppShellProps) {
+export function AppShell({ perms, userName, userEmail, companyName = null, children }: AppShellProps) {
   const { theme, toggleTheme } = useCdashTheme();
   const badges = useNavBadges({ mailNotify: true });
   const [navDrawerOpen, setNavDrawerOpen] = useState(false);
@@ -40,6 +42,7 @@ export function AppShell({ perms, userName, userEmail, children }: AppShellProps
           <TopBar
             userName={userName}
             userEmail={userEmail}
+            companyName={companyName}
             perms={perms}
             theme={theme}
             onToggleTheme={toggleTheme}

@@ -11,6 +11,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { clearLoginFailuresForUser, isLoginBlocked, recordLoginFailure } from "@/lib/auth/login-throttle";
 import { recordAuditLog } from "@/lib/auth/audit";
 import { sendNotifyEmail } from "@/lib/notify/email-ses";
+import { DEFAULT_TENANT_ID } from "@/lib/tenant/context";
 
 const RESET_TTL_MS = 30 * 60 * 1000; // 30분
 
@@ -70,8 +71,11 @@ export async function findLoginId(name: string, email: string, ip: string): Prom
   return { ok: true };
 }
 
-/** 비밀번호 재설정 요청 — 일치 시 1회용 토큰 링크를 이메일 발송. 항상 성공 형태 반환. */
-export async function requestPasswordReset(loginId: string, email: string, ip: string): Promise<{ ok: true }> {
+/**
+ * 비밀번호 재설정 요청 — 일치 시 1회용 토큰 링크를 이메일 발송. 항상 성공 형태 반환.
+ * tenantId = 계정을 찾은 회사(호출부가 그 회사 문맥에서 부른다) — 링크에 실어 확정도 같은 회사에서 토큰을 찾는다(MT-5).
+ */
+export async function requestPasswordReset(loginId: string, email: string, ip: string, tenantId: string = DEFAULT_TENANT_ID): Promise<{ ok: true }> {
   const throttleKey = `selfsvc:reset:${loginId.trim()}`;
   if (await isLoginBlocked(throttleKey, ip)) return { ok: true };
   const matched = await matchUser({ loginId, email });
@@ -94,7 +98,8 @@ export async function requestPasswordReset(loginId: string, email: string, ip: s
       ]
     );
   });
-  const link = `${appBase()}/login/reset?token=${token}`;
+  // 기존 회사는 옛 링크 모양 그대로(회사 값 없으면 기존 회사로 본다).
+  const link = `${appBase()}/login/reset?token=${token}` + (tenantId === DEFAULT_TENANT_ID ? "" : `&tenant=${encodeURIComponent(tenantId)}`);
   await sendNotifyEmail({
     to: [matched.email],
     subject: "[PermitIQ] 비밀번호 재설정 안내",

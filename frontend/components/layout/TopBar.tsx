@@ -24,6 +24,8 @@ import { ManualButton } from "@/components/manual/ManualButton";
 interface TopBarProps {
   userName: string | null;
   userEmail: string | null;
+  /** 현재 회사 이름(멀티 테넌트 MT-5) — 로그인 목록 회사가 둘 이상일 때만 값이 있다. 없으면 지금 표시 그대로. */
+  companyName?: string | null;
   /** 세션의 권한 요약 — 라벨·알림 확인 버튼·전역 검색 후보 판정. */
   perms: readonly string[];
   theme: CdTheme;
@@ -75,7 +77,7 @@ function todoNewHref(): string {
   return `/todo/new${qs ? `?${qs}` : ""}`;
 }
 
-export function TopBar({ userName, userEmail, perms, theme, onToggleTheme, onOpenNav, navOpen = false }: TopBarProps) {
+export function TopBar({ userName, userEmail, companyName = null, perms, theme, onToggleTheme, onOpenNav, navOpen = false }: TopBarProps) {
   // 계정 라벨 — role 이 아니라 시스템 관리자 템플릿 보유 여부로 표시(role 일원화 WP5).
   const roleLabel = isSystemAdminPerms(perms) ? "관리자" : "직원";
   const router = useRouter();
@@ -192,7 +194,7 @@ export function TopBar({ userName, userEmail, perms, theme, onToggleTheme, onOpe
           <CdAvatar name={userName || "사용자"} size="sm" />
           <div className="flex-col items-start hidden md:flex">
             <span className="text-[13px] font-medium cd-text leading-4">{userName || "사용자"}</span>
-            <span className="text-[11px] cd-text-muted">{roleLabel}</span>
+            <span className="text-[11px] cd-text-muted">{companyName ? `${companyName} · ${roleLabel}` : roleLabel}</span>
           </div>
         </button>
         {userMenuOpen && (
@@ -207,6 +209,7 @@ export function TopBar({ userName, userEmail, perms, theme, onToggleTheme, onOpe
             >
               <div className="px-4 py-3 border-b cd-hairline-c">
                 <div className="text-sm font-bold cd-text truncate">{userName || "사용자"}</div>
+                {companyName && <div className="text-xs font-semibold cd-text truncate">{companyName}</div>}
                 <div className="text-xs cd-text-muted truncate">{userEmail}</div>
                 <div className="mt-1 inline-block text-[10px] font-bold uppercase tracking-wide cd-soft-primary px-2 py-0.5 rounded">
                   {roleLabel}

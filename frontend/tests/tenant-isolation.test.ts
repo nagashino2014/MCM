@@ -305,7 +305,7 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
   assert.deepEqual(await seen("rh-third", "rh-group"), { t: "rh-third", n: 1, g: "rh-group" }, "다른 그룹은 자기 그룹 사업장만");
 
   // ── 로그인 회사(MT-5): 목록 = active·login_visible, 상단바 회사 이름은 회사가 둘 이상일 때만 ──
-  const { listLoginTenants, resolveLoginTenant, shellTenantName, clearLoginTenantCache } = await import("../lib/tenant/login-tenants");
+  const { listLoginTenants, resolveLoginTenant, shellTenantName, clearLoginTenantCache, findHiddenLoginTenant } = await import("../lib/tenant/login-tenants");
   const ecoBefore = (await admin.query(`SELECT status, login_visible FROM tenants WHERE tenant_id = 'ecocnm'`)).rows[0];
   try {
     await admin.query(`UPDATE tenants SET status = 'provisioning', login_visible = false WHERE tenant_id = 'ecocnm'`);
@@ -313,6 +313,17 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
     assert.deepEqual((await listLoginTenants()).map((t) => t.tenantId), ["kesi"]);
     assert.equal(await resolveLoginTenant("ecocnm"), null, "개설 전 회사로는 로그인 불가");
     assert.equal(await shellTenantName("kesi"), null, "회사 하나면 상단바 그대로");
+    assert.equal(await findHiddenLoginTenant("ecocnm"), null, "개설 중 회사는 지정 링크로도 안 보인다");
+    // 숨김 회사(MT-5 2차): active 이지만 login_visible 아님 — 목록에는 없고 지정 링크(?tenant=)로만 로그인
+    await admin.query(`UPDATE tenants SET status = 'active', login_visible = false WHERE tenant_id = 'ecocnm'`);
+    clearLoginTenantCache();
+    assert.deepEqual((await listLoginTenants()).map((t) => t.tenantId), ["kesi"], "숨김 회사는 목록에 없다");
+    assert.deepEqual(await findHiddenLoginTenant(" ecocnm "), { tenantId: "ecocnm", name: "에코씨앤엠" });
+    assert.equal(await findHiddenLoginTenant("kesi"), null, "목록 회사는 숨김 회사가 아니다");
+    assert.equal(await resolveLoginTenant("ecocnm"), "ecocnm", "숨김 회사는 지정하면 로그인");
+    assert.equal(await resolveLoginTenant(undefined), "kesi");
+    assert.equal(await shellTenantName("kesi"), null, "목록 회사가 하나면 KESI 상단바 그대로");
+    assert.equal(await shellTenantName("ecocnm"), "에코씨앤엠", "숨김 회사 관리자는 어느 회사인지 보인다");
     await admin.query(`UPDATE tenants SET status = 'active', login_visible = true WHERE tenant_id = 'ecocnm'`);
     clearLoginTenantCache();
     assert.deepEqual(await listLoginTenants(), [{ tenantId: "kesi", name: "한국환경안전연구원" }, { tenantId: "ecocnm", name: "에코씨앤엠" }]);
@@ -326,6 +337,59 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
   } finally {
     // 실패해도 연결을 닫아 시험 프로세스가 멈추지 않게
     await cleanup().catch(() => undefined);
+    await admin.end().catch(() => undefined);
+  }
+});
+
+test("단일 행 설정·회사 범위 키(393·394) — 회사마다 자기 'default' 행, 회사가 빠진 옛 고유 키 없음", { skip }, async (t) => {
+  const admin = await connectAdmin(url!);
+  const restore: Array<() => Promise<unknown>> = [];
+  try {
+    const pkHasTenant = async (table: string) =>
+      (await admin.query(
+        `SELECT EXISTS (SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
+                         WHERE i.indrelid = $1::regclass AND i.indisprimary AND a.attname = 'tenant_id') AS ok`,
+        [table]
+      )).rows[0].ok as boolean;
+    if (!(await pkHasTenant("company_profile"))) {
+      t.skip("394 미적용");
+      return;
+    }
+    for (const table of ["company_profile", "leave_settings", "attendance_settings", "meal_out_alert_settings", "ai_budgets"]) {
+      assert.ok(await pkHasTenant(table), `${table} PK 에 회사`);
+    }
+    const oldKeys = await ids(
+      admin,
+      `SELECT indexname FROM pg_indexes WHERE schemaname = 'public' AND indexname = ANY($1)`,
+      [["ux_ai_budget_alerts_dedup", "idx_permission_template_grants_unique", "contract_service_subtypes_type_label_uq", "uq_approval_final_rules"]]
+    );
+    assert.deepEqual(oldKeys, [], "회사가 빠진 옛 고유 인덱스는 394 에서 지운다");
+
+    // 앱 코드(lib) — 앱 역할(rh_app, RLS)로 회사마다 따로 저장된다(옛 ON CONFLICT (id) 는 다른 회사 행과 충돌했다).
+    Object.assign(process.env, { DATABASE_URL: appUrl(url!), PGSSL: "disable", PG_POOL_MAX: "2" });
+    const { getLeaveSettings, saveLeaveSettings } = await import("../lib/approval/leave");
+    const { getAttendanceSettings, saveAttendanceSettings } = await import("../lib/adt/queries");
+    for (const table of ["leave_settings", "attendance_settings"]) {
+      const before = (await admin.query(`SELECT * FROM ${table} WHERE tenant_id = 'ecocnm'`)).rows;
+      restore.push(async () => {
+        await admin.query(`DELETE FROM ${table} WHERE tenant_id = 'ecocnm'`);
+        for (const row of before) {
+          const cols = Object.keys(row);
+          await admin.query(`INSERT INTO ${table} (${cols.join(", ")}) VALUES (${cols.map((_, i) => `$${i + 1}`).join(", ")})`, Object.values(row));
+        }
+      });
+    }
+    const kesiLeave = await runWithTenant("kesi", () => getLeaveSettings());
+    const other = kesiLeave.accrualBasis === "jan1" ? "hire_date" : "jan1";
+    await runWithTenant("ecocnm", () => saveLeaveSettings(other));
+    assert.equal((await runWithTenant("ecocnm", () => getLeaveSettings())).accrualBasis, other, "새 회사는 자기 행에 저장");
+    assert.deepEqual(await runWithTenant("kesi", () => getLeaveSettings()), kesiLeave, "기존 회사 행은 그대로");
+    const kesiAtt = await runWithTenant("kesi", () => getAttendanceSettings());
+    await runWithTenant("ecocnm", () => saveAttendanceSettings({ breakMinutes: kesiAtt.breakMinutes + 5 }));
+    assert.equal((await runWithTenant("ecocnm", () => getAttendanceSettings())).breakMinutes, kesiAtt.breakMinutes + 5);
+    assert.deepEqual(await runWithTenant("kesi", () => getAttendanceSettings()), kesiAtt, "기존 회사 근태 기준은 그대로");
+  } finally {
+    for (const fn of restore.reverse()) await fn().catch(() => undefined);
     await admin.end().catch(() => undefined);
   }
 });

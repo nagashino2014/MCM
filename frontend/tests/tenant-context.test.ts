@@ -233,6 +233,11 @@ test("로그인 회사(MT-5): 목록 회사만, 값 없으면 기존 회사, 모
   assert.equal(await resolveLoginTenant(42, both), null);
   assert.equal(await resolveLoginTenant("ecocnm", [both[0]]), null, "개설 전(목록 밖) 회사로는 로그인하지 않는다");
   assert.equal(await resolveLoginTenant(undefined, [both[1]]), null, "기존 회사가 목록에 없으면 값 없는 요청도 거부");
+  // 숨김 회사(MT-5 2차) — 지정하면 로그인, 값 없는 요청의 기본 회사는 되지 않는다
+  const hidden = [both[0], { ...both[1], hidden: true }];
+  assert.equal(await resolveLoginTenant("ecocnm", hidden), "ecocnm", "지정 링크(?tenant=)의 숨김 회사");
+  assert.equal(await resolveLoginTenant(undefined, hidden), "kesi");
+  assert.equal(await resolveLoginTenant(undefined, [{ ...both[0], hidden: true }]), null, "숨김 기존 회사는 값 없는 요청의 기본이 아니다");
 });
 
 test("일회용 PostgreSQL: 연결마다 회사 세션 변수", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
@@ -334,11 +339,38 @@ test("일회용 PostgreSQL: 회사 표기·회사 프로필은 그 회사 행만
   assert.equal(eco.bizNo, "167-86-02886");
   assert.equal(eco.ceo, ""); // 프로필이 없으면 빈 칸 — KESI 대표자로 대신하지 않는다
   assert.equal(eco.address, "");
-  // 'default' 프로필 행은 KESI 것 — 다른 회사는 빈 프로필, 저장은 막힌다
-  await runWithTenant("ecocnm", async () => {
-    assert.equal((await getCompanyProfile()).companyName, "");
-    await assert.rejects(saveCompanyProfile({ ...(await getCompanyProfile()) }, null), /아직 저장할 수 없습니다/);
-  });
+  // 'default' 프로필 행은 회사마다(393·394, MT-5 2차) — 다른 회사 저장은 자기 행에만, KESI 행은 그대로
+  const { getDb, rowsToObjects } = await import("../lib/db");
+  const db = await getDb();
+  const kesiBefore = await runWithTenant("kesi", () => getCompanyProfile());
+  const keyed = Boolean(
+    (await db.exec(
+      `SELECT 1 FROM pg_index i JOIN pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = ANY (i.indkey)
+        WHERE i.indrelid = 'company_profile'::regclass AND i.indisprimary AND a.attname = 'tenant_id'`
+    ))[0]?.values.length
+  );
+  const ecoBefore = await runWithTenant("ecocnm", () => getCompanyProfile());
+  const ecoRowBefore = rowsToObjects(await db.exec(`SELECT company_name, updated_at FROM company_profile WHERE tenant_id = 'ecocnm'`))[0];
+  try {
+    if (!keyed) {
+      // 394 전: 키에 회사가 없어 새 회사 저장은 실패한다 — KESI 행을 덮지 않는다
+      await runWithTenant("ecocnm", async () => {
+        await assert.rejects(saveCompanyProfile({ ...ecoBefore, companyName: "시험 에코" }, null));
+      });
+    } else {
+      await runWithTenant("ecocnm", () => saveCompanyProfile({ ...ecoBefore, companyName: "시험 에코" }, null));
+      assert.equal((await runWithTenant("ecocnm", () => getCompanyProfile())).companyName, "시험 에코", "새 회사는 자기 행에 저장");
+    }
+    assert.deepEqual(await runWithTenant("kesi", () => getCompanyProfile()), kesiBefore, "KESI 프로필은 그대로");
+  } finally {
+    if (keyed && !ecoRowBefore) await db.run(`DELETE FROM company_profile WHERE tenant_id = 'ecocnm'`);
+    else if (keyed) {
+      await db.run(`UPDATE company_profile SET company_name = $1, updated_at = $2 WHERE tenant_id = 'ecocnm'`, [
+        ecoRowBefore.company_name,
+        ecoRowBefore.updated_at,
+      ]);
+    }
+  }
 });
 
 test("일회용 PostgreSQL: 회사 데이터 캐시는 회사별(계약 분류·AI 설정)", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {

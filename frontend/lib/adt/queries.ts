@@ -435,7 +435,7 @@ export async function saveAttendanceSettings(patch: Partial<AttendanceSettings>)
           break_minutes, night_start_hhmm, night_end_hhmm, overtime_rate_day, overtime_rate_night,
           wage_divisor_hours, round_unit_minutes, min_overtime_minutes, exclude_leave_days, updated_at)
        VALUES ('default',$1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13, now()::text)
-       ON CONFLICT (id) DO UPDATE SET
+       ON CONFLICT (tenant_id, id) DO UPDATE SET
           week_start_dow=EXCLUDED.week_start_dow, weekly_standard_minutes=EXCLUDED.weekly_standard_minutes,
           weekly_overtime_limit_minutes=EXCLUDED.weekly_overtime_limit_minutes, daily_standard_minutes=EXCLUDED.daily_standard_minutes,
           break_minutes=EXCLUDED.break_minutes, night_start_hhmm=EXCLUDED.night_start_hhmm, night_end_hhmm=EXCLUDED.night_end_hhmm,

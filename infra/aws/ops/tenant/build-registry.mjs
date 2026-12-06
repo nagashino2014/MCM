@@ -105,6 +105,22 @@ const CODE_FIXED_ID_TABLES = {
   permission_templates: "코드 상수 tpl-*(tpl-system-admin·tpl-ceo 등)",
   contract_service_types: "type_id 시드(KESI 5종) — 에코씨앤엠은 tech-diagnosis",
   contract_service_subtypes: "subtype_id = type_id||'-'||순번 시드",
+  // MT-5 2차(393·394): 이름은 *_id 지만 코드가 상수 한 행('default'·'budget-org')으로 쓰는 단일 행 설정 표 —
+  // MT-3 판정에서 대리 키로 오인돼 빠졌다. 회사마다 자기 행이 있어야 한다.
+  company_profile: "단일 행 profile_id='default'(lib/company/profile.ts)",
+  leave_settings: "단일 행 id='default'(lib/approval/leave.ts)",
+  attendance_settings: "단일 행 id='default'(lib/adt/settings.ts)",
+  meal_out_alert_settings: "단일 행 id='default'(lib/approval/meal-return.ts)",
+  ai_budgets: "전체 예산 budget_id='budget-org'(lib/ai/budget.ts)",
+};
+
+/** 대리 키 열(*_id)이 들어 있어도 회사 범위가 필요한 고유 키 — 그 열이 코드 고정 ID(tpl-*·frm-*·분류 ID·'budget-org')이거나
+ *  NULL 이 되는 열이라 전역 유일이 보장되지 않는다(MT-5 2차 393·394에서 보완). 키 = "표:열+열". */
+const FORCE_SCOPE_KEYS = {
+  "permission_template_grants:template_id+permission_key+scope_kind+coalesce(scope_dept_id, '__null__')": "template_id = 코드 고정 tpl-*",
+  "contract_service_subtypes:type_id+label": "type_id = 회사별 분류 ID",
+  "approval_final_rules:form_id+coalesce(user_id, '')+dept_head": "부서장 전결 규칙은 user_id 가 NULL",
+  "ai_budget_alerts:budget_id+ym+kind+pct+coalesce(day, '')": "budget_id = 코드 고정 'budget-org'",
 };
 
 /** 회사 범위로 바꾸지 않고 일부러 전역 유일로 두는 키 */
@@ -188,6 +204,7 @@ for (const [name, t] of Object.entries(inv.tables)) {
     const joined = columns.join("+");
     if (GLOBAL_KEEP[`${name}:${joined}`]) return { action: "keep-global", why: GLOBAL_KEEP[`${name}:${joined}`] };
     if (cls === "G" || cls === "S") return { action: "n/a" };
+    if (FORCE_SCOPE_KEYS[`${name}:${joined}`]) return { action: "scope", to: [scopeCol, ...columns], why: FORCE_SCOPE_KEYS[`${name}:${joined}`] };
     if (columns.some(isSurrogate)) return { action: "safe" };
     return { action: "scope", to: [scopeCol, ...columns] };
   };

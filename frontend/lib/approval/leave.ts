@@ -75,7 +75,7 @@ export async function saveLeaveSettings(basis: AccrualBasis): Promise<void> {
   await withDbWrite(async (txn) => {
     await txn.run(
       `INSERT INTO leave_settings (id, accrual_basis, updated_at) VALUES ('default', $1, $2)
-       ON CONFLICT (id) DO UPDATE SET accrual_basis = EXCLUDED.accrual_basis, updated_at = EXCLUDED.updated_at`,
+       ON CONFLICT (tenant_id, id) DO UPDATE SET accrual_basis = EXCLUDED.accrual_basis, updated_at = EXCLUDED.updated_at`,
       [basis === "hire_date" ? "hire_date" : "jan1", now]
     );
   });

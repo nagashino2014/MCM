@@ -2,7 +2,8 @@ import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
 import { readExtraEmails } from "@/lib/directory-emails";
 import { shortSido } from "@/lib/catalog/regions";
-import { syncSalesStaffGrants } from "./staff-access";
+import { syncSalesStaffGrants, syncSalesStaffGrantsInGroup } from "./staff-access";
+import { listOtherGroupMembers } from "@/lib/tenant/group-directory";
 import { openQuickPersonIds } from "@/lib/contact-quick/flags";
 import {
   ACTIVITY_TYPE_META,
@@ -101,11 +102,11 @@ function mapProject(row: Record<string, unknown>): SalesProject {
 const PROJECT_SELECT = `
   SELECT p.project_id, p.facility_id, f.company_name AS facility_name, f.region_sido,
          f.site_address AS facility_site_address, p.title, p.stage,
-         p.owner_employee_id, e.name AS owner_employee_name, p.owner_dept_id, p.contract_id,
+         p.owner_employee_id, COALESCE(e.name, og.tenant_name || ' ' || og.name) AS owner_employee_name, p.owner_dept_id, p.contract_id,
          p.service_category, p.service_subcategory,
          p.expected_amount, p.priority, p.status, p.opened_at, p.closed_at, p.memo,
          p.created_by, p.created_at, p.updated_at,
-         lm.employee_id AS lead_member_id, lm.name AS lead_member_name
+         lm.employee_id AS lead_member_id, COALESCE(lm.name, lg.tenant_name || ' ' || lg.name) AS lead_member_name
     FROM sales_projects p
     LEFT JOIN facilities f ON f.facility_id = p.facility_id
     LEFT JOIN employee_profiles e ON e.employee_id = p.owner_employee_id
@@ -116,7 +117,9 @@ const PROJECT_SELECT = `
        WHERE m.project_id = p.project_id
        ORDER BY CASE WHEN m.role_label = '정' THEN 0 ELSE 1 END, m.id ASC
        LIMIT 1
-    ) lm ON true`;
+    ) lm ON true
+    LEFT JOIN group_member_directory() og ON e.employee_id IS NULL AND og.employee_id = p.owner_employee_id
+    LEFT JOIN group_member_directory() lg ON lm.name IS NULL AND lg.employee_id = lm.employee_id`;
 
 // 프로젝트별 업무 단계 태그(activityTypes)와 진행 단계(stage)를 채운다.
 //  - 태그: 등록된 '모든' 스케쥴의 유형을 시작 날짜 오름차순으로(예정 포함). 같은 유형은 최초 1회.
@@ -241,11 +244,12 @@ export async function listProjectMembers(projectId: string): Promise<SalesProjec
   const db = await getDb();
   const rows = rowsToObjects(
     await db.exec(
-      `SELECT m.id, m.project_id, m.employee_id, e.name AS employee_name,
-              p.position_name, e.photo_public_path, m.role_label, m.created_at
+      `SELECT m.id, m.project_id, m.employee_id, COALESCE(e.name, g.tenant_name || ' ' || g.name) AS employee_name,
+              COALESCE(p.position_name, g.position_name) AS position_name, e.photo_public_path, m.role_label, m.created_at
          FROM sales_project_members m
          LEFT JOIN employee_profiles e ON e.employee_id = m.employee_id
          LEFT JOIN positions p ON p.position_id = e.position_id
+         LEFT JOIN group_member_directory() g ON e.employee_id IS NULL AND g.employee_id = m.employee_id
         WHERE m.project_id = $1
         ORDER BY m.id ASC`,
       [projectId]
@@ -734,13 +738,22 @@ export async function listActiveEmployees(): Promise<SalesEmployeeOption[]> {
         ORDER BY COALESCE(d.display_order, 999) ASC, COALESCE(p.rank_order, 0) DESC, e.name ASC`
     )
   );
-  return rows.map((row) => ({
+  const own = rows.map((row) => ({
     employeeId: String(row.employee_id ?? ""),
     name: String(row.name ?? ""),
     deptId: text(row.dept_id),
     deptName: text(row.dept_name),
     positionName: text(row.position_name),
   }));
+  // 영업건은 그룹 공유 — 다른 그룹사 직원도 관계자로 고를 수 있게 뒤에 붙인다(부서 칸에 회사명, §3-4)
+  const others = (await listOtherGroupMembers(db)).map((m) => ({
+    employeeId: m.employeeId,
+    name: m.name,
+    deptId: null,
+    deptName: m.tenantName,
+    positionName: m.positionName,
+  }));
+  return [...own, ...others];
 }
 
 // ── 영업 담당자(150 sales_assignees) ──────────────────────
@@ -767,13 +780,16 @@ export async function listSalesAssignees(): Promise<SalesEmployeeOption[]> {
   if (!(await salesAssigneeTableExists(db))) return [];
   const rows = rowsToObjects(
     await db.exec(
-      `SELECT e.employee_id, e.name, e.dept_id, d.dept_name, p.position_name
+      `SELECT sa.employee_id, COALESCE(e.name, g.name) AS name, e.dept_id,
+              COALESCE(d.dept_name, g.tenant_name) AS dept_name, COALESCE(p.position_name, g.position_name) AS position_name
          FROM sales_assignees sa
-         JOIN employee_profiles e ON e.employee_id = sa.employee_id
+         LEFT JOIN employee_profiles e ON e.employee_id = sa.employee_id
          LEFT JOIN departments d ON d.dept_id = e.dept_id
          LEFT JOIN positions p ON p.position_id = e.position_id
-        WHERE e.status = 'active'
-        ORDER BY COALESCE(d.display_order, 999) ASC, COALESCE(p.rank_order, 0) DESC, e.name ASC`
+         LEFT JOIN group_member_directory() g ON e.employee_id IS NULL AND g.employee_id = sa.employee_id
+        WHERE e.status = 'active' OR g.is_active
+        ORDER BY (e.employee_id IS NULL) ASC, COALESCE(d.display_order, 999) ASC,
+                 COALESCE(p.rank_order, g.rank_order, 0) DESC, COALESCE(e.name, g.name) ASC`
     )
   );
   return rows.map((row) => ({
@@ -802,6 +818,7 @@ export async function addSalesAssignees(employeeIds: string[], userId: string | 
     }
     await syncSalesStaffGrants(db, userId);
   });
+  await syncSalesStaffGrantsInGroup();
 }
 
 /**
@@ -814,7 +831,7 @@ export async function setSalesAssignees(employeeIds: string[], userId: string | 
     throw new Error("영업 담당자 테이블이 아직 준비되지 않았습니다(마이그레이션 150 필요).");
   }
   const now = new Date().toISOString();
-  return withDbWrite(async (db) => {
+  const result = await withDbWrite(async (db) => {
     await db.run("DELETE FROM sales_assignees WHERE NOT (employee_id = ANY($1::text[]))", [ids]);
     for (const employeeId of ids) {
       await db.run(
@@ -825,6 +842,8 @@ export async function setSalesAssignees(employeeIds: string[], userId: string | 
     }
     return syncSalesStaffGrants(db, userId);
   });
+  await syncSalesStaffGrantsInGroup();
+  return result;
 }
 
 // ── 진행 단계 자동 분류 ──────────────────────────────────────
@@ -967,9 +986,10 @@ export async function listActivities(projectId: string, filter: SalesActivityFil
       `SELECT a.activity_id, a.project_id, a.activity_type, a.status, a.scheduled_at, a.ended_at, a.occurred_at,
               a.place, a.summary, a.progress_note, a.quote_amount, a.bid_amount, a.quotes, a.bids,
               a.bid_result, a.color, a.author_employee_id,
-              e.name AS author_name, a.created_at, a.updated_at
+              COALESCE(e.name, g.tenant_name || ' ' || g.name) AS author_name, a.created_at, a.updated_at
          FROM sales_activities a
          LEFT JOIN employee_profiles e ON e.employee_id = a.author_employee_id
+         LEFT JOIN group_member_directory() g ON e.employee_id IS NULL AND g.employee_id = a.author_employee_id
         WHERE ${where.join(" AND ")}
         ORDER BY COALESCE(a.occurred_at, a.scheduled_at, a.created_at) DESC, a.created_at DESC`,
       params
@@ -998,9 +1018,11 @@ export async function listActivities(projectId: string, filter: SalesActivityFil
     }
     const assigneeRows = rowsToObjects(
       await db.exec(
-        `SELECT saa.activity_id, saa.employee_id, saa.role_kind, e.name AS employee_name, e.photo_public_path
+        `SELECT saa.activity_id, saa.employee_id, saa.role_kind,
+                COALESCE(e.name, g.tenant_name || ' ' || g.name) AS employee_name, e.photo_public_path
            FROM sales_activity_assignees saa
            LEFT JOIN employee_profiles e ON e.employee_id = saa.employee_id
+           LEFT JOIN group_member_directory() g ON e.employee_id IS NULL AND g.employee_id = saa.employee_id
           WHERE saa.activity_id IN (${placeholders})`,
         ids
       )

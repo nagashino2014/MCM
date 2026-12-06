@@ -426,3 +426,52 @@ test("계약 분류 서버 검증(§6-1 5번) — 다른 회사 분류로 저장
     await admin.end().catch(() => undefined);
   }
 });
+
+test("그룹사 직원 표시(§3-4) — 영업 담당자 목록·조직도 그룹사 묶음·관계자 목록에 다른 그룹사 직원", { skip }, async () => {
+  const admin = await connectAdmin(url!);
+  const empId = "emp-test-group-eco";
+  try {
+    const now = new Date().toISOString();
+    await admin.query(
+      `INSERT INTO employee_profiles (employee_id, name, status, created_at, updated_at, tenant_id) VALUES ($1, '시험그룹직원', 'active', $2, $2, 'ecocnm')
+       ON CONFLICT DO NOTHING`,
+      [empId, now]
+    );
+    await admin.query(
+      `INSERT INTO sales_assignees (employee_id, created_at, group_id, created_tenant_id, updated_tenant_id) VALUES ($1, $2, 'kesi-group', 'ecocnm', 'ecocnm')
+       ON CONFLICT DO NOTHING`,
+      [empId, now]
+    );
+    Object.assign(process.env, { DATABASE_URL: appUrl(url!), PGSSL: "disable", PG_POOL_MAX: "2" });
+    const { listOtherGroupMembers, appendGroupCompanies } = await import("../lib/tenant/group-directory");
+    const { listSalesAssignees, listActiveEmployees } = await import("../lib/sales/queries");
+    await runWithTenant("kesi", async () => {
+      const others = await listOtherGroupMembers();
+      const me = others.find((m) => m.employeeId === empId);
+      assert.ok(me, "KESI 문맥에서 에코씨앤엠 직원이 그룹 목록에 보인다");
+      assert.equal(me!.tenantName, "에코씨앤엠");
+      assert.ok(!others.some((m) => m.tenantId === "kesi"), "자기 회사 직원은 그룹 목록(다른 회사)에 없다");
+      const snap = appendGroupCompanies({ departments: [], positions: [], departmentPositions: [], employees: [], deptHeads: [] }, others);
+      assert.ok(snap.departments.some((d) => d.deptId === "group:ecocnm" && d.parentDeptId === "group-companies"));
+      assert.ok(snap.employees.some((e) => e.employeeId === empId && e.deptId === "group:ecocnm"));
+      const assignees = await listSalesAssignees();
+      const row = assignees.find((a) => a.employeeId === empId);
+      assert.equal(row?.name, "시험그룹직원", "그룹 공유 영업 담당자 목록에 이름이 남는다");
+      assert.equal(row?.deptName, "에코씨앤엠");
+      assert.ok((await listActiveEmployees()).some((a) => a.employeeId === empId && a.deptName === "에코씨앤엠"));
+      // 이름을 그룹 목록으로 채우는 영업건·참여자·활동 쿼리가 그대로 실행된다(SQL 확인)
+      const q = await import("../lib/sales/queries");
+      const projects = await q.listSalesProjects({});
+      const pid = projects[0]?.projectId ?? "none"; // 행이 없어도 SQL 은 실행된다
+      await q.listProjectMembers(pid);
+      await q.listActivities(pid);
+    });
+    await runWithTenant("ecocnm", async () => {
+      assert.ok(!(await listOtherGroupMembers()).some((m) => m.employeeId === empId), "에코씨앤엠 문맥에서는 자기 직원이 그룹사 묶음에 없다");
+    });
+  } finally {
+    await admin.query(`DELETE FROM sales_assignees WHERE employee_id = $1`, [empId]).catch(() => undefined);
+    await admin.query(`DELETE FROM employee_profiles WHERE employee_id = $1`, [empId]).catch(() => undefined);
+    await admin.end().catch(() => undefined);
+  }
+});

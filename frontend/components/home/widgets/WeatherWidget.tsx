@@ -52,7 +52,7 @@ interface WeatherData {
   hours: WeatherHour[];
 }
 
-// 위치 미허용/실패 시 기본 위치 — 본사(서울 금천구). 권한을 허용하면 실제 좌표로 대체된다.
+// 위치 미허용/실패 시 기본 위치 — 본사(서울 금천구). 다른 회사는 /api/home/location 의 회사 주소 좌표가 대신한다. 권한을 허용하면 실제 좌표로 대체된다.
 const DEFAULT_LOC = { lat: 37.4569, lon: 126.8956, label: "서울특별시 금천구" };
 
 /** 씬별 카드 배경(주간 WMAP + 야간 165deg 3-stop)/설명 서픽스/배지 톤(시안 그대로). */
@@ -954,7 +954,26 @@ export function WeatherWidget({ forceScene, forceNight }: { forceScene?: SceneKi
     return () => clearInterval(t);
   }, []);
 
-  // 위치 — 허용되면 실제 좌표, 거부/실패면 기본 위치 유지.
+  // 회사 기본 위치(/api/home/location) — KESI 가 아닌 회사는 회사 주소 좌표. 실제 위치를 얻기 전·못 얻었을 때만 쓴다.
+  const gotDevice = useRef(false);
+  const companyLoc = useRef<{ lat: number; lon: number; label: string } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetch("/api/home/location", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const c = d?.location;
+        if (!alive || !c || !Number.isFinite(Number(c.lat)) || !Number.isFinite(Number(c.lon))) return;
+        companyLoc.current = { lat: Number(c.lat), lon: Number(c.lon), label: String(c.label ?? "") };
+        if (!gotDevice.current) setLoc({ lat: companyLoc.current.lat, lon: companyLoc.current.lon });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  // 위치 — 허용되면 실제 좌표, 거부/실패면 기본 위치(회사 위치 또는 본사) 유지.
   // fresh(사용자가 위치 칩을 눌러 재검색)면 브라우저 캐시를 무시하고 다시 측정한다.
   // 좌표가 같아도 setLoc 은 새 객체라 아래 역지오코딩·날씨 effect 가 다시 돈다(=수동 새로고침).
   const locate = useCallback((fresh = false) => {
@@ -963,11 +982,12 @@ export function WeatherWidget({ forceScene, forceNight }: { forceScene?: SceneKi
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setLocating(false);
+        gotDevice.current = true;
         setLoc({ lat: pos.coords.latitude, lon: pos.coords.longitude });
       },
       () => {
         setLocating(false);
-        setLocLabel((v) => v ?? DEFAULT_LOC.label);
+        setLocLabel((v) => v ?? (companyLoc.current?.label || DEFAULT_LOC.label));
         if (fresh) {
           setLocMsg("위치를 가져올 수 없습니다");
           setTimeout(() => setLocMsg(null), 2500);
@@ -1003,7 +1023,7 @@ export function WeatherWidget({ forceScene, forceNight }: { forceScene?: SceneKi
         if (label) setLocLabel(label);
       })
       .catch(() => {
-        if (alive) setLocLabel((v) => v ?? DEFAULT_LOC.label);
+        if (alive) setLocLabel((v) => v ?? (companyLoc.current?.label || DEFAULT_LOC.label));
       });
     return () => {
       alive = false;

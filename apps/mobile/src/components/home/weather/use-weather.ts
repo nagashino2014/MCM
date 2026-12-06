@@ -1,11 +1,11 @@
 /**
  * 날씨 위젯 데이터 — 시계·위치·기상·명절 시즌.
  *
- * 소스는 데스크탑 위젯과 같다: 위치(OS 권한 → 거부 시 본사), 역지오코딩(BigDataCloud, 무키),
+ * 소스는 데스크탑 위젯과 같다: 위치(OS 권한 → 거부 시 회사 위치 `/api/home/location`, 없으면 본사), 역지오코딩(BigDataCloud, 무키),
  * 기상(`/api/home/weather` — 기상청 초단기실황, 서버가 Open-Meteo 폴백), 명절 구간(`/api/home/holidays`).
  * 위젯은 실패해도 침묵한다 — 시계는 계속 돌고 씬은 기본값(맑음)으로 유지된다.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import * as Location from "expo-location";
 
 import { apiJson } from "@/lib/api";
@@ -36,14 +36,38 @@ interface Coords {
   lon: number;
 }
 
+interface CompanyLoc extends Coords {
+  label: string;
+}
+
 /**
- * OS 위치 권한 → 좌표. 거부·실패하면 본사 좌표를 유지한다.
+ * OS 위치 권한 → 좌표. 거부·실패하면 기본 위치(회사 위치 또는 본사)를 유지한다.
+ * 회사 위치(`/api/home/location`) — KESI 가 아닌 회사는 회사 주소 좌표. 실제 위치를 얻기 전·못 얻었을 때만 쓴다.
  * `relocate()`(위치 칩 탭)는 마지막 좌표 캐시를 건너뛰고 새로 측정한다 — 좌표가 같아도
  * 새 객체라 아래 역지오코딩·기상 effect 가 다시 돌아 수동 새로고침이 된다.
  */
-function useCoords(): { coords: Coords; relocate: () => void; locating: boolean } {
+function useCoords(): { coords: Coords; relocate: () => void; locating: boolean; companyLabel: string | null } {
   const [coords, setCoords] = useState<Coords>({ lat: DEFAULT_LOC.lat, lon: DEFAULT_LOC.lon });
   const [locating, setLocating] = useState(false);
+  const [companyLabel, setCompanyLabel] = useState<string | null>(null);
+  const gotDevice = useRef(false);
+
+  useEffect(() => {
+    let alive = true;
+    apiJson<{ location?: CompanyLoc | null }>("/api/home/location")
+      .then((d) => {
+        const c = d.location;
+        if (!alive || !c || !Number.isFinite(Number(c.lat)) || !Number.isFinite(Number(c.lon))) return;
+        setCompanyLabel(c.label || null);
+        if (!gotDevice.current) setCoords({ lat: Number(c.lat), lon: Number(c.lon) });
+      })
+      .catch(() => {
+        /* 침묵 — 옛 서버·네트워크 실패면 본사 좌표 유지 */
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const locate = useCallback(async (fresh: boolean) => {
     setLocating(true);
@@ -52,7 +76,10 @@ function useCoords(): { coords: Coords; relocate: () => void; locating: boolean 
       if (status !== "granted") return;
       const cached = fresh ? null : await Location.getLastKnownPositionAsync({ maxAge: 30 * 60 * 1000 });
       const fix = cached ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Low }));
-      if (fix) setCoords({ lat: fix.coords.latitude, lon: fix.coords.longitude });
+      if (fix) {
+        gotDevice.current = true;
+        setCoords({ lat: fix.coords.latitude, lon: fix.coords.longitude });
+      }
     } catch {
       /* 권한 거부·위치 꺼짐 — 기본 위치 유지 */
     } finally {
@@ -64,11 +91,11 @@ function useCoords(): { coords: Coords; relocate: () => void; locating: boolean 
     void locate(false);
   }, [locate]);
 
-  return { coords, relocate: () => void locate(true), locating };
+  return { coords, relocate: () => void locate(true), locating, companyLabel };
 }
 
 /** 역지오코딩 — "시도 시군구" 라벨. */
-function useLocationLabel(coords: Coords): string | null {
+function useLocationLabel(coords: Coords, fallbackLabel: string | null): string | null {
   const [label, setLabel] = useState<string | null>(null);
 
   useEffect(() => {
@@ -91,11 +118,13 @@ function useLocationLabel(coords: Coords): string | null {
         if (merged) setLabel(merged);
       })
       .catch(() => {
-        if (alive) setLabel((v) => v ?? DEFAULT_LOC.label);
+        if (alive) setLabel((v) => v ?? (fallbackLabel || DEFAULT_LOC.label));
       });
     return () => {
       alive = false;
     };
+    // fallbackLabel 은 실패 시 대체 문구일 뿐 — 바뀌어도 역지오코딩을 다시 하지 않는다.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [coords]);
 
   return label;
@@ -166,10 +195,10 @@ export function useWeather(): {
   relocate: () => void;
   locating: boolean;
 } {
-  const { coords, relocate, locating } = useCoords();
+  const { coords, relocate, locating, companyLabel } = useCoords();
   return {
     coords,
-    locLabel: useLocationLabel(coords),
+    locLabel: useLocationLabel(coords, companyLabel),
     weather: useForecast(coords),
     seasons: useHolidaySeasons(),
     relocate,

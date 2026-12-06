@@ -41,7 +41,7 @@ async function kakaoGet(url: string): Promise<Record<string, unknown> | null> {
 }
 
 /** 키워드 검색 → 주소 검색 폴백. 첫 결과 좌표. */
-async function geocode(query: string): Promise<{ coord: Coord; addr: string } | null> {
+export async function geocode(query: string): Promise<{ coord: Coord; addr: string } | null> {
   const q = encodeURIComponent(query.trim());
   const kw = await kakaoGet(`https://dapi.kakao.com/v2/local/search/keyword.json?query=${q}&size=1`);
   const kwDoc = (kw?.documents as Array<Record<string, unknown>> | undefined)?.[0];

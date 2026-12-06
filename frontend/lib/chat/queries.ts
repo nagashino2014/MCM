@@ -122,6 +122,14 @@ export interface ChatRoomMember {
   memberRole: "owner" | "member";
 }
 
+/*
+ * 다른 회사로 소속을 옮긴 사람(멀티 테넌트 §6-2) — 대화방·메시지는 이 회사 기록으로 남지만 그의 계정 행은 RLS 로
+ * 보이지 않는다. 사용자 조인을 LEFT 로 두고 이름은 그룹 직원 목록(389, 소유자 권한)에서 "회사명 이름"으로 채운다.
+ */
+const MEMBER_NAME = "COALESCE(e.name, u.name, g.tenant_name || ' ' || g.name)";
+const GROUP_NAME_JOIN = (userCol: string, userAlias = "u", alias = "g") =>
+  `LEFT JOIN group_member_directory() ${alias} ON ${userAlias}.user_id IS NULL AND ${alias}.user_id = ${userCol}`;
+
 const PREVIEW_MAX = 80;
 
 function nowIso(): string {
@@ -173,10 +181,11 @@ export async function listRooms(userId: string, type?: "dm" | "group"): Promise<
   const ids = rooms.map((r) => Number(r.room_id));
   const memberRows = rowsToObjects(
     await db.exec(
-      `SELECT m.room_id, m.user_id, COALESCE(e.name, u.name) AS name, e.photo_public_path
+      `SELECT m.room_id, m.user_id, ${MEMBER_NAME} AS name, e.photo_public_path
          FROM chat_room_members m
-         JOIN users u ON u.user_id = m.user_id
+         LEFT JOIN users u ON u.user_id = m.user_id
          LEFT JOIN employee_profiles e ON e.user_id = m.user_id
+         ${GROUP_NAME_JOIN("m.user_id")}
         WHERE m.room_id = ANY($1) AND m.left_at IS NULL`,
       [ids]
     )
@@ -313,17 +322,19 @@ export async function listMessages(
   const rows = rowsToObjects(
     await db.exec(
       `SELECT cm.message_id, cm.room_id, cm.sender_id, cm.kind, cm.body, cm.reply_to_message_id,
-              cm.created_at, cm.deleted_at, to_jsonb(cm)->'shared_record' AS shared_record, COALESCE(e.name, u.name) AS sender_name, e.photo_public_path,
+              cm.created_at, cm.deleted_at, to_jsonb(cm)->'shared_record' AS shared_record, ${MEMBER_NAME} AS sender_name, e.photo_public_path,
               a.attachment_id, a.file_name, a.content_type, a.byte_size,
               rm.message_id AS visible_reply_id, rm.kind AS reply_kind, rm.body AS reply_body, rm.deleted_at AS reply_deleted_at,
-              COALESCE(re.name, ru.name) AS reply_sender_name, ra.file_name AS reply_file_name
+              COALESCE(re.name, ru.name, rg.tenant_name || ' ' || rg.name) AS reply_sender_name, ra.file_name AS reply_file_name
          FROM chat_messages cm
-         JOIN users u ON u.user_id = cm.sender_id
+         LEFT JOIN users u ON u.user_id = cm.sender_id
          LEFT JOIN employee_profiles e ON e.user_id = cm.sender_id
+         ${GROUP_NAME_JOIN("cm.sender_id")}
          LEFT JOIN chat_attachments a ON a.message_id = cm.message_id
          LEFT JOIN chat_messages rm ON rm.message_id = cm.reply_to_message_id AND rm.room_id = cm.room_id
          LEFT JOIN users ru ON ru.user_id = rm.sender_id
          LEFT JOIN employee_profiles re ON re.user_id = rm.sender_id
+         ${GROUP_NAME_JOIN("rm.sender_id", "ru", "rg")}
          LEFT JOIN chat_attachments ra ON ra.message_id = rm.message_id
         WHERE cm.room_id = $1 ${cond}
         ORDER BY cm.message_id ${order}
@@ -573,11 +584,12 @@ export async function getRoomDetail(
   if (!rooms.length) return null;
   const memberRows = rowsToObjects(
     await db.exec(
-      `SELECT m.user_id, m.member_role, COALESCE(e.name, u.name) AS name, e.photo_public_path, p.position_name
+      `SELECT m.user_id, m.member_role, ${MEMBER_NAME} AS name, e.photo_public_path, COALESCE(p.position_name, g.position_name) AS position_name
          FROM chat_room_members m
-         JOIN users u ON u.user_id = m.user_id
+         LEFT JOIN users u ON u.user_id = m.user_id
          LEFT JOIN employee_profiles e ON e.user_id = m.user_id
          LEFT JOIN positions p ON p.position_id = e.position_id
+         ${GROUP_NAME_JOIN("m.user_id")}
         WHERE m.room_id = $1 AND m.left_at IS NULL
         ORDER BY name`,
       [roomId]
@@ -710,12 +722,13 @@ export async function searchMessages(userId: string, q: string, limit = 30): Pro
   const rows = rowsToObjects(
     await db.exec(
       `SELECT cm.message_id, cm.room_id, cm.body, cm.created_at, r.room_type, r.name AS room_name,
-              COALESCE(e.name, u.name) AS sender_name
+              ${MEMBER_NAME} AS sender_name
          FROM chat_messages cm
          JOIN chat_room_members me ON me.room_id = cm.room_id AND me.user_id = $1 AND me.left_at IS NULL
          JOIN chat_rooms r ON r.room_id = cm.room_id
-         JOIN users u ON u.user_id = cm.sender_id
+         LEFT JOIN users u ON u.user_id = cm.sender_id
          LEFT JOIN employee_profiles e ON e.user_id = cm.sender_id
+         ${GROUP_NAME_JOIN("cm.sender_id")}
         WHERE cm.deleted_at IS NULL AND cm.kind <> 'system' AND cm.body ILIKE $2
         ORDER BY cm.message_id DESC
         LIMIT ${Math.min(Math.max(limit, 1), 50)}`,
@@ -728,10 +741,11 @@ export async function searchMessages(userId: string, q: string, limit = 30): Pro
   const peers = dmRoomIds.length
     ? rowsToObjects(
         await db.exec(
-          `SELECT m.room_id, COALESCE(e.name, u.name) AS name
+          `SELECT m.room_id, ${MEMBER_NAME} AS name
              FROM chat_room_members m
-             JOIN users u ON u.user_id = m.user_id
+             LEFT JOIN users u ON u.user_id = m.user_id
              LEFT JOIN employee_profiles e ON e.user_id = m.user_id
+             ${GROUP_NAME_JOIN("m.user_id")}
             WHERE m.room_id = ANY($1) AND m.user_id <> $2`,
           [dmRoomIds, userId]
         )

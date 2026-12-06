@@ -103,7 +103,17 @@ export async function loadImageKey(key: ImageKey): Promise<{ data: Buffer; conte
   }
   if (kind === "e") {
     const db = await getDb();
-    const r = rowsToObjects(await db.exec("SELECT photo_storage_key FROM employee_profiles WHERE employee_id = $1", [id]))[0];
+    let r = rowsToObjects(await db.exec("SELECT photo_storage_key FROM employee_profiles WHERE employee_id = $1", [id]))[0];
+    if (!r) {
+      // 다른 회사로 옮긴 사람(§6-2) — 이동 시점 스냅숏(396)의 인사 사진 키. 사진 파일은 이 회사 저장소에 그대로 남아 있다.
+      try {
+        r = rowsToObjects(
+          await db.exec("SELECT photo_storage_key FROM catalog_retained_people WHERE employee_id = $1 AND status = 'active'", [id])
+        )[0];
+      } catch (err) {
+        if ((err as { code?: string })?.code !== "42P01") throw err; // 396 전
+      }
+    }
     const storageKey = r?.photo_storage_key ? String(r.photo_storage_key) : "";
     if (!storageKey) return null;
     try {

@@ -16,6 +16,7 @@ import { verifyAccessToken } from "./mobile-token";
 import type { Role, UserStatus } from "./users";
 import { hasPermission, type PermissionTarget } from "./rbac";
 import { DEFAULT_TENANT_ID, isValidTenantId } from "@/lib/tenant/context";
+import { movedToOtherTenant } from "@/lib/tenant/transfer-guard";
 
 export interface AuthContext {
   userId: string;
@@ -67,6 +68,10 @@ export async function requireSession(): Promise<AuthContext> {
     }
     if (claims.status !== "active") {
       throw new AuthError("비활성화된 계정입니다.", 401);
+    }
+    // 다른 회사로 소속을 옮긴 계정의 옛 회사 토큰(멀티 테넌트 §6-2) — 다시 로그인해야 한다.
+    if (await movedToOtherTenant(claims.userId, claims.tenantId)) {
+      throw new AuthError("소속 회사가 바뀌었습니다. 다시 로그인하세요.", 401);
     }
     return {
       userId: claims.userId,

@@ -4,7 +4,9 @@
   스테이징에 새 회사(테넌트)를 개설한다 — infra/aws/ops/tenant/provision-tenant.mjs 실행기(멀티 테넌트 MT-5 2차).
 .DESCRIPTION
   기본은 미리보기(같은 작업을 끝까지 해 보고 ROLLBACK — 복사 건수만 출력, 변경 없음). -Apply 일 때만 COMMIT 한다.
-  - 시드 복사 대상·회사별 시드·관리자 계정 규칙은 provision-tenant.mjs 머리말 참고. 회사 상태(status·login_visible)는 바꾸지 않는다.
+  - 시드 복사 대상·회사별 시드·관리자 계정 규칙은 provision-tenant.mjs 머리말 참고. 회사 상태(status·login_visible)는
+    -OpenHidden 일 때만 개설 중 → active·로그인 목록 숨김(지정 링크 /login?tenant=<id> 로만 로그인)으로 바꾼다.
+  - -AdminPosition: 새 회사에 그 이름의 직급을 만들어(이미 있으면 그대로) 관리자 계정에 연결. 순위는 -AdminPositionRank.
   - 접속: bastion SSM 터널(scripts/db-tunnel.ps1, localhost:15432) + RDS 매니지드 마스터 시크릿(파일에 저장하지 않음).
     터널이 이미 열려 있으면 그대로 쓰고, 이 스크립트가 연 터널만 끝에서 닫는다.
   - 선행: 393·394(단일 행 설정 표 회사 키). 394 전에는 미리보기만 되고 -Apply 는 거부된다.
@@ -13,12 +15,16 @@
   & .\infra\aws\ops\staging-provision-tenant.ps1 -TenantId ecocnm                                              # 미리보기
   & .\infra\aws\ops\staging-provision-tenant.ps1 -TenantId ecocnm -AdminLoginId <로그인 ID> -AdminName <이름>   # 관리자 포함 미리보기
   & .\infra\aws\ops\staging-provision-tenant.ps1 -TenantId ecocnm -AdminLoginId <로그인 ID> -AdminName <이름> -Apply
+  & .\infra\aws\ops\staging-provision-tenant.ps1 -TenantId ecocnm -AdminLoginId <로그인 ID> -AdminName <이름> -AdminPosition <직급> -AdminPositionRank 95 -OpenHidden -Apply
 #>
 param(
   [Parameter(Mandatory = $true)][ValidatePattern('^[a-z][a-z0-9-]{1,31}$')][string]$TenantId,
   [ValidatePattern('^[a-z][a-z0-9-]{1,31}$')][string]$FromTenantId = "kesi",
   [string]$AdminLoginId,
   [string]$AdminName,
+  [string]$AdminPosition,
+  [ValidateRange(-1, 999)][int]$AdminPositionRank = -1,
+  [switch]$OpenHidden,
   [switch]$Apply,
   [string]$AwsProfile = "mcm-kesi-staging",
   [string]$Region     = "ap-northeast-2",
@@ -69,8 +75,11 @@ try {
   $env:PGSSLMODE = "require"; $env:PGCLIENTENCODING = "UTF8"
   $nodeArgs = @((Join-Path $repoRoot "infra\aws\ops\tenant\provision-tenant.mjs"), "--tenant", $TenantId, "--from", $FromTenantId)
   if ($AdminLoginId) { $nodeArgs += @("--admin-login", $AdminLoginId, "--admin-name", $AdminName) }
+  if ($AdminPosition) { $nodeArgs += @("--admin-position", $AdminPosition) }
+  if ($AdminPosition -and $AdminPositionRank -ge 0) { $nodeArgs += @("--admin-position-rank", [string]$AdminPositionRank) }
+  if ($OpenHidden) { $nodeArgs += "--open-hidden" }
   if ($Apply) { $nodeArgs += "--apply" }
-  Log ("실행: node provision-tenant.mjs --tenant $TenantId --from $FromTenantId" + $(if ($AdminLoginId) { " --admin-login $AdminLoginId" } else { "" }) + $(if ($Apply) { " --apply" } else { " (미리보기)" }))
+  Log ("실행: node provision-tenant.mjs --tenant $TenantId --from $FromTenantId" + $(if ($AdminLoginId) { " --admin-login $AdminLoginId" } else { "" }) + $(if ($AdminPosition) { " --admin-position" } else { "" }) + $(if ($OpenHidden) { " --open-hidden" } else { "" }) + $(if ($Apply) { " --apply" } else { " (미리보기)" }))
   & node @nodeArgs
   $exitCode = $LASTEXITCODE
 } finally {

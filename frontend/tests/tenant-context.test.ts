@@ -222,6 +222,19 @@ test("틱 처리 표시는 회사별", () => {
 
 const url = process.env.TENANT_TEST_DATABASE_URL;
 
+test("로그인 회사(MT-5): 목록 회사만, 값 없으면 기존 회사, 모르는 회사·형식 오류는 거부", async () => {
+  const { resolveLoginTenant } = await import("../lib/tenant/login-tenants");
+  const both = [{ tenantId: "kesi", name: "한국환경안전연구원" }, { tenantId: "ecocnm", name: "에코씨앤엠" }];
+  assert.equal(await resolveLoginTenant(undefined, both), "kesi", "옛 앱·옛 화면 = 기존 회사");
+  assert.equal(await resolveLoginTenant("", both), "kesi");
+  assert.equal(await resolveLoginTenant(" ecocnm ", both), "ecocnm");
+  assert.equal(await resolveLoginTenant("rh-none", both), null, "목록에 없는 회사");
+  assert.equal(await resolveLoginTenant("Bad ID", both), null, "형식 오류");
+  assert.equal(await resolveLoginTenant(42, both), null);
+  assert.equal(await resolveLoginTenant("ecocnm", [both[0]]), null, "개설 전(목록 밖) 회사로는 로그인하지 않는다");
+  assert.equal(await resolveLoginTenant(undefined, [both[1]]), null, "기존 회사가 목록에 없으면 값 없는 요청도 거부");
+});
+
 test("일회용 PostgreSQL: 연결마다 회사 세션 변수", { skip: !url && "TENANT_TEST_DATABASE_URL 없음" }, async () => {
   Object.assign(process.env, { DATABASE_URL: url, PGSSL: "disable", PG_POOL_MAX: "2" });
   const { getDb, withDbRead, withDbWrite, currentTenant } = await import("../lib/db");

@@ -18,11 +18,14 @@ export function ChangePasswordSheet({
   onClose,
   preLogin,
   defaultIdentifier,
+  tenantId,
 }: {
   visible: boolean;
   onClose: () => void;
   preLogin?: boolean;
   defaultIdentifier?: string;
+  /** 로그인 전 변경의 회사(MT-5, 로그인 화면에서 고른 회사). 비우면 기존 회사. */
+  tenantId?: string;
 }) {
   const toast = useToast();
   const [identifier, setIdentifier] = useState(defaultIdentifier ?? '');
@@ -54,7 +57,7 @@ export function ChangePasswordSheet({
         const res = await fetch(`${API_BASE_URL}/api/mobile/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ identifier: identifier.trim(), password: current }),
+          body: JSON.stringify({ identifier: identifier.trim(), password: current, ...(tenantId ? { tenantId } : {}) }),
         });
         if (!res.ok) {
           const d = (await res.json().catch(() => ({}))) as { error?: string };

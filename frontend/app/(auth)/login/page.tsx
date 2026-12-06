@@ -2,6 +2,7 @@
 
 // 로그인(G-L) — cdash 재설계 + "로그인 유지"(30일/미체크 12시간) + 아이디/비밀번호 찾기 링크.
 // 인증 로직(next-auth credentials·스로틀·최초 비번 변경 강제)은 무변경.
+// 회사 선택(멀티 테넌트 MT-5): 로그인 목록 회사가 둘 이상이면 사번 위에 "회사" 상자 — 하나면 숨김.
 
 import { Suspense, useState, useTransition } from "react";
 import Link from "next/link";
@@ -11,6 +12,7 @@ import { loginLockMessageFor } from "@/lib/auth/login-lock";
 import { LogIn, ShieldAlert } from "lucide-react";
 import { CdButton } from "@/components/cdash/CdButton";
 import { CdCheckbox, CdInput } from "@/components/cdash/CdField";
+import { LoginTenantField, useLoginTenant } from "@/components/auth/LoginTenantField";
 
 // callbackUrl 을 항상 현재 도메인의 경로로 정규화한다(오픈 리다이렉트 방지 겸용).
 function toSameOriginPath(target: string): string {
@@ -45,6 +47,7 @@ function LoginForm() {
   const [remember, setRemember] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const tenant = useLoginTenant();
 
   const callbackUrl = params.get("callbackUrl") ?? "/home";
 
@@ -56,6 +59,7 @@ function LoginForm() {
         email: email.trim(),
         password,
         remember: remember ? "1" : "",
+        tenant: tenant.tenantId,
         redirect: false,
       });
       if (!res || res.error) {
@@ -87,6 +91,7 @@ function LoginForm() {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
+        <LoginTenantField state={tenant} />
         <CdInput
           label="사번"
           type="text"

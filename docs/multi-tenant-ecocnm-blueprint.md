@@ -299,6 +299,13 @@ CREATE POLICY group_shared ON facilities
    - 멱등·재실행 가능, 실행 전 미리보기(복사 건수) 출력.
 5. **에코씨앤엠 자료 입력**: 부서·직원, 급여·4대보험 사업장 정보, 바로빌·카드·계좌 연동(회사별 계약 필요), 결재선. 권오종 부사장 등 KESI 계정이 있는 에코씨앤엠 소속 직원은 새로 만들지 않고 **§6-2 소속 이동 도구로 옮긴다**. 실제 겸직자가 있으면 회사별로 계정이 따로 있다(결정 2).
 6. `status='active'`, `login_visible=true`로 전환 → 로그인 목록에 노출.
+- **1차 "로그인 회사 선택"(12-06, 브랜치 `claude/multi-tenant-mt5`, 마이그레이션 없음)**:
+  - 회사 판정 한 곳 `lib/tenant/login-tenants.ts`: 로그인 목록 = `tenants`의 `status='active' AND login_visible`(1분 캐시). `resolveLoginTenant(값)` — 값이 없으면 기존 회사(목록에 있을 때, 옛 앱·옛 화면·옛 재설정 링크), 목록에 없는 회사·형식 오류는 null → 자격 불일치와 같은 응답(어느 회사에 계정이 있는지 알려주지 않음). 개설 중(provisioning) 회사로는 로그인되지 않는다.
+  - 공개 API `GET /api/auth/tenants`(회사 ID·표시 이름만). 웹 `authorize`(자격 `tenant`)·모바일 `/api/mobile/auth/login`(`tenantId`)·아이디 찾기·재설정 요청·재설정 확정이 고른 회사 문맥(`runWithTenant`)에서 계정을 찾는다 — 392 엄격 RLS라 다른 회사 계정은 보이지 않는다(`users.email` 회사 안 유일과 맞물림, MT-3 ⚠ 해소). 재설정 링크는 기존 회사면 옛 모양 그대로, 다른 회사면 `&tenant=`를 싣는다. `fixedTenantRoute(kesi)`였던 세 공개 라우트는 이제 요청 회사.
+  - 화면: 웹 로그인·찾기 화면에 `CdSelect` "회사"(`components/auth/LoginTenantField.tsx`), 모바일 앱 로그인에 회사 세그먼트 탭(`apps/mobile/src/lib/login-tenants.ts`, 로그인 전 비밀번호 변경 시트도 같은 회사). **목록 회사가 둘 이상일 때만 보인다** — 지금은 KESI 하나라 화면 변화 없음. 마지막 선택을 브라우저 localStorage·앱 저장소에 기억. 상단바 계정 영역(이름 아래 줄·계정 메뉴)에 현재 회사 이름 — 역시 목록 회사가 둘 이상일 때만(`shellTenantName`).
+  - 매뉴얼 `start.login`·변경 기록. 시험: 판정 단위 시험(tenant-context), 목록·개설 전 거부·상단바 이름(tenant-isolation, 엄격 리허설 DB 통과).
+  - 반영: next 배포만으로 웹·API 동작. 모바일 화면은 OTA(회사가 둘 이상이 되기 전까지는 옛 앱도 그대로 로그인 — 값 없으면 기존 회사). ⚠ 에코씨앤엠을 `login_visible`로 열기 **전에** 모바일 OTA·위젯 재export를 끝낸다(옛 앱에는 회사 선택이 없어 에코씨앤엠 직원이 로그인할 수 없다).
+  - 남은 MT-5: 개설 스크립트(시드 복사·초기 관리 계정)·소속 이동 도구(§6-2)·메일 게이트웨이 로그인·대용량 첨부·수신 확인 회사 판정(§6-3)·영업 담당자 그룹사 묶음(`group_member_directory`)·계약 분류 서버 검증·에코씨앤엠 자료 입력·로고/직인/양식 업로드.
 
 ### MT-6 상용화 준비 (후속, 이번 범위 밖 — 방향만 고정)
 - **플랫폼 관리 화면**(`/platform/tenants`): 테넌트 개설·정지·기능 스위치·사용량. 테넌트 관리자와 분리된 "플랫폼 운영자" 권한.

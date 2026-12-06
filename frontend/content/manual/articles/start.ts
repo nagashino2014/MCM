@@ -10,6 +10,7 @@ export const START_ARTICLES: ManualArticle[] = [
     audience: ["staff", "head", "exec", "admin"],
     summary: [
       "사번과 비밀번호로 로그인합니다. 초기 비밀번호는 사번입니다.",
+      "그룹사 계정이 함께 쓰는 앱이라 회사가 둘 이상 열려 있으면 로그인 화면 맨 위의 [[회사]]에서 내 회사를 먼저 고릅니다.",
       "처음 로그인하면 비밀번호를 바꿔야 다음 화면으로 넘어갑니다. 그 뒤에도 계정 메뉴의 [[비밀번호 변경]]에서 언제든 바꿀 수 있습니다.",
       "사번이나 비밀번호를 잊으면 [[아이디·비밀번호 찾기]]에서 등록된 이메일로 안내를 받습니다.",
     ],
@@ -18,7 +19,8 @@ export const START_ARTICLES: ManualArticle[] = [
         id: "login",
         title: "로그인하기",
         blocks: [
-          { kind: "steps", items: ["주소창에 회사 앱 주소를 입력합니다. PC에서는 크롬·엣지를 권장합니다.", "[[사번]]과 [[비밀번호]]를 입력하고 [[로그인]]을 누릅니다."] },
+          { kind: "steps", items: ["주소창에 회사 앱 주소를 입력합니다. PC에서는 크롬·엣지를 권장합니다.", "[[회사]] 상자가 보이면 내 회사를 고릅니다(회사가 하나뿐이면 상자가 없습니다).", "[[사번]]과 [[비밀번호]]를 입력하고 [[로그인]]을 누릅니다."] },
+          { kind: "list", items: ["고른 회사는 이 브라우저(앱)에 기억되어 다음 로그인 때 미리 골라져 있습니다.", "다른 회사로 바꾸려면 로그아웃한 뒤 다시 로그인하며 회사를 고릅니다. 로그인 중에는 오른쪽 위 이름 아래에 지금 회사가 보입니다.", "회사를 잘못 고르면 사번·비밀번호가 맞아도 로그인되지 않습니다(어느 회사에 계정이 있는지는 알려 주지 않습니다)."] },
           {
             kind: "table",
             head: ["선택", "로그인이 유지되는 시간"],
@@ -51,7 +53,7 @@ export const START_ARTICLES: ManualArticle[] = [
         id: "find",
         title: "사번·비밀번호를 잊었을 때",
         blocks: [
-          { kind: "p", text: "로그인 화면의 [[아이디·비밀번호 찾기]]를 누릅니다." },
+          { kind: "p", text: "로그인 화면의 [[아이디·비밀번호 찾기]]를 누릅니다. [[회사]] 상자가 보이면 내 회사를 먼저 고릅니다." },
           {
             kind: "table",
             head: ["탭", "입력", "받는 것"],
@@ -65,9 +67,9 @@ export const START_ARTICLES: ManualArticle[] = [
         ],
       },
     ],
-    keywords: ["로그인", "비밀번호", "사번", "초기 비밀번호", "재설정", "로그아웃", "아이디 찾기"],
-    sources: ["app/(auth)/login/page.tsx", "app/(auth)/login/find/page.tsx", "app/(auth)/account/change-password/page.tsx", "components/layout/TopBar.tsx"],
-    reviewedAt: "2026-11-06",
+    keywords: ["로그인", "비밀번호", "사번", "초기 비밀번호", "재설정", "로그아웃", "아이디 찾기", "회사 선택", "그룹사"],
+    sources: ["app/(auth)/login/page.tsx", "app/(auth)/login/find/page.tsx", "app/(auth)/account/change-password/page.tsx", "components/layout/TopBar.tsx", "components/auth/LoginTenantField.tsx"],
+    reviewedAt: "2026-12-06",
   },
   {
     id: "start.screen",

@@ -4,8 +4,9 @@ import { KeyboardAvoidingView, Platform, Pressable, Text, View } from 'react-nat
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
-import { Button, Input } from '@/components/ui';
+import { Button, Input, SegmentedTabs } from '@/components/ui';
 import { getAutoLogin, getLastIdentifier, useAuth } from '@/lib/auth-context';
+import { useLoginTenants } from '@/lib/login-tenants';
 import { IS_WEB_RAIL } from '@/lib/platform';
 import { useTheme } from '@/theme/useTheme';
 import { ChangePasswordSheet } from '@/components/account/ChangePasswordSheet';
@@ -14,6 +15,7 @@ import { ChangePasswordSheet } from '@/components/account/ChangePasswordSheet';
 const WEB_FORM_STYLE = IS_WEB_RAIL ? ({ width: '100%', maxWidth: 342, alignSelf: 'center' } as const) : undefined;
 
 // 로그인 화면 — 사번/아이디 + 비밀번호. 성공 시 루트 게이트가 (tabs)로 이동시킨다.
+// 회사 선택(멀티 테넌트 MT-5): 로그인 목록 회사가 둘 이상이면 맨 위에 회사 탭 — 하나면 숨김.
 export default function LoginScreen() {
   const { login } = useAuth();
   const { c } = useTheme();
@@ -24,6 +26,7 @@ export default function LoginScreen() {
   /** 자동 로그인(기본 ON) — OFF 면 앱을 다시 켤 때 저장된 토큰을 버리고 이 화면으로 온다. */
   const [autoLogin, setAuto] = useState(true);
   const [pwOpen, setPwOpen] = useState(false);
+  const tenant = useLoginTenants();
 
   // 지난 로그인 아이디·자동 로그인 설정 복원(비밀번호는 저장하지 않는다).
   useEffect(() => {
@@ -38,7 +41,7 @@ export default function LoginScreen() {
     }
     setLoading(true);
     setError(null);
-    const r = await login(identifier.trim(), password, { autoLogin });
+    const r = await login(identifier.trim(), password, { autoLogin, tenantId: tenant.tenantId || undefined });
     setLoading(false);
     if (!r.ok) setError(r.error ?? '로그인에 실패했습니다.');
   };
@@ -58,6 +61,18 @@ export default function LoginScreen() {
         </View>
 
         <View className="gap-3" style={WEB_FORM_STYLE}>
+          {tenant.visible ? (
+            <View className="gap-1.5">
+              <Text className="text-[13px] font-semibold text-cd-text">회사</Text>
+              <SegmentedTabs
+                items={tenant.tenants.map((t) => ({ key: t.tenantId, label: t.name || t.tenantId }))}
+                value={tenant.tenantId}
+                onChange={tenant.setTenantId}
+                flat
+                bare
+              />
+            </View>
+          ) : null}
           <Input
             placeholder="사번 또는 아이디"
             autoCapitalize="none"
@@ -104,6 +119,7 @@ export default function LoginScreen() {
         visible={pwOpen}
         preLogin
         defaultIdentifier={identifier}
+        tenantId={tenant.tenantId || undefined}
         onClose={() => setPwOpen(false)}
       />
     </SafeAreaView>

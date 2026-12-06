@@ -14,6 +14,7 @@ import { readProxyHeader } from "@/lib/mail/gateway/proxy-protocol";
 import { SMTP_MAX_BYTES, SMTP_MAX_RECIPIENTS, submitMessage } from "@/lib/mail/gateway/smtp-submit";
 import { SmtpReject } from "@/lib/mail/gateway/smtp-prepare";
 import type { GwStore, GwUser } from "@/lib/mail/gateway/types";
+import { DEFAULT_TENANT_ID, runWithTenant } from "@/lib/tenant/context";
 
 const IMAP_MAX_LITERAL = 50 * 1024 * 1024;
 const IMAP_MAX_LINE = 64 * 1024;
@@ -162,7 +163,8 @@ export function createSmtpServer(store: GwStore, opts: { proxy: boolean; hostnam
         if ((stream as unknown as { sizeExceeded?: boolean }).sizeExceeded) return cb(smtpError(552, "Message too large"));
         const mailFrom = session.envelope.mailFrom ? String(session.envelope.mailFrom.address) : "";
         const rcpts = session.envelope.rcptTo.map((r) => String(r.address));
-        submitMessage(user, mailFrom, rcpts, Buffer.concat(chunks))
+        // 발송·보낸편지함 저장은 인증 때 정한 회사 문맥에서(§6-3).
+        runWithTenant(user.tenantId ?? DEFAULT_TENANT_ID, () => submitMessage(user, mailFrom, rcpts, Buffer.concat(chunks)))
           .then((r) => {
             gwLog("smtp.submitted", { mailboxId: user.mailboxId, rcpts: rcpts.length, duplicate: r.duplicate });
             cb(null);

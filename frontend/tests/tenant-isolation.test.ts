@@ -475,3 +475,105 @@ test("그룹사 직원 표시(§3-4) — 영업 담당자 목록·조직도 그�
     await admin.end().catch(() => undefined);
   }
 });
+
+test("메일 회사 판정(§6-3, 395) — 같은 도메인의 주소마다 회사, 공개 라우트·주소 충돌·별칭·자동완성·게이트웨이 문맥", { skip }, async () => {
+  const admin = await connectAdmin(url!);
+  const now = new Date().toISOString();
+  const T = { ecoUser: "u-test-mail-eco", kesiUser: "u-test-mail-kesi", ecoEmp: "emp-test-mail-eco", ecoBox: "mb-test-mail-eco", ecoAlias: "al-test-mail-eco", ecoMsg: "msg-test-mail-eco" };
+  const cleanup = async () => {
+    await admin.query(`DELETE FROM mail_messages WHERE message_id = $1`, [T.ecoMsg]).catch(() => undefined);
+    await admin.query(`DELETE FROM mail_aliases WHERE alias_id = $1 OR alias_local LIKE 'tmtest%'`, [T.ecoAlias]).catch(() => undefined);
+    await admin.query(`DELETE FROM mailboxes WHERE mailbox_id = $1`, [T.ecoBox]).catch(() => undefined);
+    await admin.query(`DELETE FROM employee_profiles WHERE employee_id = $1`, [T.ecoEmp]).catch(() => undefined);
+    await admin.query(`DELETE FROM users WHERE user_id = ANY($1::text[])`, [[T.ecoUser, T.kesiUser]]).catch(() => undefined);
+  };
+  try {
+    await cleanup();
+    Object.assign(process.env, { DATABASE_URL: appUrl(url!), PGSSL: "disable", PG_POOL_MAX: "2" });
+    const { MAIL_DOMAIN } = await import("../lib/mail/mailbox");
+    const at = (local: string) => `${local}@${MAIL_DOMAIN}`;
+    const userSql = `INSERT INTO users (user_id, email, password_hash, name, role, status, created_at, updated_at, tenant_id, email_local)
+                     VALUES ($1, $2, 'x', $3, 'member', 'active', $4, $4, $5, $6)`;
+    await admin.query(userSql, [T.ecoUser, at("tmtesteco"), "시험메일에코", now, "ecocnm", "tmtesteco"]);
+    await admin.query(userSql, [T.kesiUser, at("tmtestkesi"), "시험메일케시", now, "kesi", "tmtestkesi"]);
+    await admin.query(
+      `INSERT INTO employee_profiles (employee_id, name, status, created_at, updated_at, tenant_id, user_id) VALUES ($1, '시험메일에코', 'active', $2, $2, 'ecocnm', $3)`,
+      [T.ecoEmp, now, T.ecoUser]
+    );
+    await admin.query(`UPDATE users SET employee_id = $1 WHERE user_id = $2`, [T.ecoEmp, T.ecoUser]).catch(() => undefined);
+    await admin.query(
+      `INSERT INTO mailboxes (mailbox_id, user_id, address, local_part, status, created_at, updated_at, tenant_id)
+       VALUES ($1, $2, $3, 'tmtestecobox', 'active', $4, $4, 'ecocnm')`,
+      [T.ecoBox, T.ecoUser, at("tmtestecobox"), now]
+    );
+    await admin.query(
+      `INSERT INTO mail_aliases (alias_id, alias_local, kind, target_mailbox_ids, active, created_at, tenant_id)
+       VALUES ($1, 'tmtestecoalias', 'alias', $2::jsonb, 1, $3, 'ecocnm')`,
+      [T.ecoAlias, JSON.stringify([T.ecoBox]), now]
+    );
+    await admin.query(
+      `INSERT INTO mail_messages (message_id, mailbox_id, direction, created_at, tenant_id) VALUES ($1, $2, 'in', $3, 'ecocnm')`,
+      [T.ecoMsg, T.ecoBox, now]
+    );
+
+    const r = await import("../lib/mail/tenant-resolve");
+    const { suggestRecipients } = await import("../lib/directory");
+    const aliases = await import("../lib/mail/aliases");
+    await runWithTenant("kesi", async () => {
+      // 1) 주소 → 회사: 메일함 주소·직원 주소 앞자리·별칭은 에코씨앤엠, KESI 직원은 KESI, 모르는 주소·다른 도메인은 판정 없음
+      const m = await r.mailAddressTenants([at("tmtestecobox"), at("TMTESTECO"), at("tmtestecoalias"), at("tmtestkesi"), at("tmtestnobody"), "tmtesteco@other.example"]);
+      assert.equal(m.get(at("tmtestecobox")), "ecocnm");
+      assert.equal(m.get(at("tmtesteco")), "ecocnm", "대소문자 무시");
+      assert.equal(m.get(at("tmtestecoalias")), "ecocnm");
+      assert.equal(m.get(at("tmtestkesi")), "kesi");
+      assert.ok(!m.has(at("tmtestnobody")));
+      assert.ok(!m.has("tmtesteco@other.example"), "회사 도메인이 아닌 주소는 앞자리로 판정하지 않는다");
+      const g = await r.groupAddressesByTenant([at("tmtestecobox"), at("tmtestkesi"), at("tmtestnobody")]);
+      assert.deepEqual(g.get("ecocnm"), [at("tmtestecobox")]);
+      assert.deepEqual(g.get("kesi"), [at("tmtestkesi"), at("tmtestnobody")], "모르는 주소는 기존 회사 묶음(그 회사 판정에서 걸러짐)");
+      // 2) 공개 라우트: 메일 ID → 그 메일의 회사(KESI 문맥에서도 에코씨앤엠 메일을 찾는다)
+      assert.equal(await r.mailMessageTenant(T.ecoMsg), "ecocnm");
+      assert.equal(await r.mailMessageTenant("msg-none"), null);
+      assert.equal(await r.mailLargeAttachmentTenant("tok-none"), null);
+      // 3) 주소 앞자리 충돌은 다른 회사까지
+      assert.equal(await r.mailLocalPartTaken("tmtestecobox", null), true, "에코씨앤엠 메일함 앞자리");
+      assert.equal(await r.mailLocalPartTaken("tmtesteco", null), true, "에코씨앤엠 직원 주소");
+      assert.equal(await r.mailLocalPartTaken("tmtesteco", T.ecoUser), false, "자기 자신은 제외");
+      assert.equal(await r.mailLocalPartTaken("tmtestfresh", null), false);
+      // 4) 별칭: 목록은 자기 회사만, 새 별칭은 다른 회사 주소와 겹치면 거부
+      assert.ok(!(await aliases.listAliases()).some((a) => a.aliasLocal === "tmtestecoalias"), "KESI 별칭 목록에 에코씨앤엠 별칭 없음");
+      await assert.rejects(aliases.createAlias({ aliasLocal: "tmtestecobox", kind: "alias", targetMailboxIds: [] }), /그룹사 주소/);
+      await assert.rejects(aliases.createAlias({ aliasLocal: "tmtestecoalias", kind: "alias", targetMailboxIds: [] }), /별칭이 이미/);
+      // 5) 자동완성: 그룹사 직원 항목(회사명 표시), 다른 회사 별칭은 제안하지 않음
+      const sug = await suggestRecipients("tmtesteco");
+      const eco = sug.find((s) => s.address === at("tmtestecobox"));
+      assert.ok(eco && eco.name === "시험메일에코" && /^에코씨앤엠/.test(eco.detail ?? ""), JSON.stringify(sug));
+      assert.ok(!sug.some((s) => s.kind === "alias" && s.name === "tmtestecoalias"));
+    });
+    await runWithTenant("ecocnm", async () => {
+      assert.ok((await aliases.listAliases()).some((a) => a.aliasLocal === "tmtestecoalias"), "에코씨앤엠 별칭 목록");
+      const { aliasId } = await aliases.createAlias({ aliasLocal: "tmtestecoalias2", kind: "alias", targetMailboxIds: [] });
+      const row = (await admin.query(`SELECT tenant_id FROM mail_aliases WHERE alias_id = $1`, [aliasId])).rows[0];
+      assert.equal(row?.tenant_id, "ecocnm", "새 별칭은 만든 회사 소속");
+      assert.ok(!(await suggestRecipients("tmtesteco")).some((s) => /^에코씨앤엠/.test(s.detail ?? "")), "자기 회사 직원은 그룹사 항목으로 나오지 않는다");
+    });
+    await runWithTenant("kesi", async () => {
+      await aliases.deleteAlias((await admin.query(`SELECT alias_id FROM mail_aliases WHERE alias_local = 'tmtestecoalias2'`)).rows[0].alias_id);
+      assert.equal((await admin.query(`SELECT count(*)::int AS n FROM mail_aliases WHERE alias_local = 'tmtestecoalias2'`)).rows[0].n, 1, "다른 회사 별칭은 지우지 못한다");
+    });
+    // 6) 게이트웨이: 세션 저장소 호출은 사용자의 회사 문맥으로(소켓 콜백이 물려받은 기존 회사 문맥을 덮는다)
+    const { tenantScopedStore } = await import("../lib/mail/gateway/pg-store");
+    const { explicitTenantId } = await import("../lib/tenant/context");
+    const fake = { listFolders: async () => explicitTenantId(), authenticate: async () => explicitTenantId() } as unknown as import("../lib/mail/gateway/types").GwStore;
+    const scoped = tenantScopedStore(fake);
+    await runWithTenant("kesi", async () => {
+      const user = { userId: "u", mailboxId: "m", address: "a", sendAddresses: [], displayName: "a", appPasswordId: "p", tenantId: "ecocnm" };
+      assert.equal(await scoped.listFolders(user), "ecocnm");
+      assert.equal(await scoped.listFolders({ ...user, tenantId: undefined }), "kesi");
+      assert.equal(await scoped.authenticate("x", "y", "ip", "imap"), "kesi", "인증은 감싸지 않는다(스스로 판정)");
+    });
+  } finally {
+    await cleanup();
+    await admin.end().catch(() => undefined);
+  }
+});

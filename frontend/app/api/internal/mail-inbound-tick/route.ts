@@ -26,5 +26,6 @@ async function handlePOST(req: NextRequest) {
   }
 }
 
-// 회사 문맥(멀티 테넌트 MT-2): 수신 큐는 회사 공용 — 수신 주소→회사 판정(§6-3 전역 주소 원장)은 MT-5. 그 전까지 기존 회사로 고정.
+// 회사 문맥(멀티 테넌트): 수신 큐는 회사 공용 — 바깥 문맥은 기존 회사, 메일마다 받는 주소의 회사를 정해(395, §6-3)
+// processInboundBatch 가 그 회사 문맥에서 저장·푸시한다. perTenantTick 은 쓰지 않는다(한 회사가 다른 회사 메일을 지운다).
 export const POST = fixedTenantRoute(DEFAULT_TENANT_ID, handlePOST);

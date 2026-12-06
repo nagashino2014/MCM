@@ -2,10 +2,13 @@
  * 코넨사인 메일 — 별칭/배포리스트(mail_aliases) 관리(G5, 메일 P4).
  * 스키마·inbound fan-out(inbound.ts resolveTargets)은 095 에서 기구현 — 여기는 관리 CRUD 만 담당한다.
  * kind: 'alias'(대표 주소 → 소수 수신) / 'list'(배포리스트 → 다수 수신). 라우팅 동작은 동일(구분은 표시용).
+ * 멀티 테넌트(§6-3): 별칭 표는 RLS 없는 전역 표(주소 → 회사 판정용)라 목록·수정·삭제는 자기 회사 행으로 좁히고,
+ * 이름 중복은 전 회사 기준으로 검사한다(같은 도메인을 함께 쓰므로). 새 행의 회사는 열 기본값(app_tenant_id())이 채운다.
  */
 import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
 import { MAIL_DOMAIN, normalizeLocalPart } from "@/lib/mail/mailbox";
+import { mailLocalPartTaken } from "@/lib/mail/tenant-resolve";
 
 export interface MailAliasTarget {
   mailboxId: string;
@@ -43,7 +46,7 @@ function parseTargetIds(raw: unknown): string[] {
 /** 별칭 전체 목록 — 수신자 mailbox 정보(주소·이름)를 조인해 반환한다. */
 export async function listAliases(): Promise<MailAlias[]> {
   const db = await getDb();
-  const rows = rowsToObjects(await db.exec(`SELECT * FROM mail_aliases ORDER BY alias_local`));
+  const rows = rowsToObjects(await db.exec(`SELECT * FROM mail_aliases WHERE tenant_id = app_tenant_id() ORDER BY alias_local`));
   const allIds = new Set<string>();
   for (const r of rows) for (const id of parseTargetIds(r.target_mailbox_ids)) allIds.add(id);
 
@@ -84,6 +87,8 @@ async function validateLocal(local: string, excludeAliasId?: string): Promise<st
     await db.exec(`SELECT alias_id FROM mail_aliases WHERE alias_local = $1 LIMIT 1`, [local])
   );
   if (dup.length && String(dup[0].alias_id) !== excludeAliasId) return `'${local}' 별칭이 이미 있습니다.`;
+  // 다른 회사의 메일함·직원 주소(위 메일함 조회는 RLS 로 자기 회사만 보인다).
+  if (!dup.length && (await mailLocalPartTaken(local, null, db))) return `'${local}' 은 그룹사 주소로 이미 사용 중입니다.`;
   return null;
 }
 
@@ -107,7 +112,7 @@ export async function updateAlias(
   patch: { aliasLocal?: string; kind?: "alias" | "list"; targetMailboxIds?: string[]; active?: boolean }
 ): Promise<void> {
   const db = await getDb();
-  const rows = rowsToObjects(await db.exec(`SELECT * FROM mail_aliases WHERE alias_id = $1`, [aliasId]));
+  const rows = rowsToObjects(await db.exec(`SELECT * FROM mail_aliases WHERE alias_id = $1 AND tenant_id = app_tenant_id()`, [aliasId]));
   if (!rows.length) throw new Error("별칭을 찾을 수 없습니다.");
   const cur = rows[0];
 
@@ -123,7 +128,8 @@ export async function updateAlias(
 
   await withDbWrite(async (w) => {
     await w.run(
-      `UPDATE mail_aliases SET alias_local = $2, kind = $3, target_mailbox_ids = $4::jsonb, active = $5 WHERE alias_id = $1`,
+      `UPDATE mail_aliases SET alias_local = $2, kind = $3, target_mailbox_ids = $4::jsonb, active = $5
+        WHERE alias_id = $1 AND tenant_id = app_tenant_id()`,
       [aliasId, local, kind, JSON.stringify(targets), active]
     );
   });
@@ -131,6 +137,6 @@ export async function updateAlias(
 
 export async function deleteAlias(aliasId: string): Promise<void> {
   await withDbWrite(async (db) => {
-    await db.run(`DELETE FROM mail_aliases WHERE alias_id = $1`, [aliasId]);
+    await db.run(`DELETE FROM mail_aliases WHERE alias_id = $1 AND tenant_id = app_tenant_id()`, [aliasId]);
   });
 }

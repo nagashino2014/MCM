@@ -338,10 +338,30 @@ export async function suggestRecipients(q: string, limit = 12): Promise<Recipien
   );
   const aliases = rowsToObjects(
     await db.exec(
-      `SELECT alias_local, kind FROM mail_aliases WHERE active = 1 AND LOWER(alias_local) LIKE $1 ORDER BY alias_local ASC LIMIT $2`,
+      // 별칭 표는 전역(§6-3) — 자기 회사 별칭만 제안한다.
+      `SELECT alias_local, kind FROM mail_aliases
+        WHERE active = 1 AND tenant_id = app_tenant_id() AND LOWER(alias_local) LIKE $1 ORDER BY alias_local ASC LIMIT $2`,
       [like, limit]
     )
   );
+  // 같은 그룹 다른 회사 직원(§6-3, 395) — 직원 표는 회사 소유라 소유자 권한 함수로 이름·회사·부서·주소만 받는다.
+  // 395 미적용(함수 없음)·권한 없음이면 빠진다.
+  let groupMembers: Record<string, unknown>[] = [];
+  try {
+    groupMembers = rowsToObjects(
+      await db.exec(
+        `SELECT name, tenant_name, dept_name, position_name, address
+           FROM group_member_mail_directory($3)
+          WHERE LOWER(name) LIKE $1 OR LOWER(address) LIKE $1 OR LOWER(COALESCE(dept_name, '')) LIKE $1
+             OR LOWER(COALESCE(tenant_name, '')) LIKE $1
+          LIMIT $2`,
+        [like, limit, MAIL_DOMAIN]
+      )
+    );
+  } catch (err) {
+    const code = (err as { code?: string })?.code;
+    if (code !== "42883" && code !== "42501") throw err;
+  }
   const contacts = rowsToObjects(
     await db.exec(
       // 대표 이메일과 추가 이메일(376)을 주소 한 줄씩으로 편다 — to_jsonb 로 읽어 376 적용 전에도 깨지지 않는다.
@@ -366,6 +386,13 @@ export async function suggestRecipients(q: string, limit = 12): Promise<Recipien
       address: String(r.address),
       kind: "employee" as const,
       detail: [r.dept_name, r.position_name].filter(Boolean).join(" · ") || null,
+      title: r.position_name != null ? String(r.position_name) : null,
+    })),
+    ...groupMembers.map((r) => ({
+      name: String(r.name),
+      address: String(r.address),
+      kind: "employee" as const,
+      detail: [r.tenant_name, r.dept_name, r.position_name].filter(Boolean).join(" · ") || null,
       title: r.position_name != null ? String(r.position_name) : null,
     })),
     ...aliases.map((r) => ({

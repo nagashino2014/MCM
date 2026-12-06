@@ -6,8 +6,9 @@ import pg from "pg";
 import { runWithTenant } from "../lib/tenant/context";
 import { FACILITY_REF_COLUMNS, FACILITY_REF_UNIQUE_GUARDED, facilityMergeBlockedMessage } from "../lib/facilities/merge-refs";
 
-// 멀티 테넌트 MT-4 격리 시험(390 RLS·391 병합 막기) — 2026-12-05
-// TENANT_TEST_DATABASE_URL(로컬 일회용 PG, 스테이징 스키마 + 383~391, 관리자 접속)이 있을 때만 돈다.
+// 멀티 테넌트 MT-4 격리 시험(390 RLS·391 병합 막기·392 엄격 전환) — 2026-12-05
+// TENANT_TEST_DATABASE_URL(로컬 일회용 PG, 스테이징 스키마 + 383~391(+392), 관리자 접속)이 있을 때만 돈다.
+// 392 적용 여부(판정 함수 본문)를 읽어 과도기·엄격 두 상태를 모두 시험한다.
 // 관리자(표 소유자·슈퍼유저)는 RLS 를 받지 않으므로, 시험이 앱 역할(mcm_app)의 로그인 역할 rh_app 을 만들어 그 역할로 확인한다.
 // ⚠ 로컬 전용: 일회용 DB 에서만 권한을 준다(스테이징에 쓰지 않는다).
 
@@ -39,6 +40,17 @@ async function connect(u: string): Promise<PgClient> {
   await c.connect();
   return c;
 }
+/** 관리자 연결 — 마이그레이션 적용 스크립트처럼 기존 회사(KESI) 문맥을 넣는다(392 뒤 기본값이 문맥에서만 나온다). */
+async function connectAdmin(u: string): Promise<PgClient> {
+  const c = await connect(u);
+  await c.query("SELECT set_config('app.tenant_id', 'kesi', false), set_config('app.group_id', 'kesi-group', false)");
+  return c;
+}
+/** 392(엄격 전환) 적용 여부 — 판정 함수에 과도기 대체값이 없으면 엄격. */
+async function isStrict(c: PgClient): Promise<boolean> {
+  const src = String((await c.query(`SELECT prosrc FROM pg_proc WHERE oid = 'app_tenant_id()'::regprocedure`)).rows[0].prosrc);
+  return !src.includes("'kesi'");
+}
 /** 앱(lib/db.ts)처럼 연결에 회사·그룹 값을 넣는다. null = 값 없음(빈 문자열). */
 async function setCtx(c: PgClient, tenant: string | null, group: string | null) {
   await c.query("SELECT set_config('app.tenant_id', $1, false), set_config('app.group_id', $2, false)", [tenant ?? "", group ?? ""]);
@@ -46,7 +58,7 @@ async function setCtx(c: PgClient, tenant: string | null, group: string | null) 
 const ids = async (c: PgClient, sql: string, params: unknown[] = []) => (await c.query(sql, params)).rows.map((r: Record<string, unknown>) => Object.values(r)[0]);
 
 test("RLS 구조(390) — 회사 열이 있는 표는 전부 정책, 그룹 표는 그룹 정책·고친 회사 기록, 뷰는 부른 역할 기준", { skip }, async () => {
-  const admin = await connect(url!);
+  const admin = await connectAdmin(url!);
   try {
     const cols = (await admin.query(`
       SELECT c.relname AS t, a.attname AS col, c.relrowsecurity AS rls, pg_get_expr(d.adbin, d.adrelid) AS def,
@@ -98,15 +110,29 @@ test("RLS 구조(390) — 회사 열이 있는 표는 전부 정책, 그룹 표�
       const opts = (await admin.query(`SELECT reloptions FROM pg_class WHERE relname = $1`, [v.view])).rows[0]?.reloptions ?? [];
       assert.ok(opts.includes("security_invoker=true"), `${v.view}: security_invoker`);
     }
-    // 판정 함수 — 과도기 대체값
+    // 판정 함수 — 문맥 없으면 과도기는 KESI, 엄격(392)은 NULL. 문맥이 있으면 그 값.
+    const strict = await isStrict(admin);
     assert.deepEqual((await admin.query(`SELECT app_tenant_id() AS t, app_group_id() AS g`)).rows[0], { t: "kesi", g: "kesi-group" });
+    await admin.query("BEGIN");
+    try {
+      await admin.query(`SELECT set_config('app.tenant_id', '', true), set_config('app.group_id', '', true)`);
+      assert.deepEqual(
+        (await admin.query(`SELECT app_tenant_id() AS t, app_group_id() AS g`)).rows[0],
+        strict ? { t: null, g: null } : { t: "kesi", g: "kesi-group" },
+        strict ? "엄격: 문맥 없으면 NULL" : "과도기: 문맥 없으면 KESI"
+      );
+    } finally {
+      await admin.query("ROLLBACK");
+    }
   } finally {
     await admin.end();
   }
 });
 
 test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차단·엄격 전환 모의·병합 막기", { skip }, async () => {
-  const admin = await connect(url!);
+  const admin = await connectAdmin(url!);
+  const strict = await isStrict(admin);
+  const fnBefore = String((await admin.query(`SELECT prosrc FROM pg_proc WHERE oid = 'app_tenant_id()'::regprocedure`)).rows[0].prosrc);
   const now = new Date().toISOString();
   const cleanup = async () => {
     await admin.query(`DELETE FROM contracts WHERE contract_id LIKE 'rh-iso-%'`);
@@ -125,7 +151,7 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
   await cleanup();
   await admin.query(`INSERT INTO tenant_groups (group_id, name) VALUES ('rh-group', '시험 그룹')`);
   await admin.query(`INSERT INTO tenants (tenant_id, group_id, display_name, legal_name, status) VALUES ('rh-third', 'rh-group', '시험 회사', '시험 회사', 'active')`);
-  // 관리자(문맥 없음)가 만든 공유 사업장 → 기본값이 KESI 그룹·KESI
+  // 관리자(KESI 문맥)가 만든 공유 사업장 → 기본값이 KESI 그룹·KESI
   await admin.query(`INSERT INTO facilities (facility_id, company_name, created_at, updated_at) VALUES ('rh-iso-f1', '격리 시험 사업장', $1, $1)`, [now]);
   assert.deepEqual(
     (await admin.query(`SELECT group_id, created_tenant_id, updated_tenant_id FROM facilities WHERE facility_id = 'rh-iso-f1'`)).rows[0],
@@ -151,7 +177,17 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
     await setCtx(app, "kesi", "kesi-group");
     assert.deepEqual(await myContracts(), ["rh-iso-k1"]);
     await setCtx(app, null, null);
-    assert.deepEqual(await myContracts(), ["rh-iso-k1"], "과도기: 문맥 없으면 KESI");
+    if (strict) {
+      assert.deepEqual(await myContracts(), [], "엄격: 문맥 없으면 0행");
+      assert.deepEqual(await ids(app, `SELECT facility_id FROM facilities WHERE facility_id LIKE 'rh-iso-%'`), [], "엄격: 그룹 표도 0행");
+      await assert.rejects(
+        app.query(`INSERT INTO contracts (contract_id, contract_title, counterparty_facility_id, created_at, updated_at) VALUES ('rh-iso-n1', 'x', 'rh-iso-f1', $1, $1)`, [now]),
+        /null value|not-null|row-level security/,
+        "엄격: 문맥 없는 쓰기는 실패"
+      );
+    } else {
+      assert.deepEqual(await myContracts(), ["rh-iso-k1"], "과도기: 문맥 없으면 KESI");
+    }
 
     // ── 쓰기: 기본값은 세션 회사, 다른 회사 값은 거부, 다른 회사 행은 고치거나 지울 수 없다 ──
     await setCtx(app, "ecocnm", "kesi-group");
@@ -228,7 +264,7 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
   } finally {
     await admin.query("ROLLBACK");
   }
-  assert.equal((await admin.query(`SELECT app_tenant_id() AS t`)).rows[0].t, "kesi", "모의는 되돌려진다");
+  assert.equal(String((await admin.query(`SELECT prosrc FROM pg_proc WHERE oid = 'app_tenant_id()'::regprocedure`)).rows[0].prosrc), fnBefore, "모의는 되돌려진다");
 
   // ── 앱 계층(lib/db.ts)이 넣는 회사 값으로 RLS 가 거른다 · 병합 막기(391) ──
   Object.assign(process.env, { DATABASE_URL: appUrl(url!), PGSSL: "disable", PG_POOL_MAX: "2" });
@@ -249,6 +285,24 @@ test("RLS 동작(390·391) — 회사 격리·그룹 공유·다른 그룹 차�
   const counted = new Set([...fnSrc.matchAll(/FROM (\w+) r\s+WHERE r\.(\w+) IN/g)].map((m) => `${m[1]}.${m[2]}`));
   const moved = [...FACILITY_REF_COLUMNS, ...FACILITY_REF_UNIQUE_GUARDED].filter((x) => tenantCol.has(x.table)).map((x) => `${x.table}.${x.column}`);
   assert.deepEqual([...counted].sort(), [...new Set(moved)].sort());
+
+  // ── 시설 품질 워커(scraper) 연결도 작업 메시지의 회사로 맞춘다(392 전제) ──
+  const { connectQualityDb, qualityTenant } = await import("../../scraper/lib/facility-quality/postgres");
+  assert.throws(() => qualityTenant("Bad ID", "kesi-group"), /tenant/);
+  assert.throws(() => qualityTenant("ecocnm", undefined), /group/, "메시지에 회사만 있고 그룹이 없으면 거부(환경 값과 섞지 않음)");
+  assert.deepEqual(qualityTenant(undefined, undefined), { tenantId: "kesi", groupId: "kesi-group" }, "옛 메시지 = 기존 회사");
+  const seen = async (tenantId: string, groupId: string) => {
+    const q = connectQualityDb(qualityTenant(tenantId, groupId));
+    try {
+      const pooled = (await q.db.exec(`SELECT current_setting('app.tenant_id', true) AS t, (SELECT count(*)::int FROM facilities WHERE facility_id LIKE 'rh-iso-%') AS n`))[0].values[0];
+      const inTx = await q.tx(async (t) => (await t.exec(`SELECT current_setting('app.group_id', true)`))[0].values[0][0]);
+      return { t: pooled[0], n: pooled[1], g: inTx };
+    } finally {
+      await q.close();
+    }
+  };
+  assert.deepEqual(await seen("ecocnm", "kesi-group"), { t: "ecocnm", n: 2, g: "kesi-group" });
+  assert.deepEqual(await seen("rh-third", "rh-group"), { t: "rh-third", n: 1, g: "rh-group" }, "다른 그룹은 자기 그룹 사업장만");
   } finally {
     // 실패해도 연결을 닫아 시험 프로세스가 멈추지 않게
     await cleanup().catch(() => undefined);

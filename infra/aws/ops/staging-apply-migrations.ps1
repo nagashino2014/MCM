@@ -39,7 +39,11 @@ param(
   [string]$EcsService = "mcm-ieps-staging-next",
   [string]$ScheduleGroup = "mcm-ieps-staging-ops",
   [string[]]$AccountingScheduleNames = @("next-start-daily", "next-stop-weekday", "next-stop-weekend"),
-  [string]$MaintenanceStateParameter = "/mcm-ieps-staging/ops/accounting-migration-state"
+  [string]$MaintenanceStateParameter = "/mcm-ieps-staging/ops/accounting-migration-state",
+  # 멀티 테넌트(MT-4 392 엄격 전환): 마이그레이션 세션의 회사·그룹. 값이 없으면 tenant_id·group_id 기본값이
+  # NULL 이 되어 회사 열을 생략한 INSERT 가 실패한다. 기본 = 기존 회사(kesi).
+  [ValidatePattern('^[a-z][a-z0-9-]{1,31}$')][string]$TenantId = "kesi",
+  [ValidatePattern('^[a-z][a-z0-9-]{1,31}$')][string]$GroupId = "kesi-group"
 )
 # aws cli 는 정상 흐름에서도 stderr 를 내므로 Stop 을 쓰지 않고 $LASTEXITCODE 로 판정한다
 # (PS 5.1 NativeCommandError 함정 — 다른 ops 스크립트와 동일한 방식).
@@ -610,6 +614,10 @@ $env:PGSSLMODE  = "require"
 # Windows psql 은 클라이언트 인코딩을 UHC(CP949)로 잡아 UTF-8 SQL 의 한글 주석에서
 # "byte sequence ... in encoding UHC" 오류가 난다(2026-08-28 실측) — UTF8 로 고정.
 $env:PGCLIENTENCODING = "UTF8"
+# 회사 문맥(390·392): app_tenant_id()·app_group_id() 가 읽는 세션 값. 표 소유자는 RLS 를 우회하지만
+# 열 기본값·갱신 회사 트리거는 이 값을 쓴다.
+$originalPgOptions = $env:PGOPTIONS
+$env:PGOPTIONS = (("-c app.tenant_id=$TenantId -c app.group_id=$GroupId " + [string]$env:PGOPTIONS).Trim())
 $failed = $false
 $temporaryFiles = New-Object System.Collections.Generic.List[string]
 $restoreState = $maintenanceMarker
@@ -779,6 +787,7 @@ END `$proof`$;
   $env:PGPASSWORD = $null
   $env:PGCLIENTENCODING = $null
   $env:PGAPPNAME = $null
+  $env:PGOPTIONS = $originalPgOptions
   if ($tunnelProc -and -not $KeepTunnel) {
     Log "자동 기동한 터널 종료"
     if (-not (Stop-ManagedTunnel $tunnelProc $LocalPort $cluster.Endpoint $tunnelStartedAt)) {

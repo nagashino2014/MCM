@@ -393,3 +393,36 @@ test("단일 행 설정·회사 범위 키(393·394) — 회사마다 자기 'de
     await admin.end().catch(() => undefined);
   }
 });
+
+test("계약 분류 서버 검증(§6-1 5번) — 다른 회사 분류로 저장 불가, 자기 분류·이미 저장된 값은 허용", { skip }, async (t) => {
+  const admin = await connectAdmin(url!);
+  try {
+    const eco = (await admin.query(`SELECT label FROM contract_service_types WHERE tenant_id = 'ecocnm' AND active ORDER BY sort_order LIMIT 1`)).rows[0];
+    const kesi = (await admin.query(`SELECT label FROM contract_service_types WHERE tenant_id = 'kesi' AND active ORDER BY sort_order LIMIT 1`)).rows[0];
+    if (!eco || !kesi) {
+      t.skip("두 회사 분류 시드 없음(개설 전)");
+      return;
+    }
+    const ecoSub = (await admin.query(
+      `SELECT s.label FROM contract_service_subtypes s JOIN contract_service_types t ON t.tenant_id = s.tenant_id AND t.type_id = s.type_id
+        WHERE s.tenant_id = 'ecocnm' AND t.label = $1 AND s.active ORDER BY s.sort_order LIMIT 1`,
+      [eco.label]
+    )).rows[0];
+    Object.assign(process.env, { DATABASE_URL: appUrl(url!), PGSSL: "disable", PG_POOL_MAX: "2" });
+    const { assertServiceSelection, invalidateContractServiceCache } = await import("../lib/contracts/service-categories-server");
+    invalidateContractServiceCache();
+    await runWithTenant("ecocnm", async () => {
+      await assert.rejects(assertServiceSelection({ type: kesi.label }), (e: Error & { status?: number }) => e.status === 400, "다른 회사 대분류 거부");
+      await assertServiceSelection({ type: eco.label, subtype: ecoSub?.label ?? null });
+      await assert.rejects(assertServiceSelection({ type: eco.label, subtype: "없는 세분류" }), /세분류/);
+      await assertServiceSelection({ type: kesi.label, subtype: "옛 값" }, { type: kesi.label, subtype: "옛 값" }); // 이미 저장된 값은 그대로
+      await assertServiceSelection({ type: "", subtype: null }); // 분류 없이 저장
+    });
+    await runWithTenant("kesi", async () => {
+      await assertServiceSelection({ type: kesi.label });
+      await assert.rejects(assertServiceSelection({ type: eco.label }), /사용 중인 계약 대분류가 아닙니다/, "KESI 에서 에코씨앤엠 분류 거부");
+    });
+  } finally {
+    await admin.end().catch(() => undefined);
+  }
+});

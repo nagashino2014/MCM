@@ -6,6 +6,7 @@ import { recordAuditLogInline } from "@/lib/auth/audit";
 import { resolveVisibleContractIds } from "@/lib/auth/contract-scope";
 import { listContracts, type ContractListFilter } from "@/lib/ieps/contracts";
 import { checkDateFields, dateFieldValue } from "@/lib/contracts/date-field";
+import { assertServiceSelection } from "@/lib/contracts/service-categories-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -52,6 +53,8 @@ export async function POST(req: NextRequest) {
       종료일: body.endedAt,
     });
     if (dateError) return NextResponse.json({ error: dateError }, { status: 400 });
+    // 분류는 현재 회사의 사용 중 분류만 — 멀티 테넌트 §6-1
+    await assertServiceSelection({ type: body.serviceType, subtype: body.serviceSubtype });
 
     const contractId = id();
     const now = new Date().toISOString();

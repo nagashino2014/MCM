@@ -238,6 +238,43 @@ export async function countContractServiceUsage(db: PgDatabase): Promise<Service
 
 export class ContractServiceInputError extends Error {}
 
+export interface ServiceSelection {
+  type?: string | null;
+  subtype?: string | null;
+}
+
+/**
+ * 저장 전 분류 검증(멀티 테넌트 §6-1 5번) — 대분류·세분류는 **현재 회사의 사용 중 분류**여야 한다
+ * (에코씨앤엠 화면·API 로 KESI 분류를 저장하지 못하게). 이미 저장된 값과 같으면 그대로 둔다 —
+ * 사용 중지·옛 이름·자유 입력으로 남은 기존 값을 고치지 않은 채 다른 칸만 저장할 수 있게(화면의 withCurrentServiceOption 과 같은 규칙).
+ * 대분류가 비면 검사하지 않는다(분류 없이 저장하던 흐름 유지). 세분류는 이름 또는 별칭.
+ * 위반이면 status 400 오류를 던진다(authErrorToResponse 가 그대로 응답).
+ */
+export async function assertServiceSelection(
+  next: ServiceSelection,
+  previous?: ServiceSelection | null,
+  db?: PgDatabase
+): Promise<void> {
+  const clean = (v: unknown) => String(v ?? "").trim();
+  const type = clean(next.type);
+  const subtype = clean(next.subtype);
+  if (!type) return;
+  const prevType = clean(previous?.type);
+  const prevSubtype = clean(previous?.subtype);
+  if (type === prevType && subtype === prevSubtype) return;
+  const fail = (message: string) => {
+    throw Object.assign(new ContractServiceInputError(message), { status: 400 });
+  };
+  const found = (await loadContractServiceTypes(db)).find((t) => t.label === type);
+  if (type !== prevType && !found?.active) {
+    fail(`'${type}'은(는) 이 회사에서 사용 중인 계약 대분류가 아닙니다. 계약 분류 관리에서 확인하세요.`);
+  }
+  // 기존에 저장된 옛 대분류(목록에 없음)는 세분류를 확인할 기준이 없다. 견적서 전용 '복수 업무' 선택지는 분류 표에 없다.
+  if (!subtype || !found || subtype === QUOTE_MULTI_SUBTYPE) return;
+  const sub = found.subtypes.find((s) => s.label === subtype || s.aliases.includes(subtype));
+  if (!sub?.active) fail(`'${subtype}'은(는) '${type}'의 사용 중인 세분류가 아닙니다.`);
+}
+
 function normalizeLabel(value: unknown, what: string): string {
   const label = String(value ?? "").trim().replace(/\s+/g, " ");
   if (!label) throw new ContractServiceInputError(`${what} 이름을 입력하세요.`);

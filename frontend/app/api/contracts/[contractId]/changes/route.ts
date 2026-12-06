@@ -6,6 +6,7 @@ import { rowsToObjects } from "@/lib/db";
 import { recordAuditLogInline } from "@/lib/auth/audit";
 import { syncContractAmountToMilestones } from "@/lib/contracts/contract-amount";
 import { syncContractDocumentNames } from "@/lib/contracts/document-names";
+import { assertServiceSelection } from "@/lib/contracts/service-categories-server";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -126,6 +127,21 @@ export async function POST(req: NextRequest, ctx: RouteContext) {
       // 건을 변경계약에서 바로잡는다. 허용값 외에는 무시한다.
       if (body.newContractKind === "standard" || body.newContractKind === "unit_price") {
         pushSet("contract_kind", body.newContractKind);
+      }
+      if (body.newServiceType !== undefined || body.newServiceSubtype !== undefined) {
+        // 분류는 현재 회사의 사용 중 분류만(이미 저장된 값은 그대로 허용) — 멀티 테넌트 §6-1
+        const prev = rowsToObjects(
+          await db.exec("SELECT service_type, service_subtype FROM contracts WHERE contract_id = $1", [contractId])
+        )[0];
+        const prevSel = { type: prev?.service_type as string | null, subtype: prev?.service_subtype as string | null };
+        await assertServiceSelection(
+          {
+            type: body.newServiceType !== undefined ? body.newServiceType : prevSel.type,
+            subtype: body.newServiceSubtype !== undefined ? body.newServiceSubtype : prevSel.subtype,
+          },
+          prevSel,
+          db
+        );
       }
       if (body.newServiceType !== undefined) {
         pushSet("service_type", body.newServiceType || null);

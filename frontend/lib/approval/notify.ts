@@ -22,6 +22,7 @@ export type ApprovalNotifyEvent =
   | "remind"
   | "cancel_requested"
   | "canceled"
+  | "cancel_request_closed"
   | "absence_skipped"
   | "proxy_done"
   | "final_absent"
@@ -29,7 +30,7 @@ export type ApprovalNotifyEvent =
   | "watch";
 
 /** 결재 이벤트 → 모바일 푸시 이벤트 키(앱 알림 설정에서 사용자가 켜고 끄는 단위).
- *  cancel_requested/canceled 는 기존 키를 재사용한다 — 모바일 알림 설정 화면 무변경. */
+ *  cancel_requested/canceled/cancel_request_closed 는 기존 키를 재사용한다 — 모바일 알림 설정 화면 무변경. */
 const PUSH_EVENT_BY_APPROVAL: Record<ApprovalNotifyEvent, PushEventKey> = {
   step_pending: "approval.step_pending",
   delegated: "approval.delegated",
@@ -38,6 +39,7 @@ const PUSH_EVENT_BY_APPROVAL: Record<ApprovalNotifyEvent, PushEventKey> = {
   remind: "approval.remind",
   cancel_requested: "approval.step_pending",
   canceled: "approval.result",
+  cancel_request_closed: "approval.result",
   // 부재·대결 안내(301·DA-2) — 진행 상황 통지라 결과 알림 키를 재사용(모바일 알림 설정 화면 무변경).
   absence_skipped: "approval.result",
   proxy_done: "approval.result",
@@ -682,6 +684,28 @@ export async function notifyCancelRequested(params: {
     }
   } catch (err) {
     console.error("[approval-notify] notifyCancelRequested 실패", params.docId, err);
+  }
+}
+
+/** 반려 요청이 취소 없이 마감됐음을 기안자에게 알림. dedup: cancel_request_closed:{requestId}. */
+export async function notifyCancelRequestClosed(docId: string, requestId: string, reason: string): Promise<void> {
+  try {
+    const doc = await loadDocHeader(docId);
+    if (!doc?.drafterUserId) return;
+    const contacts = await resolveContacts([doc.drafterUserId]);
+    await deliver({
+      event: "cancel_request_closed",
+      docId,
+      stepId: null,
+      dedupKey: `cancel_request_closed:${requestId}`,
+      userId: doc.drafterUserId,
+      contact: contacts.get(doc.drafterUserId),
+      subject: `[전자결재] 반려 요청 마감: ${doc.title}`,
+      text: `관리자가 반려 요청을 마감했습니다. 문서는 취소·반려되지 않고 그대로 유지됩니다.\n마감 사유: ${reason}\n\n제목: ${doc.title}${commonFooter(doc)}`,
+      pushBody: `${doc.title} — ${reason}`,
+    });
+  } catch (err) {
+    console.error("[approval-notify] notifyCancelRequestClosed 실패", docId, err);
   }
 }
 

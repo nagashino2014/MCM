@@ -366,7 +366,7 @@ export function ApprovalHomeBoard() {
     if (!r) return null;
     return (
       <span className={`text-[11px] font-semibold rounded-lg px-1.5 py-0.5 mr-1.5 align-[1px] ${r.open ? "cd-warn-bg cd-warn-text" : "cd-tint-primary cd-text-muted"}`}>
-        {r.open ? "처리 대기" : r.resolution === "canceled" ? "취소 완료" : "반려 완료"}
+        {r.open ? "처리 대기" : r.resolution === "canceled" ? "취소 완료" : r.resolution === "rejected" ? "반려 완료" : "요청 마감"}
       </span>
     );
   };

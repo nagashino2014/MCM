@@ -71,6 +71,8 @@ export interface DocDetailData {
   cancelRequest?: { requestId: string; reason: string; requestedByName: string | null; requestedAt: string } | null;
   canRequestCancel?: boolean;
   canCancel?: boolean;
+  /** 요청 마감(결재 운영) — 문서는 그대로 두고 반려 요청만 닫는다 */
+  canCloseRequest?: boolean;
   /** 승인 문서 관리자 값 수정(346) */
   canAdminEdit?: boolean;
   /** 취소 기록(취소 문서)·관리자 수정 이력(346) */
@@ -356,6 +358,32 @@ export function ApprovalDocViewer({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data?.error ?? "결재 취소 실패");
+      onActed?.();
+    } catch (err) {
+      alert((err as Error).message);
+    } finally {
+      setActing(false);
+    }
+  };
+
+  // 요청 마감(관리자) — 취소하지 않기로 했거나 값 수정으로 해결한 반려 요청을 닫는다. 문서는 그대로다.
+  const closeRequest = async () => {
+    if (!detail) return;
+    const reason = window.prompt("마감 사유를 입력하세요. 문서는 그대로 두고 반려 요청만 닫으며, 사유는 기안자에게 알림으로 갑니다.", "");
+    if (reason == null) return;
+    if (!reason.trim()) {
+      alert("마감 사유를 입력하세요.");
+      return;
+    }
+    setActing(true);
+    try {
+      const res = await fetch(`/api/approval/docs/${encodeURIComponent(detail.docId)}/cancel-request`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error ?? "요청 마감 실패");
       onActed?.();
     } catch (err) {
       alert((err as Error).message);
@@ -952,15 +980,30 @@ export function ApprovalDocViewer({
                 {detail.status === "in_progress" && (
                   <p className="text-[11px] cd-text-faint">결재자는 위 처리 바에서 반려로 처리해 주세요.</p>
                 )}
-                {detail.canCancel && (
-                  <button
-                    type="button"
-                    className="cd-btn cd-btn-danger px-[18px] py-2 text-[13px] self-start disabled:opacity-50"
-                    disabled={acting}
-                    onClick={cancelDoc}
-                  >
-                    결재 취소(연차 대장 회수 포함)
-                  </button>
+                {(detail.canCancel || detail.canCloseRequest) && (
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {detail.canCancel && (
+                      <button
+                        type="button"
+                        className="cd-btn cd-btn-danger px-[18px] py-2 text-[13px] disabled:opacity-50"
+                        disabled={acting}
+                        onClick={cancelDoc}
+                      >
+                        결재 취소(연차 대장 회수 포함)
+                      </button>
+                    )}
+                    {detail.canCloseRequest && (
+                      <button
+                        type="button"
+                        className="cd-btn cd-btn-soft px-[18px] py-2 text-[13px] disabled:opacity-50"
+                        disabled={acting}
+                        onClick={closeRequest}
+                        title="문서는 그대로 두고 반려 요청만 닫습니다"
+                      >
+                        요청 마감
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}

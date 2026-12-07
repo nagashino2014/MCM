@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-07", kind: "신규", title: "직급 관리 메뉴 — 직급 이름·순위·기본 권한 고치기",
+    body: "사용자 관리 아래 **직급 관리** 메뉴가 생겼습니다. 회사의 직급을 한 표에서 추가하고, 이름·순위·기본 권한 템플릿을 고치고, 쓰지 않는 직급을 지웁니다. 직원·계정·인사 이력이 쓰는 직급은 이제 삭제되지 않습니다(사용자 등록의 직급 칩 삭제도 같습니다).",
+    articles: ["admin.positions-admin", "admin.registry"],
+  },
+  {
     date: "2026-12-06", kind: "변경", title: "홈 날씨 — 위치 권한이 없으면 우리 회사 주소 기준",
     body: "홈(웹·휴대폰 앱·PC 위젯)의 날씨는 위치 권한을 허용하면 지금 위치, 허용하지 않으면 기본 위치를 보여 줍니다. 그룹사(예: 에코씨앤엠)는 기본 위치가 본사(서울 금천구) 대신 회사 정보에 적은 회사 주소의 지역입니다. 회사 주소가 비어 있으면 지금처럼 서울 금천구입니다.",
     articles: ["home.dashboard"],

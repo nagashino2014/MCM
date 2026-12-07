@@ -541,7 +541,7 @@ export const APPROVAL_OPS_ARTICLES: ManualArticle[] = [
           { kind: "list", items: [
             "발신 설정(알림톡 발신프로필·템플릿, 이메일 발신 주소)이 없는 채널은 자동으로 건너뜁니다. 연락처가 없는 직원도 건너뜁니다.",
             "채널은 따로 동작합니다. 이메일·알림톡을 꺼도 [[모바일 푸시]]가 켜져 있으면 앱 푸시는 갑니다. 직원 각자도 앱 알림 설정에서 푸시를 끌 수 있습니다.",
-            "결재 취소 관련 알림은 이 표에 없고 항상 켜져 있습니다.",
+            "결재 취소 관련 알림은 이 표에 없고 항상 켜져 있습니다. 관리자가 받은 반려 요청은 왼쪽 메뉴 전자결재 > 반려 요청에 모입니다.",
           ] },
           { kind: "warn", text: "[[미결재 리마인드]]의 세 채널을 모두 끄면 리마인드 자체가 멈춥니다." },
         ],
@@ -549,6 +549,6 @@ export const APPROVAL_OPS_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["결재 알림", "알림 설정", "이메일", "알림톡", "카카오", "리마인드", "푸시"],
     sources: ["components/approval/ApprovalNotifySettingsBoard.tsx"],
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-07",
   },
 ];

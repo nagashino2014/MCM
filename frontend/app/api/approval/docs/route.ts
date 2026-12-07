@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authErrorToResponse, requirePermission } from "@/lib/auth/guards";
 import { hasPermission } from "@/lib/auth/rbac";
 import { recordAuditLog } from "@/lib/auth/audit";
-import { countApprovalBox, countWatchedBox, listMyDocs, listInbox, listActedDocs, listRefCandidates, listWatchedBox, saveDoc, submitDoc, type ApprovalLineStepInput, type ApprovalWatcherInput } from "@/lib/approval/docs";
+import { countApprovalBox, countCancelRequestBox, countWatchedBox, listCancelRequestBox, listMyDocs, listInbox, listActedDocs, listRefCandidates, listWatchedBox, saveDoc, submitDoc, type ApprovalLineStepInput, type ApprovalWatcherInput } from "@/lib/approval/docs";
 import { syncDocCardLinks } from "@/lib/barobill/classify";
 import { syncDocReceiptLinks } from "@/lib/finance/receipts";
 import { syncDocShopReceiptLinks } from "@/lib/receipts/shop-receipt-store";
@@ -14,7 +14,7 @@ import { describeFixedLine, sameLineAssignees } from "@/lib/approval/fixed-line-
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-// GET: 결재함 목록 — box=draft|in_progress|completed(기안함) / pending|upcoming(결재함) / acted(결재한 문서) / watched(참조·열람)
+// GET: 결재함 목록 — box=draft|in_progress|completed(기안함) / pending|upcoming(결재함) / acted(결재한 문서) / watched(참조·열람) / cancel-requests(반려 요청, 결재 운영 전용)
 //   limit(기본 30, 최대 100)·offset 으로 페이지를 나누고, total 에 박스 전체 건수를 함께 준다.
 export async function GET(req: NextRequest) {
   try {
@@ -39,6 +39,12 @@ export async function GET(req: NextRequest) {
     if (box === "watched") {
       const [docs, count] = await Promise.all([listWatchedBox(ctx.userId, limit, offset), countWatchedBox(ctx.userId)]);
       return NextResponse.json({ docs, total: count.total, unread: count.unread });
+    }
+    // 관리자가 받은 반려 요청(2026-12-07) — 결재 운영 권한만. open 은 처리할 건수(좌측 뱃지)
+    if (box === "cancel-requests") {
+      await requirePermission("approval.manage");
+      const [docs, count] = await Promise.all([listCancelRequestBox(ctx.userId, limit, offset), countCancelRequestBox(ctx.userId)]);
+      return NextResponse.json({ docs, total: count.total, open: count.open });
     }
     // 선행 문서 후보(127) — 내가 기안한 특정 양식 문서(보고서 기안 화면의 연결 모달용)
     if (box === "ref-candidates") {

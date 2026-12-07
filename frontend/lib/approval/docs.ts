@@ -1489,6 +1489,67 @@ export async function countWatchedBox(userId: string): Promise<{ total: number; 
 }
 
 /**
+ * 결재함 [반려 요청] 상자(2026-12-07, 결재 운영 전용) — 관리자가 받은 기안자 반려 요청(124).
+ *   처리할 건: 승인 완료 문서의 요청(결재 취소 대상) + 결재 중 문서 가운데 지금 내 차례인 요청(반려 대상).
+ *   처리된 건: 관리자가 결재 취소한 요청 + 내가 반려로 처리한 요청.
+ * 다른 결재자에게 간 결재 중 요청은 넣지 않는다 — 반려되지 않고 승인이 끝나면 그때 처리할 건으로 들어온다.
+ */
+const CANCEL_REQUEST_FROM = `FROM approval_cancel_requests r
+         JOIN approval_docs d ON d.doc_id = r.doc_id
+        WHERE (r.status = 'requested' AND (d.status = 'approved' OR (d.status = 'in_progress' AND EXISTS (
+                SELECT 1 FROM approval_steps s
+                  LEFT JOIN approval_absences ab ON ab.absence_id = s.absence_id
+                 WHERE s.doc_id = r.doc_id AND s.status = 'pending'
+                   AND (s.assignee_user_id = $1 OR (s.delegated_from = $1 AND COALESCE(ab.allow_self_act, 1) = 1))))))
+           OR (r.status = 'resolved' AND (r.resolution = 'canceled' OR (r.resolution = 'rejected' AND r.resolved_by = $1)))`;
+
+export interface CancelRequestBoxRow extends ApprovalDocSummary {
+  cancelRequest: { open: boolean; resolution: string | null; reason: string; requestedAt: string };
+}
+
+/** 처리할 건이 먼저, 그 안에서는 요청이 최근인 순. 같은 문서에 요청이 여러 번이면 가장 최근 요청 한 줄만. */
+export async function listCancelRequestBox(userId: string, limit = 30, offset = 0): Promise<CancelRequestBoxRow[]> {
+  const db = await getDb();
+  const rows = rowsToObjects(
+    await db.exec(
+      `SELECT d.*, f.name AS form_name, q.req_status, q.req_resolution, q.req_reason, q.req_at
+         FROM (SELECT DISTINCT ON (r.doc_id) r.doc_id, r.status AS req_status, r.resolution AS req_resolution,
+                      r.reason AS req_reason, r.requested_at AS req_at
+                 ${CANCEL_REQUEST_FROM}
+                ORDER BY r.doc_id, r.requested_at DESC) q
+         JOIN approval_docs d ON d.doc_id = q.doc_id
+         JOIN approval_forms f ON f.form_id = d.form_id
+        ORDER BY (q.req_status = 'requested') DESC, q.req_at DESC, d.doc_id
+        LIMIT $2 OFFSET $3`,
+      [userId, limit, offset]
+    )
+  );
+  return rows.map((r) => ({
+    ...mapSummary(r),
+    cancelRequest: {
+      open: String(r.req_status) === "requested",
+      resolution: r.req_resolution != null ? String(r.req_resolution) : null,
+      reason: String(r.req_reason ?? ""),
+      requestedAt: String(r.req_at ?? ""),
+    },
+  }));
+}
+
+/** [반려 요청] 상자의 전체 문서 수와 처리할 건수(좌측 뱃지). */
+export async function countCancelRequestBox(userId: string): Promise<{ total: number; open: number }> {
+  const db = await getDb();
+  const rows = rowsToObjects(
+    await db.exec(
+      `SELECT COUNT(DISTINCT r.doc_id)::int AS n,
+              COUNT(DISTINCT r.doc_id) FILTER (WHERE r.status = 'requested')::int AS open_n
+         ${CANCEL_REQUEST_FROM}`,
+      [userId]
+    )
+  );
+  return { total: Number(rows[0]?.n ?? 0), open: Number(rows[0]?.open_n ?? 0) };
+}
+
+/**
  * ★양식별 문서 조회 — 필드가 컬럼으로 펼쳐지는 데이터 테이블의 소스(§5-6, 다우 대비 핵심).
  * field_values 를 그대로 내려 클라이언트가 현재 양식 스키마 기준으로 평탄화한다.
  */

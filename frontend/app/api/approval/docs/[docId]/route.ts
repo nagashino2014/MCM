@@ -48,6 +48,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ doc
     const cancelable = (CANCELABLE_FORM_IDS as readonly string[]).includes(doc.formId);
     const canRequestCancel =
       cancelable && doc.drafterUserId === ctx.userId && ["in_progress", "approved"].includes(doc.status) && !cancelRequest;
+    // 요청 마감(결재 운영) — 승인 완료 문서이거나 지금 내 차례인 문서의 요청만(서버 closeCancelRequest 판정과 동일).
+    const canCloseRequest = isManager && !!cancelRequest && (doc.status === "approved" || (doc.status === "in_progress" && !!myStep));
     // 결재 취소·값 수정(관리자, 346) — 반려 요청이 없어도 모든 승인 문서. 346 적용 전에는 사유를 기록할 곳이 없어 숨긴다
     // (346 은 next 배포 앞에 적용한다).
     const adminReady = isManager && doc.status === "approved" && (await adminControlsReady());
@@ -72,6 +74,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ doc
         canFinal,
         cancelRequest,
         canRequestCancel,
+        canCloseRequest,
         canCancel,
         canAdminEdit,
         cancelInfo,

@@ -45,11 +45,12 @@ export const HELP_TOPIC_LIST: HelpTopic[] = [
       { kind: "list", items: [
         "결재 중: 지금 차례인 결재자에게 반려 요청 알림이 갑니다. 반려되면 고쳐서 재상신합니다.",
         "승인 후: 관리자에게 결재 취소 요청이 갑니다. 취소되면 휴가로 차감된 연차가 돌아오고 문서번호는 반납됩니다.",
+        "관리자가 취소하지 않고 요청만 닫으면 문서는 그대로이고, 사유가 알림으로 옵니다. 필요하면 다시 요청할 수 있습니다.",
       ] },
     ],
     more: { article: "approval.home", section: "fix" },
     sources: ["components/approval/ApprovalDocModal.tsx"],
-    reviewedAt: "2026-11-09",
+    reviewedAt: "2026-12-07",
   },
   {
     id: "approval.cancel-request-box",
@@ -59,11 +60,12 @@ export const HELP_TOPIC_LIST: HelpTopic[] = [
         "결재 운영 권한이 있는 관리자에게만 보이는 상자입니다.",
         "**처리 대기**: 승인 완료된 휴가·출장·교육 문서의 취소 요청과, 결재 중 문서 가운데 지금 내 차례인 반려 요청입니다. 상자 옆 숫자는 처리 대기 건수입니다.",
         "문서를 열어 승인 완료 문서는 [[결재 취소(연차 대장 회수 포함)]], 결재 중 문서는 [[반려]]로 처리합니다.",
-        "**취소 완료·반려 완료**: 관리자가 결재 취소했거나 내가 반려한 요청입니다.",
+        "취소하지 않기로 했거나 [[값 수정]]으로 해결했으면 [[요청 마감]]을 누릅니다. 문서는 그대로이고 적은 사유가 기안자에게 알림으로 갑니다.",
+        "**취소 완료·반려 완료·요청 마감**: 처리가 끝난 요청입니다.",
       ] },
     ],
     more: { article: "approval.home", section: "admin" },
-    sources: ["components/approval/ApprovalHomeBoard.tsx", "components/approval/ApprovalDocModal.tsx"],
+    sources: ["components/approval/ApprovalHomeBoard.tsx", "components/approval/ApprovalDocModal.tsx", "components/approval/ApprovalDocAdminPanel.tsx"],
     reviewedAt: "2026-12-07",
   },
   {

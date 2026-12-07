@@ -3,10 +3,12 @@
  *   createCancelRequest: 기안자 본인이 진행중(in_progress)·승인완료(approved) 문서에 요청.
  *     in_progress 는 결재자가 기존 반려 기능으로 처리(actOnDoc 이 요청을 자동 resolve),
  *     approved 는 관리자가 결재 취소(lib/approval/admin-controls.ts adminCancelDoc, 346)로 처리한다.
+ *     취소하지 않기로 했거나 값 수정으로 해결한 요청은 closeCancelRequest 로 요청만 닫는다(2026-12-07).
  *   관리자 취소는 반려 요청이 없어도 모든 승인 문서에 쓸 수 있고, 사유·원래 번호를 남기며 번호를 반납한다.
  */
 import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
+import { recordAuditLogInline } from "@/lib/auth/audit";
 import { LEAVE_FORM_ID } from "@/lib/approval/leave";
 import { EDUCATION_FORM_ID, TRIP_FORM_ID } from "@/lib/approval/trip";
 
@@ -22,6 +24,7 @@ export interface CancelRequestRow {
   requestedByName: string | null;
   reason: string;
   status: "requested" | "resolved";
+  /** resolved 인데 null 이면 문서를 그대로 두고 요청만 마감한 것(closeCancelRequest) */
   resolution: "rejected" | "canceled" | "withdrawn" | null;
   requestedAt: string;
   resolvedAt: string | null;
@@ -119,6 +122,49 @@ export async function createCancelRequest(params: {
     },
     docStatus,
   };
+}
+
+/**
+ * 결재 운영자가 처리할 요청인가(SQL 조건, r = 요청·d = 문서) — 승인 완료 문서이거나, 결재 중이면 지금 그 사람 차례.
+ * 결재함 [반려 요청] 상자의 처리 대기와 요청 마감이 같은 기준을 쓴다.
+ */
+export const cancelRequestTodoSql = (userParam: string) => `(d.status = 'approved' OR (d.status = 'in_progress' AND EXISTS (
+                SELECT 1 FROM approval_steps s
+                  LEFT JOIN approval_absences ab ON ab.absence_id = s.absence_id
+                 WHERE s.doc_id = r.doc_id AND s.status = 'pending'
+                   AND (s.assignee_user_id = ${userParam} OR (s.delegated_from = ${userParam} AND COALESCE(ab.allow_self_act, 1) = 1)))))`;
+
+/**
+ * 요청 마감(결재 운영자, 2026-12-07 사용자 요청) — 문서는 그대로 두고 요청만 닫는다. 사유는 감사 로그와 기안자 알림에 남는다.
+ * resolution 은 NULL 로 둔다(124 CHECK 의 세 값은 모두 문서가 바뀐 결과라 해당 없음). 기안자는 다시 요청할 수 있다.
+ */
+export async function closeCancelRequest(params: { docId: string; actorUserId: string; reason: string }): Promise<{ requestId: string; reason: string }> {
+  const reason = params.reason.trim();
+  if (!reason) throw new Error("마감 사유를 입력하세요.");
+  if (reason.length > 500) throw new Error("마감 사유는 500자 이내로 입력하세요.");
+  let requestId = "";
+  await withDbWrite(async (txn) => {
+    const rows = rowsToObjects(
+      await txn.exec(
+        `UPDATE approval_cancel_requests r
+            SET status = 'resolved', resolution = NULL, resolved_at = $3, resolved_by = $2
+           FROM approval_docs d
+          WHERE r.doc_id = $1 AND d.doc_id = r.doc_id AND r.status = 'requested' AND ${cancelRequestTodoSql("$2")}
+          RETURNING r.request_id, d.status AS doc_status`,
+        [params.docId, params.actorUserId, new Date().toISOString()]
+      )
+    );
+    if (!rows.length) throw new Error("마감할 반려 요청이 없습니다. 이미 처리됐거나 다른 결재자 차례입니다.");
+    requestId = String(rows[0].request_id);
+    await recordAuditLogInline(txn, {
+      actorUserId: params.actorUserId,
+      action: "approval_cancel_request_close",
+      targetTable: "approval_docs",
+      targetId: params.docId,
+      after: { requestId, reason, docStatus: rows[0].doc_status },
+    });
+  });
+  return { requestId, reason };
 }
 
 /** 문서의 open 요청을 resolved 로 마감(트랜잭션 내부용 — actOnDoc reject·결재 취소에서 호출). */

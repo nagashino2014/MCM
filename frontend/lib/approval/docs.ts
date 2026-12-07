@@ -9,7 +9,7 @@ import { assessOverLimitOnSubmit } from "@/lib/approval/overtime";
 import { assessMealChecksOnSubmit } from "@/lib/approval/overtime-meal";
 import { assessRefLinkOnSubmit } from "@/lib/approval/ref-check";
 import { runRuleChecks } from "@/lib/approval/precheck";
-import { resolveOpenCancelRequests } from "@/lib/approval/cancel";
+import { cancelRequestTodoSql, resolveOpenCancelRequests } from "@/lib/approval/cancel";
 import { notifyPendingSteps, notifyDrafterResult, notifyFinalApproved, notifyProxyDone, notifyWatchers } from "@/lib/approval/notify";
 import { canFinalApprove, docDeptId } from "@/lib/approval/final-rules";
 import { generateDocSummary } from "@/lib/approval/summarize";
@@ -1491,17 +1491,13 @@ export async function countWatchedBox(userId: string): Promise<{ total: number; 
 /**
  * 결재함 [반려 요청] 상자(2026-12-07, 결재 운영 전용) — 관리자가 받은 기안자 반려 요청(124).
  *   처리할 건: 승인 완료 문서의 요청(결재 취소 대상) + 결재 중 문서 가운데 지금 내 차례인 요청(반려 대상).
- *   처리된 건: 관리자가 결재 취소한 요청 + 내가 반려로 처리한 요청.
+ *   처리된 건: 관리자가 결재 취소했거나 요청만 마감한(resolution NULL) 요청 + 내가 반려로 처리한 요청.
  * 다른 결재자에게 간 결재 중 요청은 넣지 않는다 — 반려되지 않고 승인이 끝나면 그때 처리할 건으로 들어온다.
  */
 const CANCEL_REQUEST_FROM = `FROM approval_cancel_requests r
          JOIN approval_docs d ON d.doc_id = r.doc_id
-        WHERE (r.status = 'requested' AND (d.status = 'approved' OR (d.status = 'in_progress' AND EXISTS (
-                SELECT 1 FROM approval_steps s
-                  LEFT JOIN approval_absences ab ON ab.absence_id = s.absence_id
-                 WHERE s.doc_id = r.doc_id AND s.status = 'pending'
-                   AND (s.assignee_user_id = $1 OR (s.delegated_from = $1 AND COALESCE(ab.allow_self_act, 1) = 1))))))
-           OR (r.status = 'resolved' AND (r.resolution = 'canceled' OR (r.resolution = 'rejected' AND r.resolved_by = $1)))`;
+        WHERE (r.status = 'requested' AND ${cancelRequestTodoSql("$1")})
+           OR (r.status = 'resolved' AND (r.resolution IS NULL OR r.resolution = 'canceled' OR (r.resolution = 'rejected' AND r.resolved_by = $1)))`;
 
 export interface CancelRequestBoxRow extends ApprovalDocSummary {
   cancelRequest: { open: boolean; resolution: string | null; reason: string; requestedAt: string };

@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-07", kind: "신규", title: "전자결재 — 반려 요청 마감",
+    body: "관리자가 휴가·출장·교육 문서의 반려 요청을 취소하지 않고 [[요청 마감]]으로 닫을 수 있습니다. 문서는 그대로 유지되고, 마감 사유가 요청한 직원에게 알림으로 갑니다. 직원은 필요하면 다시 요청할 수 있습니다.",
+    articles: ["approval.home"],
+  },
+  {
     date: "2026-12-07", kind: "신규", title: "전자결재 — 관리자 반려 요청 상자",
     body: "관리자가 받은 반려 요청만 모아 보는 [[반려 요청]] 상자가 결재함과 왼쪽 메뉴(전자결재 > 반려 요청)에 생겼습니다. 처리할 건이 위에 나오고 요청 사유가 함께 보이며, 문서를 열어 지금처럼 결재 취소·반려로 처리합니다. 결재 운영 권한이 있는 관리자에게만 보입니다.",
     articles: ["approval-ops.notify"],

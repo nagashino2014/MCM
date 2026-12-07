@@ -138,6 +138,7 @@ export type AuditAction =
   | "letter_import"
   | "letter_import_delete"
   | "approval_cancel_request"
+  | "approval_cancel_request_close"
   | "approval_leave_update"
   | "approval_leave_notice_template"
   | "approval_leave_notice_send"

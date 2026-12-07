@@ -38,6 +38,8 @@ export const ROUTE_PERMISSIONS: readonly RoutePermission[] = [
   // ── 관리 ──
   { path: "/admin", keys: ADMIN_AREA_KEYS },
   { path: "/admin/users", keys: ACCOUNT_ADMIN_KEYS },
+  // 직급 관리 — 직급 API(/api/admin/organization/positions)와 같은 키.
+  { path: "/admin/users/positions", keys: ["org.edit"] },
   { path: "/admin/access-log", keys: ["security.access_log"] },
   { path: "/admin/ai-usage", keys: ["ai.usage.view"] },
   { path: "/admin/integrations", keys: ["ops.integration.view"] },

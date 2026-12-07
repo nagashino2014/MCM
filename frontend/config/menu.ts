@@ -342,6 +342,8 @@ export const MENU_ITEMS: MenuItem[] = [
     submenu: [
       { title: "계정·권한 관리", href: "/admin/users" },
       { title: "사용자 등록", href: "/admin/users/registry" },
+      // 직급 관리(2026-12-07) — 직급 이름·순위·기본 권한 템플릿 추가·수정·삭제. org.edit.
+      { title: "직급 관리", href: "/admin/users/positions" },
       // 직원 일람표(2026-11-08) — 1명 1행 직위·연령·학력·경력·자격증·연봉. 표는 staffing.view 전사, 연봉 칸은 payroll.view 전사.
       { title: "직원 일람표", href: "/admin/users/roster" },
       // 접속기록(PR-P1) — 로그인·열람·다운로드 이력. security.access_log RBAC 가드.

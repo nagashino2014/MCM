@@ -347,6 +347,10 @@ CREATE POLICY group_shared ON facilities
   - **m-app 재export**(번들 `entry-e1944a29`, 로그인 회사 선택 포함) → next:880(`deploy-20261206-203206`, 메일 게이트웨이 :160, ADT·intel 872 유지, 상태 점검·로그인·새 번들 200, 로그 오류 0, KESI `/api/home/location` = null). 첫 시도는 Docker Desktop 엔진이 꺼져 빌드 전 실패 → 켜고 재실행.
   - **모바일 OTA** `a0aa618d-77c3-40ca-850d-1fa7dcb783ef`(production, 런타임 1.2.0, android·ios — hbc 에 koensain.app·회사 선택·회사 위치 있음, LAN 주소 없음).
   - ⇒ 공개 전 기술 선행 조건(OTA·위젯 재export) 완료. 남은 MT-5 = 사람 작업: 에코씨앤엠 자료 입력(부서·직원·회사 주소·로고/직인/HWPX 양식·권오종 부서/직급/권한) → `login_visible=true` 공개(사용자 결정). PC 위젯 설치본(셸)은 변경 없음 — 화면은 원격 m-app 이라 재설치 불필요.
+- **5차 "로그인 목록 공개·직급 관리"(12-07, 마이그레이션 없음)**:
+  - **공개**: 사용자 요청으로 스테이징 `tenants` 에코씨앤엠 `login_visible=true`(01:49 UTC). `/api/auth/tenants` = KESI·에코씨앤엠. 되돌리기는 같은 값 false.
+  - **직급 기본값**: KESI 직급을 기본 권한 템플릿까지 에코씨앤엠에 복사(14행 추가, 2개는 화면에서 이미 추가돼 있어 건너뜀, '전무'는 '전무이사'(95)와 같은 자리라 제외 → 17개).
+  - **직급 관리 화면** `/admin/users/positions`(`org.edit`): 이름·순위·기본 권한 추가·수정·삭제. 직원·계정·인사 이력이 쓰는 직급은 삭제 거부(409, 부서 편집의 칩 삭제도 같음 — 외래키가 SET NULL이라 직원 직급이 조용히 비던 문제). 새 직급 ID는 항상 임의 값(`positions` 기본키가 회사 구분 없는 `position_id`라 영문 이름에서 만든 ID가 회사끼리 겹칠 수 있었다).
 
 ### MT-6 상용화 준비 (후속, 이번 범위 밖 — 방향만 고정)
 - **플랫폼 관리 화면**(`/platform/tenants`): 테넌트 개설·정지·기능 스위치·사용량. 테넌트 관리자와 분리된 "플랫폼 운영자" 권한.

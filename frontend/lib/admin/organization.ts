@@ -303,7 +303,9 @@ export async function savePosition(input: {
 }): Promise<PositionRow> {
   const positionName = input.positionName.trim();
   if (!positionName) throw new Error("직급명이 필요합니다.");
-  const positionId = input.positionId?.trim() || cleanId("pos", positionName);
+  // 새 직급 ID 는 이름과 무관한 임의 값 — position_id 는 회사 구분 없는 기본키라, 영문 이름("CEO" 등)에서 만든 ID 가
+  // 다른 회사 직급과 겹치면 ON CONFLICT 가 남의 회사 행을 가리킨다(멀티 테넌트). 한글 이름은 원래도 임의 값이었다.
+  const positionId = input.positionId?.trim() || `pos-${crypto.randomBytes(4).toString("hex")}`;
   const defaultTemplateId = input.defaultTemplateId?.trim() || null;
   const now = new Date().toISOString();
   await withDbWrite(async (db) => {
@@ -337,9 +339,127 @@ export async function savePosition(input: {
   };
 }
 
+/**
+ * 직급 삭제 — 그 직급을 쓰는 직원·계정·인사 이력이 있으면 막는다(외래키가 ON DELETE SET NULL 이라 지우면 직원 직급이
+ * 조용히 비고 승진 이력의 직급이 사라진다). 부서의 '사용 가능 직급' 연결과 기본 권한 템플릿은 함께 지워진다.
+ */
 export async function deletePosition(positionId: string): Promise<void> {
   if (!positionId) throw new Error("positionId가 필요합니다.");
   await withDbWrite(async (db) => {
+    const usage = await positionPeopleUsage(db, positionId);
+    if (usage.total > 0) {
+      throw Object.assign(
+        new Error(
+          `이 직급을 쓰는 직원 ${usage.employees}명·계정 ${usage.users}개·인사 이력 ${usage.hrEvents}건이 있어 삭제할 수 없습니다. ` +
+            "직원의 직급을 먼저 바꾸거나, 이름을 고쳐 계속 쓰세요."
+        ),
+        { status: 409 }
+      );
+    }
     await db.run("DELETE FROM positions WHERE position_id = $1", [positionId]);
   });
+}
+
+async function positionPeopleUsage(db: PgDatabase, positionId: string) {
+  const rows = rowsToObjects(
+    await db.exec(
+      `SELECT (SELECT COUNT(*) FROM employee_profiles WHERE position_id = $1) AS employees,
+              (SELECT COUNT(*) FROM users WHERE position_id = $1) AS users,
+              (SELECT COUNT(*) FROM employee_hr_events WHERE position_id = $1) AS hr_events`,
+      [positionId]
+    )
+  );
+  const employees = Number(rows[0]?.employees ?? 0);
+  const users = Number(rows[0]?.users ?? 0);
+  const hrEvents = Number(rows[0]?.hr_events ?? 0);
+  return { employees, users, hrEvents, total: employees + users + hrEvents };
+}
+
+/** 직급 관리 화면(/admin/users/positions)의 한 줄. */
+export interface PositionAdminRow extends PositionRow {
+  /** 계정 발급 때 자동 부여되는 권한 템플릿(대개 하나). */
+  defaultTemplateIds: string[];
+  /** 이 직급을 '사용 가능 직급'으로 켠 부서 수. */
+  deptCount: number;
+  /** 이 직급인 재직 직원 수. */
+  activeEmployees: number;
+  /** 삭제를 막는 참조(직원 전체·계정·인사 이력) 합계 — 0 이어야 삭제할 수 있다. */
+  peopleRefs: number;
+}
+
+export async function listPositionsForAdmin(): Promise<PositionAdminRow[]> {
+  const db = await getDb();
+  const rows = rowsToObjects(
+    await db.exec(
+      `SELECT p.position_id, p.position_name, p.rank_order, p.is_active,
+              COALESCE((SELECT array_agg(t.template_id ORDER BY t.template_id) FROM position_default_templates t
+                         WHERE t.position_id = p.position_id), '{}') AS template_ids,
+              (SELECT COUNT(*) FROM department_positions dp WHERE dp.position_id = p.position_id) AS dept_count,
+              (SELECT COUNT(*) FROM employee_profiles e WHERE e.position_id = p.position_id AND e.status = 'active') AS active_employees,
+              (SELECT COUNT(*) FROM employee_profiles e WHERE e.position_id = p.position_id)
+                + (SELECT COUNT(*) FROM users u WHERE u.position_id = p.position_id)
+                + (SELECT COUNT(*) FROM employee_hr_events h WHERE h.position_id = p.position_id) AS people_refs
+         FROM positions p
+        ORDER BY p.rank_order DESC, p.position_name ASC`
+    )
+  );
+  return rows.map((row) => ({
+    positionId: String(row.position_id ?? ""),
+    positionName: String(row.position_name ?? ""),
+    rankOrder: Number(row.rank_order ?? 0),
+    isActive: boolInt(row.is_active),
+    defaultTemplateIds: Array.isArray(row.template_ids) ? row.template_ids.map(String) : [],
+    deptCount: Number(row.dept_count ?? 0),
+    activeEmployees: Number(row.active_employees ?? 0),
+    peopleRefs: Number(row.people_refs ?? 0),
+  }));
+}
+
+/**
+ * 직급 수정(직급 관리 화면) — 이름·순위와 기본 권한 템플릿을 바꾼다. 이미 발급된 계정의 권한은 바뀌지 않는다
+ * (기본 권한은 계정 발급 때 한 번 부여). defaultTemplateId 가 빈 값이면 기본 권한을 없앤다.
+ */
+export async function updatePositionAdmin(input: {
+  positionId: string;
+  positionName: string;
+  rankOrder: number;
+  defaultTemplateId?: string | null;
+}): Promise<void> {
+  const positionId = String(input.positionId ?? "").trim();
+  const positionName = String(input.positionName ?? "").trim();
+  const rankOrder = Number(input.rankOrder);
+  if (!positionId) throw Object.assign(new Error("positionId가 필요합니다."), { status: 400 });
+  if (!positionName) throw Object.assign(new Error("직급명을 입력하세요."), { status: 400 });
+  if (!Number.isInteger(rankOrder) || rankOrder < 1 || rankOrder > 999) {
+    throw Object.assign(new Error("순위는 1~999 사이 정수로 입력하세요."), { status: 400 });
+  }
+  const templateId = input.defaultTemplateId?.trim() || null;
+  try {
+    await withDbWrite(async (db) => {
+      const updated = rowsToObjects(
+        await db.exec(
+          `UPDATE positions SET position_name = $2, rank_order = $3, updated_at = $4 WHERE position_id = $1 RETURNING position_id`,
+          [positionId, positionName, rankOrder, new Date().toISOString()]
+        )
+      );
+      if (!updated.length) throw Object.assign(new Error("직급을 찾을 수 없습니다."), { status: 404 });
+      await db.run(
+        `DELETE FROM position_default_templates WHERE position_id = $1 AND template_id IS DISTINCT FROM $2`,
+        [positionId, templateId]
+      );
+      if (templateId) {
+        await db.run(
+          `INSERT INTO position_default_templates (position_id, template_id, scope_kind_default, scope_dept_default)
+           VALUES ($1, $2, NULL, NULL)
+           ON CONFLICT (position_id, template_id) DO NOTHING`,
+          [positionId, templateId]
+        );
+      }
+    });
+  } catch (err) {
+    if ((err as { code?: string })?.code === "23505") {
+      throw Object.assign(new Error(`'${positionName}' 직급이 이미 있습니다.`), { status: 409 });
+    }
+    throw err;
+  }
 }

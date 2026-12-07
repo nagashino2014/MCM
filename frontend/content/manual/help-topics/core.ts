@@ -52,6 +52,21 @@ export const HELP_TOPIC_LIST: HelpTopic[] = [
     reviewedAt: "2026-11-09",
   },
   {
+    id: "approval.cancel-request-box",
+    label: "반려 요청 상자 도움말",
+    blocks: [
+      { kind: "list", items: [
+        "결재 운영 권한이 있는 관리자에게만 보이는 상자입니다.",
+        "**처리 대기**: 승인 완료된 휴가·출장·교육 문서의 취소 요청과, 결재 중 문서 가운데 지금 내 차례인 반려 요청입니다. 상자 옆 숫자는 처리 대기 건수입니다.",
+        "문서를 열어 승인 완료 문서는 [[결재 취소(연차 대장 회수 포함)]], 결재 중 문서는 [[반려]]로 처리합니다.",
+        "**취소 완료·반려 완료**: 관리자가 결재 취소했거나 내가 반려한 요청입니다.",
+      ] },
+    ],
+    more: { article: "approval.home", section: "admin" },
+    sources: ["components/approval/ApprovalHomeBoard.tsx", "components/approval/ApprovalDocModal.tsx"],
+    reviewedAt: "2026-12-07",
+  },
+  {
     id: "approval.admin-actions",
     label: "관리자 조치 도움말",
     blocks: [

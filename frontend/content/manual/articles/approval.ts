@@ -103,6 +103,7 @@ export const APPROVAL_ARTICLES: ManualArticle[] = [
         title: "승인 문서 관리자 조치(취소·값 수정)",
         requires: ["approval.manage"],
         blocks: [
+          { kind: "p", text: "직원이 보낸 반려 요청은 결재함의 [[반려 요청]] 상자에 모입니다. 왼쪽 메뉴 전자결재 > 반려 요청으로도 바로 들어옵니다. 처리할 건이 위에 ‘처리 대기’로 나오고, 상자 옆 숫자는 처리 대기 건수입니다. 문서를 열어 승인 완료 문서는 [[결재 취소(연차 대장 회수 포함)]], 지금 내 차례인 결재 중 문서는 [[반려]]로 처리하면 ‘취소 완료’·‘반려 완료’로 바뀝니다. 다른 결재자 차례인 요청은 그 결재자가 처리하므로 여기에 나오지 않고, 반려되지 않은 채 승인이 끝나면 처리 대기로 들어옵니다." },
           { kind: "p", text: "결재 운영 권한이 있으면 승인 완료 문서 아래에 [[관리자 조치]]가 보입니다." },
           { kind: "table", head: ["버튼", "하는 일"], rows: [
             ["[[값 수정]]", "고칠 항목을 고르고 새 값과 사유를 적은 뒤 [[수정 저장]]. 일자·시각·기간·글·선택 항목만 고칠 수 있습니다. 휴가 기간을 고치면 연차 사용 기록도 다시 계산합니다."],
@@ -138,7 +139,7 @@ export const APPROVAL_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["결재", "승인", "반려", "결재함", "기안함", "참조", "열람", "결재 대기", "결재 예정", "재상신", "상신 취소", "상신취소", "반려 요청", "결재 취소", "전결", "회수", "관리자 수정", "값 수정", "고정 참조", "참조자 확인", "열람자 확인"],
     sources: ["components/approval/ApprovalHomeBoard.tsx", "components/approval/ApprovalDocModal.tsx", "components/approval/ApprovalArchiveBoard.tsx", "components/approval/ApprovalDocAdminPanel.tsx"],
-    reviewedAt: "2026-11-27",
+    reviewedAt: "2026-12-07",
   },
   {
     id: "approval.draft",

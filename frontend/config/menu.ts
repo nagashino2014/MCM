@@ -87,6 +87,8 @@ export const MENU_ITEMS: MenuItem[] = [
     submenu: [
       { title: "전자결재 홈", href: "/approval" },
       { title: "참조·열람 문서", href: "/approval?box=watched" },
+      // 관리자가 받은 반려 요청(2026-12-07) — 경로가 전자결재 홈과 같아 권한키를 직접 적는다
+      { title: "반려 요청", href: "/approval?box=cancel-requests", permissionKey: "approval.manage" },
       { title: "공문 작성", href: "/approval/letter" },
       { title: "내부고시 작성", href: "/approval/notice" },
       { title: "양식별 문서 조회", href: "/approval/records" },

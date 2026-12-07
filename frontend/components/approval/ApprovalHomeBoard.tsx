@@ -12,7 +12,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, CheckCircle2, ClipboardCheck, Columns2, Eye, FileEdit, FilePen, FileText, FolderOpen,
-  Hourglass, Inbox, Plus, RefreshCw, Rows3, Sparkles, Star,
+  Hourglass, Inbox, Plus, RefreshCw, Rows3, Sparkles, Star, Undo2,
 } from "lucide-react";
 import { useCdashTheme } from "@/components/cdash/useCdashTheme";
 import { CdHelp } from "@/components/cdash/CdHelp";
@@ -25,6 +25,7 @@ import { CdSplitPane } from "@/components/cdash/CdSplitPane";
 import { CdTabs } from "@/components/cdash/CdTabs";
 import { PAGE_SIZE_OPTIONS, PaginationControls, usePageSize } from "@/components/ui/PaginationControls";
 import { ApprovalDocViewer, DOC_STATUS_LABEL } from "@/components/approval/ApprovalDocModal";
+import { usePermission } from "@/lib/auth/use-permission";
 import { approvalEditHref, approvalMenuOnlyLabel, approvalNewHref } from "@/lib/approval/edit-route";
 import "@/components/cdash/cdash.css";
 
@@ -45,6 +46,8 @@ interface DocSummary {
   /** 참조·열람 상자 전용 — ref(참조)|view(열람), 아직 열어 보지 않았는지 */
   watchKind?: string;
   unread?: boolean;
+  /** 반려 요청 상자 전용 — 처리 대기 여부·처리 결과·요청 사유·요청 일시 */
+  cancelRequest?: { open: boolean; resolution: string | null; reason: string; requestedAt: string };
   aiSummary?: { lines: string[]; figures: { label: string; value: string }[]; precedent?: string | null } | null;
 }
 
@@ -60,18 +63,23 @@ interface FolderRow {
   name: string;
 }
 
-type BoxKey = "pending" | "upcoming" | "draft" | "in_progress" | "completed" | "acted" | "watched";
+type BoxKey = "pending" | "upcoming" | "draft" | "in_progress" | "completed" | "acted" | "watched" | "cancel-requests";
 
-const BOXES: { key: BoxKey; label: string; icon: typeof Inbox; group: "inbox" | "mine" }[] = [
+const BOXES: { key: BoxKey; label: string; icon: typeof Inbox; group: "inbox" | "mine"; manageOnly?: boolean }[] = [
   { key: "pending", label: "결재 대기", icon: Inbox, group: "inbox" },
   { key: "upcoming", label: "결재 예정", icon: Hourglass, group: "inbox" },
   { key: "acted", label: "내가 결재한 문서", icon: CheckCircle2, group: "inbox" },
   // 내가 참조·열람 대상인 문서(2026-11-20) — 문서함 [참조·열람] 탭과 같은 범위. 사이드바 "참조·열람 문서"가 이 상자를 연다.
   { key: "watched", label: "참조·열람", icon: Eye, group: "inbox" },
+  // 관리자가 받은 반려 요청(2026-12-07) — 결재 운영 권한만. 사이드바 "반려 요청"이 이 상자를 연다.
+  { key: "cancel-requests", label: "반려 요청", icon: Undo2, group: "inbox", manageOnly: true },
   { key: "draft", label: "작성중 · 반려", icon: FileEdit, group: "mine" },
   { key: "in_progress", label: "결재 진행", icon: FilePen, group: "mine" },
   { key: "completed", label: "완료", icon: FileText, group: "mine" },
 ];
+
+/** 사이드바 메뉴가 따로 있는 상자(/approval?box=...) — 나머지 상자의 주소는 /approval 이다. */
+const linkedBox = (k: string | null): "watched" | "cancel-requests" | null => (k === "watched" || k === "cancel-requests" ? k : null);
 
 // 양식 선택 모달 상단 '자주 이용하는 양식' — 표시 순서 그대로(2026-10-20 사용자 지정).
 const FAVORITE_FORM_IDS = [
@@ -108,11 +116,15 @@ export function ApprovalHomeBoard() {
   // 홈 위젯 등에서 특정 문서로 딥링크(/approval?docId=...) — 초기 선택으로만 사용.
   const searchParams = useSearchParams();
   const initialDocId = searchParams.get("docId");
-  // 사이드바 "참조·열람 문서"(/approval?box=watched)로 들어오면 그 상자부터 연다.
-  const urlBox: BoxKey = searchParams.get("box") === "watched" ? "watched" : "pending";
+  const { can } = usePermission();
+  const canManage = can("approval.manage");
+  const boxes = useMemo(() => BOXES.filter((b) => !b.manageOnly || canManage), [canManage]);
+  // 사이드바 "참조·열람 문서"·"반려 요청"(/approval?box=...)으로 들어오면 그 상자부터 연다. 반려 요청은 결재 운영 권한만.
+  const linked = linkedBox(searchParams.get("box"));
+  const urlBox: BoxKey = linked && (linked !== "cancel-requests" || canManage) ? linked : "pending";
   const [box, setBox] = useState<BoxKey>(urlBox);
   const [docs, setDocs] = useState<DocSummary[]>([]);
-  const [counts, setCounts] = useState<{ pending: number; upcoming: number; watchedUnread: number }>({ pending: 0, upcoming: 0, watchedUnread: 0 });
+  const [counts, setCounts] = useState({ pending: 0, upcoming: 0, watchedUnread: 0, cancelOpen: 0 });
   const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(initialDocId);
   const [formModal, setFormModal] = useState(false);
@@ -160,20 +172,22 @@ export function ApprovalHomeBoard() {
   // 대기/예정 카운트는 좌측 뱃지용으로 항상 로드한다(박스 선택과 무관).
   const loadCounts = useCallback(async () => {
     try {
-      const [p, u, w] = await Promise.all([
+      const [p, u, w, c] = await Promise.all([
         fetch("/api/approval/docs?box=pending&limit=1", { cache: "no-store" }).then((r) => r.json()),
         fetch("/api/approval/docs?box=upcoming&limit=1", { cache: "no-store" }).then((r) => r.json()),
         fetch("/api/approval/docs?box=watched&limit=1", { cache: "no-store" }).then((r) => r.json()),
+        canManage ? fetch("/api/approval/docs?box=cancel-requests&limit=1", { cache: "no-store" }).then((r) => r.json()) : null,
       ]);
       setCounts({
         pending: Number(p.total ?? (p.docs ?? []).length),
         upcoming: Number(u.total ?? (u.docs ?? []).length),
         watchedUnread: Number(w.unread ?? 0),
+        cancelOpen: Number(c?.open ?? 0),
       });
     } catch {
       // 무시 — 뱃지 0 유지
     }
-  }, []);
+  }, [canManage]);
 
   // 박스·쪽을 빠르게 바꿀 때 늦게 도착한 앞 요청이 목록을 덮지 않도록 마지막 요청만 반영한다.
   const listReq = useRef(0);
@@ -243,14 +257,14 @@ export function ApprovalHomeBoard() {
     setOffset(0);
     setSelectedId(null);
     setMobileView("list");
-    const want = k === "watched" ? "/approval?box=watched" : "/approval";
-    if ((k === "watched") !== (searchParams.get("box") === "watched")) window.history.replaceState(null, "", want);
+    const next = linkedBox(k);
+    if (next !== linkedBox(searchParams.get("box"))) window.history.replaceState(null, "", next ? `/approval?box=${next}` : "/approval");
   };
-  // 사이드바에서 "전자결재 홈" ↔ "참조·열람 문서"를 오가면 주소만 바뀐다 — 상자를 주소에 맞춘다.
+  // 사이드바에서 "전자결재 홈" ↔ "참조·열람 문서" ↔ "반려 요청"을 오가면 주소만 바뀐다 — 상자를 주소에 맞춘다.
   const boxRef = useRef(box);
   boxRef.current = box;
   useEffect(() => {
-    if ((urlBox === "watched") === (boxRef.current === "watched")) return;
+    if (linkedBox(urlBox) === linkedBox(boxRef.current)) return;
     setBox(urlBox);
     setOffset(0);
     setSelectedId(null);
@@ -292,10 +306,11 @@ export function ApprovalHomeBoard() {
           <p className="px-2 pt-1 pb-1 text-[11px] font-medium cd-text-faint">
             {group === "inbox" ? "결재함" : "기안함"}
           </p>
-          {BOXES.filter((b) => b.group === group).map((b) => {
+          {boxes.filter((b) => b.group === group).map((b) => {
             const Icon = b.icon;
             const count =
-              b.key === "pending" ? counts.pending : b.key === "upcoming" ? counts.upcoming : b.key === "watched" ? counts.watchedUnread : null;
+              b.key === "pending" ? counts.pending : b.key === "upcoming" ? counts.upcoming : b.key === "watched" ? counts.watchedUnread
+              : b.key === "cancel-requests" ? counts.cancelOpen : null;
             return (
               <button
                 key={b.key}
@@ -344,15 +359,30 @@ export function ApprovalHomeBoard() {
         {d.watchKind === "view" ? "열람" : "참조"}
       </span>
     ) : null;
-  const readRow = (d: DocSummary) => box === "watched" && d.unread === false;
+  // 반려 요청 상자 — 처리 대기/처리 결과 꼬리표와 요청 사유. 처리된 건은 굵기를 낮춘다.
+  const cancelReq = (d: DocSummary) => (box === "cancel-requests" ? d.cancelRequest : undefined);
+  const cancelTag = (d: DocSummary) => {
+    const r = cancelReq(d);
+    if (!r) return null;
+    return (
+      <span className={`text-[11px] font-semibold rounded-lg px-1.5 py-0.5 mr-1.5 align-[1px] ${r.open ? "cd-warn-bg cd-warn-text" : "cd-tint-primary cd-text-muted"}`}>
+        {r.open ? "처리 대기" : r.resolution === "canceled" ? "취소 완료" : "반려 완료"}
+      </span>
+    );
+  };
+  const readRow = (d: DocSummary) => (box === "watched" && d.unread === false) || cancelReq(d)?.open === false;
+  /** 목록의 일시 — 반려 요청 상자는 요청 일시, 나머지는 상신 일시. */
+  const rowTime = (d: DocSummary) => short(cancelReq(d)?.requestedAt ?? d.submittedAt ?? d.updatedAt);
 
   const listPane = (
     <div className="h-full min-h-0 flex flex-col">
       <div className="flex items-center gap-2 px-3 py-2 border-b cd-hairline-c shrink-0">
         <span className="text-[13px] font-semibold cd-text">{boxLabel}</span>
         {(box === "pending" || box === "upcoming" || box === "watched") && <CdHelp topic="approval.inbox-boxes" />}
+        {box === "cancel-requests" && <CdHelp topic="approval.cancel-request-box" />}
         <span className="text-[11px] cd-text-faint">
           {total}건{box === "watched" && counts.watchedUnread > 0 ? ` · 안 읽음 ${counts.watchedUnread}` : ""}
+          {box === "cancel-requests" && counts.cancelOpen > 0 ? ` · 처리 대기 ${counts.cancelOpen}` : ""}
         </span>
         <span className="ml-auto flex items-center gap-1">
           <CdIconButton label="새로고침" size="sm" onClick={refreshAll}>
@@ -383,9 +413,13 @@ export function ApprovalHomeBoard() {
               >
                 {d.urgent && urgentTag}
                 {watchTag(d)}
+                {cancelTag(d)}
                 {d.title}
                 {d.aiSummary && d.aiSummary.lines.length > 0 && (
                   <Sparkles className="inline w-3 h-3 ml-1 cd-text-primary" aria-label="AI 요약 있음" />
+                )}
+                {cancelReq(d) && (
+                  <span className="block mt-[3px] text-[12px] font-normal truncate cd-text-muted" title={cancelReq(d)?.reason}>사유: {cancelReq(d)?.reason}</span>
                 )}
               </span>
               <span className="w-40 shrink-0 truncate text-[12px] cd-text-muted" title={d.formName}>{d.formName}</span>
@@ -397,7 +431,7 @@ export function ApprovalHomeBoard() {
                 {d.docNo ?? ""}
               </span>
               <span className="w-32 shrink-0 text-right text-[12px] tabular-nums cd-text-faint">
-                {short(d.submittedAt ?? d.updatedAt)}
+                {rowTime(d)}
               </span>
             </button>
           ))
@@ -426,6 +460,7 @@ export function ApprovalHomeBoard() {
                 >
                   {d.urgent && urgentTag}
                   {watchTag(d)}
+                  {cancelTag(d)}
                   {d.title}
                   {d.aiSummary && d.aiSummary.lines.length > 0 && (
                     <Sparkles className="inline w-3 h-3 ml-1 cd-text-primary" aria-label="AI 요약 있음" />
@@ -433,9 +468,12 @@ export function ApprovalHomeBoard() {
                 </span>
                 <span className="block mt-[3px] text-[12px] truncate cd-text-faint">
                   {d.formName} · {d.drafterName ?? "-"}
-                  {d.deptName ? ` · ${d.deptName}` : ""} · {short(d.submittedAt ?? d.updatedAt)}
+                  {d.deptName ? ` · ${d.deptName}` : ""} · {rowTime(d)}
                   {d.docNo ? ` · ${d.docNo}` : ""}
                 </span>
+                {cancelReq(d) && (
+                  <span className="block mt-[3px] text-[12px] truncate cd-text-muted" title={cancelReq(d)?.reason}>사유: {cancelReq(d)?.reason}</span>
+                )}
               </span>
             </button>
           ))
@@ -520,10 +558,11 @@ export function ApprovalHomeBoard() {
               <>
                 <div className="px-2 pt-2 flex items-center gap-2 flex-wrap">
                   <CdTabs
-                    items={BOXES.map((b) => ({
+                    items={boxes.map((b) => ({
                       key: b.key,
                       label: b.label,
-                      count: b.key === "pending" ? counts.pending || undefined : b.key === "watched" ? counts.watchedUnread || undefined : undefined,
+                      count: b.key === "pending" ? counts.pending || undefined : b.key === "watched" ? counts.watchedUnread || undefined
+                        : b.key === "cancel-requests" ? counts.cancelOpen || undefined : undefined,
                     }))}
                     active={box}
                     onChange={(k) => selectBox(k as BoxKey)}

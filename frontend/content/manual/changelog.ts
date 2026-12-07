@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-07", kind: "신규", title: "전자결재 — 관리자 반려 요청 상자",
+    body: "관리자가 받은 반려 요청만 모아 보는 [[반려 요청]] 상자가 결재함과 왼쪽 메뉴(전자결재 > 반려 요청)에 생겼습니다. 처리할 건이 위에 나오고 요청 사유가 함께 보이며, 문서를 열어 지금처럼 결재 취소·반려로 처리합니다. 결재 운영 권한이 있는 관리자에게만 보입니다.",
+    articles: ["approval-ops.notify"],
+  },
+  {
     date: "2026-12-07", kind: "신규", title: "직급 관리 메뉴 — 직급 이름·순위·기본 권한 고치기",
     body: "사용자 관리 아래 **직급 관리** 메뉴가 생겼습니다. 회사의 직급을 한 표에서 추가하고, 이름·순위·기본 권한 템플릿을 고치고, 쓰지 않는 직급을 지웁니다. 직원·계정·인사 이력이 쓰는 직급은 이제 삭제되지 않습니다(사용자 등록의 직급 칩 삭제도 같습니다).",
     articles: ["admin.positions-admin", "admin.registry"],

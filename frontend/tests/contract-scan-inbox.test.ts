@@ -63,7 +63,7 @@ test("독립 PostgreSQL: 스캔 메일 수신 → 본인 수신함 → 읽기 �
 
     const pdf = await samplePdf(3);
     const sender = "scan@sindoscan.co.kr";
-    const toA = [parseScanAddress("scan+tscana@koensain.app")!];
+    const toA = [parseScanAddress("scan.tscana@koensain.app")!];
     const first = mail("<m1@sindoscan>", [
       { filename: "S25C-1i26120910120.pdf", contentType: "application/pdf", content: pdf },
       { filename: "logo.png", contentType: "image/png", content: Buffer.from("not a pdf") },

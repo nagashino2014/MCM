@@ -374,7 +374,7 @@ export async function processInboundBatch(): Promise<InboundTickResult> {
       }
       // 수신 큐는 회사 공용 — 받는 주소마다 회사를 정하고(395, §6-3) 그 회사 문맥에서 메일함을 찾고 저장한다.
       //   한 메일이 두 회사 주소로 오면 회사마다 따로 저장된다. 회사를 못 정한 주소는 기존 회사 판정으로 넘긴다.
-      // 계약서 스캔 주소(scan+<앞자리>@…, 397)는 메일함이 아니라 스캔 수신함으로 간다 — 일반 수신자와 따로 처리한다.
+      // 계약서 스캔 주소(scan.<앞자리>@…, 397)는 메일함이 아니라 스캔 수신함으로 간다 — 일반 수신자와 따로 처리한다.
       const { scan: scanDestinations, rest: mailDestinations } = splitScanDestinations(notif.destination);
       const groups = await groupAddressesByTenant(mailDestinations);
       const plan: Array<{ tenantId: string; targets: TargetMailbox[] }> = [];

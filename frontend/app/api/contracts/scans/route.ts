@@ -16,7 +16,7 @@ export async function GET() {
     } catch {
       // 메일 주소가 없는 계정 — 스캔 주소 없이 PC 파일 올리기만 쓴다.
     }
-    return NextResponse.json({ items: await listPendingScans(ctx.userId), scanAddress, retentionDays: SCAN_RETENTION_DAYS });
+    return NextResponse.json({ items: await listPendingScans(), scanAddress, retentionDays: SCAN_RETENTION_DAYS });
   } catch (err) {
     return authErrorToResponse(err);
   }

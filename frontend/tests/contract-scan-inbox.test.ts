@@ -91,24 +91,22 @@ test("독립 PostgreSQL: 스캔 메일 수신 → 본인 수신함 → 읽기 �
       { owner_user_id: "t-scanE", tenant_id: "ecocnm" },
     ]);
 
+    // 수신함은 회사 공용 — 받은 주소의 주인이 아니어도 같은 회사면 보고, 다른 회사 것은 RLS 로 안 보인다.
     await runWithTenant("kesi", async () => {
-      const mine = await listPendingScans("t-scanA");
+      const mine = await listPendingScans();
       assert.equal(mine.length, 1);
       assert.equal(mine[0].filename, "S25C-1i26120910120.pdf");
       assert.equal(mine[0].pageCount, 3);
       assert.equal(mine[0].byteSize, pdf.length);
-      assert.deepEqual(await listPendingScans("t-scanB"), [], "남의 스캔은 안 보인다");
 
       const scanId = mine[0].scanId;
-      assert.equal(await readScanFile("t-scanB", scanId), null, "남의 스캔 파일은 못 읽는다");
-      const read = await readScanFile("t-scanA", scanId);
+      const read = await readScanFile(scanId);
       assert.ok(read && read.data.equals(pdf));
 
-      assert.equal(await closeScan("t-scanB", scanId, { status: "discarded" }), false, "남의 스캔은 못 닫는다");
-      assert.equal(await closeScan("t-scanA", scanId, { status: "used", contractId: "ctr_test" }), true);
-      assert.equal(await closeScan("t-scanA", scanId, { status: "used", contractId: "ctr_test" }), false, "이미 닫힌 스캔");
-      assert.deepEqual(await listPendingScans("t-scanA"), []);
-      assert.equal(await readScanFile("t-scanA", scanId), null);
+      assert.equal(await closeScan(scanId, { status: "used", contractId: "ctr_test" }), true);
+      assert.equal(await closeScan(scanId, { status: "used", contractId: "ctr_test" }), false, "이미 닫힌 스캔");
+      assert.deepEqual(await listPendingScans(), []);
+      assert.equal(await readScanFile(scanId), null);
     });
     const used = await db.query(`SELECT status, used_contract_id FROM contract_scan_inbox WHERE owner_user_id = 't-scanA'`);
     assert.deepEqual(used.rows, [{ status: "used", used_contract_id: "ctr_test" }]);
@@ -116,7 +114,7 @@ test("독립 PostgreSQL: 스캔 메일 수신 → 본인 수신함 → 읽기 �
     // 보관 기한이 지난 스캔은 목록을 열 때 지워진다.
     await db.query(`UPDATE contract_scan_inbox SET received_at = '2026-01-01T00:00:00.000Z' WHERE owner_user_id = 't-scanE'`);
     await runWithTenant("ecocnm", async () => {
-      assert.deepEqual(await listPendingScans("t-scanE"), []);
+      assert.deepEqual(await listPendingScans(), []);
     });
     assert.equal((await db.query(`SELECT 1 FROM contract_scan_inbox WHERE owner_user_id = 't-scanE'`)).rowCount, 0);
   } finally {

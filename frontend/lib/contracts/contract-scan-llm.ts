@@ -14,6 +14,8 @@ import { claudeMessages } from "@/lib/ai/claude-client";
 
 const MODEL = process.env.CONTRACT_SCAN_MODEL || "claude-sonnet-5";
 /** 단가표·보충계약이 뒤쪽 별첨에 붙는 일이 많아 넉넉히 보낸다(API 한도 100쪽). */
+import type { ServiceSuggestion } from "@/lib/contracts/service-classifier";
+
 export const CONTRACT_SCAN_MAX_PAGES = 60;
 /** base64 로 1.33배가 되므로 요청 한도(32MB) 안쪽에 들도록 원본 기준으로 자른다. */
 export const CONTRACT_SCAN_MAX_BYTES = 22 * 1024 * 1024;
@@ -58,6 +60,8 @@ export interface ContractScanFields {
   hasRateTable: boolean;
   /** 사람이 확인해야 할 점(못 읽은 칸·모호한 조건). */
   notes: string[];
+  /** 계약명으로 고른 용역분류·세분류(등록된 계약 기준, lib/contracts/service-classifier.ts). 추출 라우트가 채운다. */
+  service?: ServiceSuggestion | null;
   pagesSent: number;
   pagesTotal: number;
   model: string;
@@ -124,7 +128,8 @@ export function contractScanPrompt(ourCompanyNames: string[]): string {
     "어느 단계에도 이름이 없고 비율·금액만 있으면 계약 체결 시 지급분은 '선급금', 중간 단계는 '기성금1', '기성금2'…, 마지막 단계는 '준공금'으로).\n" +
     "  · ratioPct: 계약금액 대비 비율(%) 숫자, 없으면 null.\n" +
     "  · amount: 그 단계의 부가세 제외 금액(원, 숫자). 문서에 금액이 직접 적혀 있을 때만, 없으면 null(비율로 계산하지 마세요).\n" +
-    "  · terms: 지급 시점과 조건을 짧게(예: '서류 제출 시 월말 계산서 발행 후 30일').\n" +
+    "  · terms: 지급 시점과 조건만 짧게(예: '서류 제출 시 월말 계산서 발행 후 30일 현금'). " +
+    "금액·비율과 '지급한다' 같은 서술은 넣지 마세요 — '일금 ○○원정', '₩4,800,000', '계약금액의 30%를 지급한다'는 terms 가 아니라 amount·ratioPct 에 들어갑니다.\n" +
     "  표지와 본문 조항에 지급 조건이 둘 다 있으면 더 자세한 쪽을 쓰고, 서로 다르면 notes에 적으세요. 일시불이면 단계 1개.\n" +
     "- hasRateTable: 단가표가 문서에 있으면 true.\n" +
     "- notes: 사람이 확인해야 할 점의 배열(판독이 불확실한 글자·금액, 비어 있는 칸, 모순되는 조건). 없으면 빈 배열.\n" +
@@ -132,6 +137,25 @@ export function contractScanPrompt(ourCompanyNames: string[]): string {
     '"contractKind":"standard","kindReason":"","supplyAmount":null,"vatAmount":null,"contractDate":"","startedAt":"","endedAt":"","periodText":"",' +
     '"paymentMethod":"","milestones":[{"label":"","ratioPct":null,"amount":null,"terms":""}],"hasRateTable":false,"notes":[]}'
   );
+}
+
+/**
+ * 지급 조건에서 금액 문구를 걷어 낸다 — 금액은 청구금액 칸에 따로 들어가므로 조건 칸에는 시점·조건만 남긴다.
+ * 모델이 프롬프트를 어기고 '일금 사백팔십만원정(₩4,800,000)을 … 지급한다' 처럼 돌려줄 때의 안전망.
+ */
+export function cleanPaymentTerms(terms: string): string {
+  return terms
+    .replace(/(?<![가-힣])(?:일\s*금|금)\s*[가-힣0-9,\s]{1,40}?원\s*정?/g, " ") // '현금'·'잔금'의 금 은 건드리지 않는다
+    .replace(/[₩￦\\]\s*[0-9][0-9,]*(?:\s*원)?(?:\s*-)?/g, " ")
+    .replace(/[0-9][0-9,]*\s*(?:천|만|억)?\s*원\s*정?/g, " ")
+    .replace(/(?:계약\s*금액|총\s*금액|용역\s*대금|용역비|대금)\s*의\s*[0-9.]+\s*(?:%|％|퍼센트)/g, " ")
+    .replace(/\(\s*(?:VAT|V\.A\.T\.?|부가(?:가치)?세)[^)]*\)/gi, " ")
+    .replace(/\(\s*\)|\[\s*\]/g, " ")
+    .replace(/(?:을|를|은|는)?\s*(?:지급|지불)\s*(?:한다|하기로\s*한다|함|하며|하고)\s*\.?\s*$/g, " ")
+    .replace(/^\s*(?:을|를|은|는|으로|로)\s+/, "")
+    .replace(/\s+([,.])/g, "$1")
+    .replace(/\s{2,}/g, " ")
+    .replace(/^[\s,.:;·-]+|[\s,:;·-]+$/g, "");
 }
 
 /**
@@ -149,7 +173,7 @@ export function normalizeContractScan(raw: Record<string, unknown>): Omit<Contra
     milestones = (raw.milestones as unknown[])
       .map((m) => {
         const o = (m && typeof m === "object" ? m : {}) as Record<string, unknown>;
-        return { label: str(o.label), ratioPct: num(o.ratioPct), amount: num(o.amount), terms: str(o.terms) };
+        return { label: str(o.label), ratioPct: num(o.ratioPct), amount: num(o.amount), terms: cleanPaymentTerms(str(o.terms)) };
       })
       .filter((m) => m.label || m.amount != null || m.ratioPct != null);
 

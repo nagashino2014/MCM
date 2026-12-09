@@ -2255,6 +2255,23 @@ function NewContractModal({
       next.counterpartyQuery = counterpartyQuery;
       notes.unshift(`계약상대 '${fields.counterpartyName}' 는 검색만 해 두었습니다. 계약상대 업체 목록에서 골라 주세요.`);
     }
+    // 용역분류·세분류 — 등록된 계약의 계약명으로 고른 값. 지금 선택 목록에 있는 분류만 채운다.
+    const service = fields.service;
+    if (service && activeServiceOptions.some((o) => o.type === service.serviceType)) {
+      if (service.typeConfident) {
+        const subtypes = subtypesOf(activeServiceOptions, service.serviceType);
+        const subtype = subtypes.includes(service.serviceSubtype) ? service.serviceSubtype : "";
+        next.serviceType = service.serviceType;
+        next.serviceSubtype = subtype || subtypes[0] || "";
+        filled.push(subtype ? `용역분류(${service.serviceType} · ${subtype})` : `용역분류(${service.serviceType})`);
+        if (!subtype) notes.push("용역세분류는 고르지 못했습니다. 직접 골라 주세요.");
+        else if (!service.subtypeConfident) notes.push(`용역세분류 '${subtype}' 는 확실하지 않습니다. 확인해 주세요.`);
+      } else {
+        notes.push(`용역분류를 확실히 고르지 못했습니다(가장 가까운 분류: ${service.serviceType}). 직접 골라 주세요.`);
+      }
+    } else {
+      notes.push("계약명으로 용역분류를 고르지 못했습니다. 직접 골라 주세요.");
+    }
     next.contractKind = fields.contractKind;
     filled.push(fields.contractKind === "unit_price" ? "계약 종류(단가 계약)" : "계약 종류(일반 계약)");
     if (fields.paymentMethod === "현금") {
@@ -2291,7 +2308,13 @@ function NewContractModal({
       notes.push(`${fields.pagesTotal}쪽 중 앞 ${fields.pagesSent}쪽만 읽었습니다.`);
     }
     onChange(next);
-    setScanSummary({ fileName: file.name, filled, kindReason: fields.kindReason, notes });
+    setScanSummary({
+      fileName: file.name,
+      filled,
+      kindReason: fields.kindReason,
+      serviceBasis: service?.typeConfident && service.similarTitle ? service.similarTitle : "",
+      notes,
+    });
     setTab("basic");
   };
   const viewScanOriginal = () => {

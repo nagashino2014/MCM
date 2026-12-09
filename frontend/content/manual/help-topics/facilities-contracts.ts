@@ -122,6 +122,21 @@ export const FACILITIES_CONTRACTS_HELP: HelpTopic[] = [
     reviewedAt: "2026-11-23",
   },
   {
+    id: "contracts.scan-import",
+    label: "계약서 스캔 불러오기 도움말",
+    blocks: [
+      { kind: "list", items: [
+        "복합기에서 내 스캔 주소로 보낸 계약서나 PC의 PDF를 읽어 계약명·계약 종류·계약일·청구·수금 단계를 미리 채웁니다.",
+        "계약상대 업체는 검색만 해 둡니다. 목록에서 직접 고릅니다.",
+        "단가표로 정산하는 계약은 단가 계약으로 판정하고 청구·수금 단계를 비워 둡니다.",
+        "채운 값은 틀릴 수 있습니다. [[원본 보기]]로 대조한 뒤 등록하세요. 등록 전에는 저장되지 않습니다.",
+      ] },
+    ],
+    more: { article: "contracts.manage", section: "scan-import" },
+    sources: ["components/contracts/ContractScanImport.tsx"],
+    reviewedAt: "2026-12-09",
+  },
+  {
     id: "contracts.stages",
     label: "청구·수금 단계 도움말",
     blocks: [

@@ -11,6 +11,7 @@ import {
 import { extractRegion } from "@scraper/lib/ieps/region";
 import { normalizeInput } from "@scraper/lib/facility-quality/rules";
 import { markReviewedWrite } from "@/lib/ieps/facility-update";
+import { fillFacilityBlanks, findSameNameFacilities } from "@/lib/facilities/same-name";
 import {
   normalizeFacilityCompanySize,
   normalizePurchaseContractTypes,
@@ -51,6 +52,13 @@ interface CreateBody {
   source?: "manual" | "mobile-quick";
   /** 기타 업체·기관 직접 등록(342). 없으면 사업자번호 규칙을 따른다. */
   listing?: "other" | null;
+  /**
+   * 같은 이름 업체 확인(2026-12-09) — 기타 업체·간이 등록까지 찾아 409 sameNameFacilities 로 돌려준다.
+   * 앱·명함 등 옛 화면은 409 를 '이미 있는 사업장'으로 보고 바로 고르므로, 안내를 띄우는 화면만 켠다.
+   */
+  checkSameName?: boolean;
+  /** 안내를 보고 고른 기존 업체 — 새로 만들지 않고 빈 칸만 채운다. */
+  continueFacilityId?: string | null;
 }
 
 interface DuplicateFacility {
@@ -138,7 +146,17 @@ export async function POST(req: NextRequest) {
           return { duplicate: duplicateFromRow(r[0].values[0], "businessRegistrationNo") };
         }
       }
-      if (normCompany && normAddress) {
+      const sameName = body.checkSameName || body.continueFacilityId ? await findSameNameFacilities(db, companyName) : [];
+      const continueId = body.continueFacilityId ?? null;
+      if (continueId && !sameName.some((f) => f.facilityId === continueId && f.continuable)) {
+        throw Object.assign(new Error("이어서 등록할 수 없는 업체입니다. 상호를 확인하고 다시 등록하세요."), { status: 409 });
+      }
+      if (!continueId) {
+        // 같은 번호의 별도 사업장으로 확인한 뒤에는 정보가 빈 업체만 다시 알린다.
+        const shown = body.allowDuplicateBusinessRegistrationNo ? sameName.filter((f) => f.continuable) : sameName;
+        if (shown.length) return { sameName: shown };
+      }
+      if (!continueId && normCompany && normAddress) {
         const r = await db.exec(
           `SELECT facility_id, company_name, business_registration_no, site_address
              FROM facilities
@@ -151,6 +169,71 @@ export async function POST(req: NextRequest) {
         if (r.length && r[0].values.length) {
           return { duplicate: duplicateFromRow(r[0].values[0], "companyAddress") };
         }
+      }
+      if (continueId) {
+        const filled = await fillFacilityBlanks(
+          db,
+          continueId,
+          {
+            single: {
+              business_registration_no: businessRegistrationNo,
+              representative_name: normalizeInput("representative_name", body.representativeName),
+              phone_number: normalizeInput("phone_number", body.phoneNumber),
+              memo: body.memo ?? null,
+              company_size: normalizeFacilityCompanySize(body.companySize),
+              corporate_registration_no: normalizeInput("corporate_registration_no", body.corporateRegistrationNo),
+              business_certificate_business_type: normalizeText(body.businessCertificateBusinessType),
+              business_certificate_business_item: normalizeText(body.businessCertificateBusinessItem),
+              business_certificate_corporate_registration_no: normalizeCorporateRegistrationNo(body.businessCertificateCorporateRegistrationNo),
+              business_certificate_ocr_text: normalizeText(body.businessCertificateOcrText),
+            },
+            industry: { industry_code: body.industryCode ?? null, industry_name: body.industryName ?? null },
+            address: {
+              site_address: siteAddressVerbatim,
+              normalized_address: normAddress,
+              region_sido: region.sido,
+              region_sigungu: region.sigungu,
+              additional_site_addresses: additionalSiteAddressesJson,
+            },
+          },
+          { keepOther: body.listing === "other", now }
+        );
+        const services = normalizeServiceCategories(body.serviceCategories);
+        for (const category of services) {
+          await db.run(
+            `INSERT INTO facility_service_categories (facility_id, category, created_at, created_by)
+             VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+            [continueId, category, now, actor.userId]
+          );
+        }
+        const purchaseContractTypes = normalizePurchaseContractTypes(body.purchaseContractTypes);
+        if (purchaseContractTypes.length) {
+          await db.run(
+            `UPDATE facilities SET purchase_contract_types = ARRAY(SELECT DISTINCT unnest(purchase_contract_types || $1::text[])) WHERE facility_id = $2`,
+            [purchaseContractTypes, continueId]
+          );
+        }
+        for (const alias of body.aliases ?? []) {
+          const text = alias.alias?.trim();
+          if (!text) continue;
+          await db.run(
+            `INSERT INTO facility_aliases (facility_id, alias, alias_type, note, is_primary, created_at, updated_at)
+             SELECT $1, $2, $3, $4,
+                    CASE WHEN $5::int = 1 AND NOT EXISTS (SELECT 1 FROM facility_aliases p WHERE p.facility_id = $1 AND p.is_primary = 1) THEN 1 ELSE 0 END,
+                    $6, $6
+              WHERE NOT EXISTS (SELECT 1 FROM facility_aliases d WHERE d.facility_id = $1 AND d.alias = $2)`,
+            [continueId, text, alias.aliasType?.trim() || null, alias.note?.trim() || null, alias.isPrimary ? 1 : 0, now]
+          );
+        }
+        await recordAuditLogInline(db, {
+          actorUserId: actor.userId,
+          action: "facility_update",
+          targetTable: "facilities",
+          targetId: continueId,
+          before: filled.before,
+          after: { ...filled.after, serviceCategories: services, purchaseContractTypes, continuedFrom: "manual" },
+        });
+        return { facilityId: continueId, updatedExisting: true, duplicate: null };
       }
       await db.run(
         `INSERT INTO facilities
@@ -250,6 +333,12 @@ export async function POST(req: NextRequest) {
       return { facilityId, updatedExisting: false, duplicate: null };
     });
 
+    if (created.sameName) {
+      return NextResponse.json(
+        { error: "같은 이름의 업체가 이미 있습니다. 기존 업체를 확인하세요.", sameNameFacilities: created.sameName },
+        { status: 409 }
+      );
+    }
     if (created.duplicate) {
       const message =
         created.duplicate.matchType === "businessRegistrationNo"

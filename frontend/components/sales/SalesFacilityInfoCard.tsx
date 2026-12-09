@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Building2, Download, Minus, Plus, Upload, X } from "lucide-react";
+import { SameNameFacilityNotice } from "@/components/facilities/SameNameFacilityNotice";
+import type { SameNameFacility } from "@/lib/facilities/listing-label";
 import { EmployeeAvatar } from "@/components/ui/EmployeeAvatar";
 import type { FacilityDetail } from "@/lib/ieps/types-facility";
 import { GroupManagementModal } from "@/components/facilities/FacilityDetailPanel";
@@ -140,14 +142,16 @@ function NewFacilityModal({ theme, onClose, onCreated }: { theme: string; onClos
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState(false);
+  const [sameName, setSameName] = useState<SameNameFacility[] | null>(null);
 
-  const submit = async () => {
+  const submit = async (options?: { allowSameName?: boolean; continueFacilityId?: string }) => {
     if (!companyName.trim() || !siteAddress.trim() || !brn.trim()) {
       setErr("사업장명 · 소재지 · 사업자번호는 필수입니다.");
       return;
     }
     setSaving(true);
     setErr(null);
+    setSameName(null);
     try {
       const res = await fetch("/api/facilities/manual", {
         method: "POST",
@@ -159,9 +163,16 @@ function NewFacilityModal({ theme, onClose, onCreated }: { theme: string; onClos
           representativeName: representativeName.trim() || null,
           phoneNumber: phoneNumber.trim() || null,
           industryName: industryName.trim() || null,
+          checkSameName: !options?.allowSameName,
+          continueFacilityId: options?.continueFacilityId ?? null,
         }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && Array.isArray(data?.sameNameFacilities)) {
+        setSameName(data.sameNameFacilities as SameNameFacility[]);
+        setSaving(false);
+        return;
+      }
       if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
       setDone(true);
       onCreated(String(data.facilityId));
@@ -209,9 +220,14 @@ function NewFacilityModal({ theme, onClose, onCreated }: { theme: string; onClos
               <option value="">업종 선택</option>
               {permitIndustries.map((i) => <option key={i.id} value={i.label}>{i.label}</option>)}
             </select>
+            {sameName && (
+              <div className="mb-3">
+                <SameNameFacilityNotice items={sameName} pending={saving} onContinue={(f) => submit({ continueFacilityId: f.facilityId })} onRegisterNew={() => submit({ allowSameName: true })} />
+              </div>
+            )}
             <div className="flex justify-end gap-2">
               <button className="cd-btn cd-btn-ghost cd-btn-sm" onClick={onClose}>취소</button>
-              <button className="cd-btn cd-btn-primary cd-btn-sm" onClick={submit} disabled={saving}>{saving ? "저장 중…" : "등록"}</button>
+              <button className="cd-btn cd-btn-primary cd-btn-sm" onClick={() => submit()} disabled={saving}>{saving ? "저장 중…" : "등록"}</button>
             </div>
           </>
         )}

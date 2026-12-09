@@ -20,6 +20,8 @@ export interface PurchaseFacilityItem {
   businessRegistrationNo: string | null;
   siteAddress: string | null;
   tradeRoles?: string[];
+  source?: string | null;
+  isOther?: boolean;
 }
 
 /** 관련 매출 계약 검색 결과(GET /api/contracts items) 중 매입 모달이 쓰는 필드. */

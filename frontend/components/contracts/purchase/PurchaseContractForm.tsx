@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { hasPerm, permsOf } from "@/lib/auth/perms";
+import { FacilityListingTag } from "@/components/facilities/FacilityListingTag";
 import { AutoDateInput } from "@/components/ui/AutoDateInput";
 import { AmountInput, formatAmount } from "@/components/ui/AmountInput";
 import { FACILITY_TRADE_ROLE_LABELS } from "@/lib/ieps/facility-service";
@@ -315,6 +316,8 @@ export function PurchaseContractForm({
                   {(f.tradeRoles ?? []).map((r) => (
                     <TradeRoleBadge key={r} role={r} />
                   ))}
+                  <FacilityListingTag facility={f} />
+                  {f.siteAddress && <span className="cd-text-faint truncate">{f.siteAddress}</span>}
                   <span className="cd-text-faint ml-auto shrink-0 font-mono">{f.businessRegistrationNo ?? ""}</span>
                 </button>
               </li>

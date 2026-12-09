@@ -15,6 +15,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   ArrowLeft, BookmarkPlus, Eye, FileText, FolderOpen, GripVertical, Plus, Save, Search, Send, ShieldCheck, Stamp, Trash2, Users, X,
 } from "lucide-react";
+import { SameNameFacilityNotice } from "@/components/facilities/SameNameFacilityNotice";
+import type { SameNameFacility } from "@/lib/facilities/listing-label";
 import { useCdashTheme } from "@/components/cdash/useCdashTheme";
 import { CdHelp } from "@/components/cdash/CdHelp";
 import { CdPageHeader } from "@/components/cdash/CdPageHeader";
@@ -216,14 +218,16 @@ export function QuickFacilityModal({ theme, onClose, onCreated }: { theme: strin
   const [brn, setBrn] = useState("");
   const [saving, setSaving] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [sameName, setSameName] = useState<SameNameFacility[] | null>(null);
 
-  const submit = async () => {
+  const submit = async (options?: { allowSameName?: boolean; continueFacility?: SameNameFacility }) => {
     if (!companyName.trim() || !siteAddress.trim() || !brn.trim()) {
       setErr("사업장명 · 소재지 · 사업자번호는 필수입니다.");
       return;
     }
     setSaving(true);
     setErr(null);
+    setSameName(null);
     try {
       const res = await fetch("/api/facilities/manual", {
         method: "POST",
@@ -235,11 +239,25 @@ export function QuickFacilityModal({ theme, onClose, onCreated }: { theme: strin
           representativeName: null,
           phoneNumber: null,
           industryName: null,
+          checkSameName: !options?.allowSameName,
+          continueFacilityId: options?.continueFacility?.facilityId ?? null,
         }),
       });
       const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && Array.isArray(data?.sameNameFacilities)) {
+        setSameName(data.sameNameFacilities as SameNameFacility[]);
+        setSaving(false);
+        return;
+      }
       if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
-      onCreated({ facilityId: String(data.facilityId ?? ""), name: companyName.trim(), address: siteAddress.trim(), bizNo: brn.trim() });
+      // 이어서 등록하면 이미 적혀 있던 상호·소재지가 남으므로 수신처도 그 값을 쓴다.
+      const existing = options?.continueFacility;
+      onCreated({
+        facilityId: String(data.facilityId ?? ""),
+        name: existing?.companyName || companyName.trim(),
+        address: existing?.siteAddress?.trim() || siteAddress.trim(),
+        bizNo: brn.trim(),
+      });
       onClose();
     } catch (e) {
       setErr((e as Error).message);
@@ -270,9 +288,14 @@ export function QuickFacilityModal({ theme, onClose, onCreated }: { theme: strin
           <span className="cd-label-text">사업자번호 *</span>
           <input className="cd-input" value={brn} onChange={(e) => setBrn(e.target.value)} placeholder="000-00-00000" />
         </label>
+        {sameName && (
+          <div className="mb-3">
+            <SameNameFacilityNotice items={sameName} pending={saving} onContinue={(f) => submit({ continueFacility: f })} onRegisterNew={() => submit({ allowSameName: true })} />
+          </div>
+        )}
         <div className="flex justify-end gap-2">
           <button type="button" className="cd-btn rounded-lg border cd-border-c px-3 py-2 text-xs" onClick={onClose}>취소</button>
-          <button type="button" className="cd-btn cd-btn-primary rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50" disabled={saving} onClick={submit}>
+          <button type="button" className="cd-btn cd-btn-primary rounded-lg px-3.5 py-2 text-xs font-semibold disabled:opacity-50" disabled={saving} onClick={() => submit()}>
             {saving ? "등록 중..." : "등록 후 수신처 지정"}
           </button>
         </div>

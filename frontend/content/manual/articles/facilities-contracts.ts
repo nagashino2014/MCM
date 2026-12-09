@@ -279,7 +279,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
     summary: [
       "IEPS에서 수집되지 않은 사업장을 직접 등록합니다.",
       "사업자등록증 PDF를 첨부하면 상호·사업자번호·대표자·주소·업태·종목을 자동으로 채웁니다.",
-      "사업자번호나 상호가 겹치면 기존 사업장을 안내합니다.",
+      "사업자번호나 상호가 겹치면 기존 사업장을 안내합니다. 기타 업체·기관과 주소록 간이 등록 업체도 함께 확인합니다.",
     ],
     sections: [
       {
@@ -305,13 +305,18 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
             "[[기존 사업장으로 이동]]으로 그 사업장을 열어 정보를 보완하는 것이 기본입니다.",
             "본사·공장처럼 같은 사업자번호를 쓰는 별도 사업장이면 [[사업자번호 중복 확인 후 그래도 등록]]으로 등록할 수 있습니다.",
           ] },
+          { kind: "p", text: "같은 이름의 업체가 있으면 사업장 마스터에 보이지 않는 기타 업체·간이 등록 업체까지 목록으로 보여 줍니다(영업·공문·견적서·계약서 화면의 사업장 등록 창도 같습니다)." },
+          { kind: "list", items: [
+            "[[이 업체에 이어서 등록]]: 사업자번호와 허가 자료가 없는 업체에만 나옵니다. 그 업체의 빈 칸만 채우고 담당자와 이미 적힌 값은 그대로 둡니다. 기타 업체·기관에 있던 곳은 사업장 마스터로 올라옵니다.",
+            "[[다른 곳이므로 새로 등록]]: 이름만 같은 다른 업체이거나 별도 사업장일 때 누릅니다.",
+          ] },
           { kind: "p", text: "수동 등록한 사업장은 IEPS 수집 데이터와 자동으로 합쳐지지 않습니다. 나중에 같은 사업장이 수집되면 [[중복 병합]]에서 직접 합칩니다." },
         ],
       },
     ],
     keywords: ["사업장 등록", "수동 등록", "신규 업체", "사업자등록증 OCR", "업종 코드", "KSIC"],
-    sources: ["app/(app)/facilities/new/page.tsx", "app/(app)/facilities/page.tsx", "components/facilities/FacilityContractTypeFields.tsx"],
-    reviewedAt: "2026-11-03",
+    sources: ["app/(app)/facilities/new/page.tsx", "app/(app)/facilities/page.tsx", "components/facilities/FacilityContractTypeFields.tsx", "components/facilities/SameNameFacilityNotice.tsx"],
+    reviewedAt: "2026-12-09",
   },
   {
     id: "facilities.merge",
@@ -338,6 +343,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
             "[[병합 실행]]을 누릅니다.",
           ] },
           { kind: "warn", text: "병합하면 TARGET이 아닌 사업장은 삭제되고, 그 사업장을 가리키던 허가·계약(매출·매입)·담당자·사업자등록증 등은 TARGET으로 옮겨집니다. 되돌릴 수 없으니 TARGET과 필드 선택을 꼭 확인하세요." },
+          { kind: "p", text: "이름 옆 ‘간이 등록’은 이름만 먼저 등록해 사업자번호가 없는 업체, ‘기타 업체’는 기타 업체·기관 목록에만 있는 업체입니다. 정보가 채워진 쪽을 TARGET으로 고르세요. 주소록 간이 등록 기록도 TARGET으로 옮겨져 간이 등록 화면에서 이어서 확정할 수 있습니다." },
           { kind: "p", text: "사업장은 같은 그룹 회사가 함께 씁니다. 지울 사업장에 다른 그룹사의 계약·견적 등이 걸려 있으면 그 회사 자료는 옮길 수 없어 병합되지 않고, 회사 이름과 건수가 안내됩니다." },
         ],
       },
@@ -354,8 +360,8 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
       },
     ],
     keywords: ["중복 병합", "사업장 합치기", "중복 사업장", "TARGET", "병합 제외"],
-    sources: ["app/(app)/facilities/merge/page.tsx"],
-    reviewedAt: "2026-12-05",
+    sources: ["app/(app)/facilities/merge/page.tsx", "components/facilities/FacilityListingTag.tsx"],
+    reviewedAt: "2026-12-09",
   },
   {
     id: "facilities.quality",
@@ -524,6 +530,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
           ] },
           { kind: "list", items: [
             "필수: 계약명·계약상대 업체·계약일. 빠지면 해당 탭으로 돌아갑니다.",
+            "업체 검색 목록에는 기타 업체·기관도 나옵니다. 같은 이름이 둘이면 사업자번호·주소와 ‘간이 등록’·‘기타 업체’ 표시를 보고 고르세요.",
             "발주 주체가 ‘대상사업장 본인’이면 계약상대 업체로 고른 사업장이 그대로 대상사업장이 됩니다(같은 사업자번호를 쓰는 다른 사업장으로 바뀌지 않습니다). 계약상대 사업장이 삭제돼 있으면 안내가 뜨니, 변경계약 입력의 계약상대 변경에서 사업장 마스터의 사업장을 고르세요.",
             "발주 주체가 ‘소속 법인·모회사’이면 대상사업장의 그룹 정보를 확인합니다. 계약상대 업체가 그 사업장이 연결된 법인이거나, 같은 그룹의 그룹 대표·본사 회사여야 고를 수 있습니다(예: 계열사 사업장을 그룹 대표 회사가 발주). 계열사끼리 발주한 경우는 ‘기타’를 고르세요.",
             "발주 주체가 ‘위탁운영사’이면 대상사업장 화면의 운영 주체를 확인합니다. 운영 주체 관계가 ‘운영 주체’로 등록돼 있고 그 회사가 계약상대 업체와 같아야 고를 수 있습니다.",

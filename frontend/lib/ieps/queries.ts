@@ -823,6 +823,8 @@ export interface FacilityListItem {
   airAmount: number | null;
   waterAmount: number | null;
   permitsCount: number;
+  /** 기타 업체·기관(FACILITY_OTHER_SQL) — 사업장 마스터 기본 목록에 없는 곳 */
+  isOther: boolean;
 }
 
 export interface FacilityListFilter {
@@ -1080,6 +1082,7 @@ export async function listFacilities(
       f.representative_name, f.phone_number,
       f.region_sido, f.region_sigungu, f.industry_code, f.industry_name, f.integrated_permit_target,
       f.source, f.memo, f.logo_path, f.company_size, f.created_at, f.updated_at,
+      ${FACILITY_OTHER_SQL} AS is_other,
       lp.decision_no, lp.permit_date,
       EXISTS (
         SELECT 1
@@ -1154,6 +1157,7 @@ export async function listFacilities(
         ? Number(row.wastewater_amount_m3_per_day)
         : null,
     permitsCount: Number(row.permits_count ?? 0),
+    isOther: row.is_other === true,
   }));
   return { items, total };
 }

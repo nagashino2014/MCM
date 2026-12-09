@@ -13,6 +13,7 @@ import {
   normalizeBusinessRegistrationNo,
   normalizeCompanyName,
 } from "@/lib/ieps/formatters";
+import { FACILITY_OTHER_SQL } from "@/lib/ieps/queries";
 import { extractRegion } from "@scraper/lib/ieps/region";
 
 export const runtime = "nodejs";
@@ -31,6 +32,7 @@ interface CandidateGroup {
     businessRegistrationNo: string | null;
     siteAddress: string | null;
     source: string;
+    isOther: boolean;
     permitsCount: number;
     createdAt: string;
   }[];
@@ -46,6 +48,7 @@ interface FacilityRow {
   regionSido: string | null;
   regionSigungu: string | null;
   source: string;
+  isOther: boolean;
   permitsCount: number;
   createdAt: string;
 }
@@ -98,7 +101,7 @@ export async function GET() {
     const facilityResult = await db.exec(
       `SELECT f.facility_id, f.company_name, f.business_registration_no, f.site_address,
               f.normalized_company_name, f.normalized_address, f.region_sido, f.region_sigungu,
-              f.source, f.created_at,
+              f.source, f.created_at, ${FACILITY_OTHER_SQL} AS is_other,
               (SELECT COUNT(*) FROM permits p WHERE p.facility_id = f.facility_id) AS permits_count
          FROM facilities f`
     );
@@ -124,6 +127,7 @@ export async function GET() {
       regionSido: row.region_sido != null ? String(row.region_sido) : null,
       regionSigungu: row.region_sigungu != null ? String(row.region_sigungu) : null,
       source: row.source != null ? String(row.source) : "ieps",
+      isOther: row.is_other === true,
       permitsCount: Number(row.permits_count ?? 0),
       createdAt: String(row.created_at ?? ""),
     }));
@@ -186,6 +190,7 @@ export async function GET() {
             businessRegistrationNo: facility.businessRegistrationNo,
             siteAddress: facility.siteAddress,
             source: facility.source,
+            isOther: facility.isOther,
             permitsCount: facility.permitsCount,
             createdAt: facility.createdAt,
           })),

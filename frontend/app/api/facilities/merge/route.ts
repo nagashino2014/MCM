@@ -32,7 +32,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authErrorToResponse, requirePermission } from "@/lib/auth/guards";
 import { withDbWrite } from "@/lib/db";
 import { recordAuditLogInline } from "@/lib/auth/audit";
-import { FACILITY_REF_COLUMNS, FACILITY_REF_UNIQUE_GUARDED, facilityForeignMergeRefs, facilityMergeBlockedMessage } from "@/lib/facilities/merge-refs";
+import { FACILITY_REF_COLUMNS, FACILITY_REF_UNIQUE_GUARDED, facilityForeignMergeRefs, facilityMergeBlockedMessage, moveQuickRegistrations } from "@/lib/facilities/merge-refs";
 import { extractRegion } from "@scraper/lib/ieps/region";
 import {
   normalizeAddress,
@@ -390,6 +390,9 @@ export async function POST(req: NextRequest) {
         const n = countRows(moved);
         if (n > 0) reassigned[`${table}.${column}`] = n;
       }
+
+      const movedQuick = await moveQuickRegistrations(db, body.targetId, body.sourceIds);
+      if (movedQuick > 0) reassigned["contact_quick_registrations.facility_id"] = movedQuick;
 
       // (4) 병합으로 자기 자신을 운영주체로 가리키게 된 행은 의미가 없으므로 제거한다.
       await db.run(

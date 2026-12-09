@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { hasPerm, permsOf } from "@/lib/auth/perms";
+import { FacilityListingTag } from "@/components/facilities/FacilityListingTag";
 import { AccessDenied } from "@/components/auth/AccessDenied";
 import {
   ArrowLeft,
@@ -37,6 +38,7 @@ interface CandidateFacility {
   businessRegistrationNo: string | null;
   siteAddress: string | null;
   source: string;
+  isOther?: boolean;
   permitsCount: number;
   createdAt: string;
 }
@@ -66,6 +68,7 @@ interface FacilitySearchItem {
   businessRegistrationNo: string | null;
   siteAddress: string | null;
   source: string;
+  isOther?: boolean;
   permitsCount: number;
   createdAt: string;
 }
@@ -283,6 +286,7 @@ function Inner() {
           businessRegistrationNo: item.businessRegistrationNo,
           siteAddress: item.siteAddress,
           source: item.source,
+          isOther: item.isOther,
           permitsCount: item.permitsCount,
           createdAt: item.createdAt,
         }))
@@ -574,6 +578,7 @@ function Inner() {
                     <span className="min-w-0">
                       <span className="block text-xs font-semibold cd-text truncate">
                         {formatCompanyName(facility.companyName) ?? facility.companyName}
+                        <FacilityListingTag facility={facility} />
                       </span>
                       <span className="block text-[11px] cd-text-faint truncate">
                         {facility.businessRegistrationNo ?? "BRN 없음"} · {facility.siteAddress ?? "주소 없음"}
@@ -658,6 +663,7 @@ function Inner() {
                           <span className="text-[11px] font-medium cd-surface-bg cd-text-muted px-1.5 py-0.5 rounded">
                             {facility.source}
                           </span>
+                          <FacilityListingTag facility={facility} />
                           {isTarget && (
                             <span className="text-[11px] font-medium cd-fill-primary text-white px-1.5 py-0.5 rounded">
                               TARGET

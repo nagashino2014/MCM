@@ -20,6 +20,7 @@ import {
   WalletCards,
   X,
 } from "lucide-react";
+import { FacilityListingTag } from "@/components/facilities/FacilityListingTag";
 import { ToastProvider, useToast } from "@/components/ui/Toast";
 import { hasPerm, permsOf } from "@/lib/auth/perms";
 import { useCdashTheme } from "@/components/cdash/useCdashTheme";
@@ -213,6 +214,8 @@ interface FacilitySearchItem {
   integratedPermitTarget?: string | null;
   /** 사업장 마스터의 KSIC(복수는 줄바꿈/쉼표 연결) — 계약 업종 프리필용(2026-08-26) */
   industryCode?: string | null;
+  source?: string | null;
+  isOther?: boolean;
 }
 
 /** 사업장 KSIC → 계약 업종 옵션명("반도체(통합허가)" 형식). 대상 업종이 아니면 null. */
@@ -2814,6 +2817,8 @@ function NewContractModal({
                     >
                       <span className="cd-text">{entity.companyName}</span>
                       <span className="ml-2 text-xs cd-text-faint">{entity.businessRegistrationNo ?? ""}</span>
+                      <FacilityListingTag facility={entity} />
+                      {entity.siteAddress && <p className="text-xs cd-text-faint mt-0.5 truncate">{entity.siteAddress}</p>}
                     </button>
                   ))}
                 </div>
@@ -2884,6 +2889,7 @@ function NewContractModal({
                       >
                         <span className="cd-text">{facility.companyName}</span>
                         <span className="ml-2 text-xs cd-text-faint">{facility.businessRegistrationNo ?? ""}</span>
+                        <FacilityListingTag facility={facility} />
                         {facility.siteAddress && <p className="text-xs cd-text-faint mt-0.5 truncate">{facility.siteAddress}</p>}
                       </button>
                     ))}
@@ -3137,6 +3143,8 @@ function NewContractModal({
                     >
                       <span className="cd-text">{entity.companyName}</span>
                       <span className="ml-2 text-xs cd-text-faint">{entity.businessRegistrationNo ?? ""}</span>
+                      <FacilityListingTag facility={entity} />
+                      {entity.siteAddress && <p className="text-xs cd-text-faint mt-0.5 truncate">{entity.siteAddress}</p>}
                     </button>
                   ))}
                 </div>

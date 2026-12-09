@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Loader2, X } from "lucide-react";
+import { FacilityListingTag } from "@/components/facilities/FacilityListingTag";
 import { CdHelp } from "@/components/cdash/CdHelp";
 import { useToast } from "@/components/ui/Toast";
 import { AutoDateInput } from "@/components/ui/AutoDateInput";
@@ -101,6 +102,8 @@ interface FacilitySearchItem {
   businessRegistrationNo: string | null;
   siteAddress: string | null;
   integratedPermitTarget?: string | null;
+  source?: string | null;
+  isOther?: boolean;
 }
 
 export default function ContractChangeModal(props: ContractChangeModalProps) {
@@ -1004,6 +1007,8 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
                         >
                           <span className="cd-text">{entity.companyName}</span>
                           <span className="ml-2 text-xs cd-text-faint">{entity.businessRegistrationNo ?? ""}</span>
+                          <FacilityListingTag facility={entity} />
+                          {entity.siteAddress && <p className="text-xs cd-text-faint mt-0.5 truncate">{entity.siteAddress}</p>}
                         </button>
                       ))}
                     </div>
@@ -1169,6 +1174,7 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
                           >
                             <span className="cd-text">{facility.companyName}</span>
                             <span className="ml-2 text-xs cd-text-faint">{facility.businessRegistrationNo ?? ""}</span>
+                            <FacilityListingTag facility={facility} />
                             {facility.siteAddress && <p className="text-xs cd-text-faint mt-0.5 truncate">{facility.siteAddress}</p>}
                           </button>
                         ))}

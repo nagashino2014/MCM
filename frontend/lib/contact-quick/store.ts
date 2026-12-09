@@ -8,6 +8,7 @@ import { rowsToObjects, type PgDatabase } from "@/lib/db";
 import { recordAuditLogInline } from "@/lib/auth/audit";
 import { MAIL_DOMAIN } from "@/lib/mail/mailbox";
 import { companyDomain, companyKey } from "@scraper/lib/contact-import/rules";
+import { findSameNameFacilities } from "@/lib/facilities/same-name";
 import { extractRegion } from "@scraper/lib/ieps/region";
 import { normalizeInput } from "@scraper/lib/facility-quality/rules";
 import { postDirectSharedRecordInTransaction } from "@/lib/chat/queries";
@@ -163,17 +164,12 @@ export async function quickRegister(db: PgDatabase, input: QuickRegisterInput, u
     if (!key) throw Object.assign(new Error("업체명을 확인하세요."), { status: 400 });
     if (!input.forceNewFacility) {
       // 법인격·띄어쓰기만 다른 같은 이름이 있으면 먼저 보여 준다(중복 업체 방지).
-      const same = rowsToObjects(await db.exec(
-        `SELECT facility_id, company_name, region_sido, region_sigungu FROM facilities
-          WHERE deleted_at IS NULL AND normalized_company_name LIKE '%' || $1 || '%' ORDER BY company_name LIMIT 30`,
-        [key.slice(0, 40)]
-      )).filter((r) => companyKey(String(r.company_name)) === key);
+      const same = await findSameNameFacilities(db, companyName);
       if (same.length) {
         throw new QuickRegisterConflict(
           "같은 이름의 업체가 이미 있습니다. 목록에서 고르거나, 다른 곳이면 새로 만들기를 한 번 더 누르세요.",
           same.slice(0, 6).map((r) => ({
-            facilityId: String(r.facility_id), companyName: String(r.company_name),
-            region: [r.region_sido, r.region_sigungu].filter(Boolean).join(" ") || null, reason: "같은 이름",
+            facilityId: r.facilityId, companyName: r.companyName, region: r.region, reason: "같은 이름",
           }))
         );
       }

@@ -60,6 +60,27 @@ export const FACILITY_REF_UNIQUE_GUARDED: Array<{ table: string; column: string;
 type Db = Pick<PgDatabase, "exec">;
 
 /**
+ * 주소록 간이 등록 기록(357)을 남길 사업장으로 옮긴다. 외래키가 없어 옮기지 않으면 간이 등록 목록에서 사라지고
+ * 담당자의 '간이' 표시를 끝낼 수 없다. 업체 행은 사업장마다 하나라(uq_contact_quick_facility) 겹치는 쪽은 버린다.
+ * 옮긴 행 수를 돌려준다.
+ */
+export async function moveQuickRegistrations(db: Db, targetId: string, sourceIds: string[]): Promise<number> {
+  await db.exec(
+    `DELETE FROM contact_quick_registrations s
+      WHERE s.kind = 'facility' AND s.facility_id = ANY($2::text[])
+        AND EXISTS (
+          SELECT 1 FROM contact_quick_registrations x
+           WHERE x.kind = 'facility'
+             AND (x.facility_id = $1 OR (x.facility_id = ANY($2::text[]) AND x.quick_id < s.quick_id))
+        )`,
+    [targetId, sourceIds]
+  );
+  return rowsToObjects(
+    await db.exec(`UPDATE contact_quick_registrations SET facility_id = $1 WHERE facility_id = ANY($2::text[]) RETURNING quick_id`, [targetId, sourceIds])
+  ).length;
+}
+
+/**
  * 원본 사업장들을 가리키는 다른 그룹사 행(391 facility_group_merge_refs — 회사 이름·건수만).
  * 함수가 없으면(391 적용 전) 빈 목록 — 트랜잭션 안에서 부르므로 오류 대신 먼저 있는지 본다.
  */

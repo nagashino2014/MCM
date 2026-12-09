@@ -20,6 +20,8 @@ import {
 import type { PurchaseContractType } from "@/lib/contracts/purchase/options";
 import { loadKsicMap, lookupKsicName } from "@/lib/ieps/ksic-lookup";
 import { FacilityContractTypeFields } from "@/components/facilities/FacilityContractTypeFields";
+import { SameNameFacilityNotice } from "@/components/facilities/SameNameFacilityNotice";
+import type { SameNameFacility } from "@/lib/facilities/listing-label";
 
 interface IndustryInputRow {
   code: string;
@@ -104,6 +106,8 @@ function Inner() {
   }, []);
   const [error, setError] = useState<string | null>(null);
   const [duplicateFacility, setDuplicateFacility] = useState<DuplicateFacilityInfo | null>(null);
+  // 같은 이름 업체 안내 — 사업자번호 중복을 확인한 뒤에 나온 안내면 그 확인을 이어서 보낸다.
+  const [sameName, setSameName] = useState<{ items: SameNameFacility[]; allowDuplicateBrn: boolean } | null>(null);
 
   if (sessionStatus === "loading") {
     return <div className="cdash p-8 cd-text-faint text-sm" data-theme={theme}>세션 확인 중…</div>;
@@ -112,10 +116,11 @@ function Inner() {
     return <AccessDenied requiredKeys={["facility.edit"]} message="사업장 등록에는 사업장 편집 권한(facility.edit)이 필요합니다." />;
   }
 
-  const handleSubmit = async (options?: { allowDuplicateBrn?: boolean }) => {
+  const handleSubmit = async (options?: { allowDuplicateBrn?: boolean; allowSameName?: boolean; continueFacilityId?: string }) => {
     setPending(true);
     setError(null);
     setDuplicateFacility(null);
+    setSameName(null);
     try {
       const normalizedIndustryRows = industryRows
         .map((row) => ({ code: row.code.trim(), name: row.name.trim() }))
@@ -149,10 +154,16 @@ function Inner() {
           listing: otherList ? "other" : null,
           memo: memo || null,
           allowDuplicateBusinessRegistrationNo: options?.allowDuplicateBrn ?? false,
+          checkSameName: !options?.allowSameName,
+          continueFacilityId: options?.continueFacilityId ?? null,
         }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
+        if (res.status === 409 && Array.isArray(body?.sameNameFacilities)) {
+          setSameName({ items: body.sameNameFacilities as SameNameFacility[], allowDuplicateBrn: options?.allowDuplicateBrn ?? false });
+          return;
+        }
         if (res.status === 409 && body?.duplicateFacility) {
           setDuplicateFacility(body.duplicateFacility as DuplicateFacilityInfo);
           setError(body?.error ?? "이미 등록된 사업장입니다.");
@@ -600,6 +611,16 @@ function Inner() {
         {error && (
           <div className="md:col-span-2 text-xs font-semibold cd-error-text cd-error-bg border cd-error-border rounded-lg px-3 py-2">
             {error}
+          </div>
+        )}
+        {sameName && (
+          <div className="md:col-span-2">
+            <SameNameFacilityNotice
+              items={sameName.items}
+              pending={pending}
+              onContinue={(facility) => handleSubmit({ allowDuplicateBrn: sameName.allowDuplicateBrn, continueFacilityId: facility.facilityId })}
+              onRegisterNew={() => handleSubmit({ allowDuplicateBrn: sameName.allowDuplicateBrn, allowSameName: true })}
+            />
           </div>
         )}
         {duplicateFacility && (

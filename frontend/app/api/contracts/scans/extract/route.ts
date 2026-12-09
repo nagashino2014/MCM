@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { authErrorToResponse, requirePermission } from "@/lib/auth/guards";
 import { getDb, rowsToObjects } from "@/lib/db";
 import { ContractScanError, extractContractFromPdf } from "@/lib/contracts/contract-scan-llm";
+import { buildServiceClassifier, type ServiceSuggestion } from "@/lib/contracts/service-classifier";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,6 +30,28 @@ async function ourCompanyNames(tenantId: string): Promise<string[]> {
 }
 
 /**
+ * 계약명으로 용역분류·세분류를 고른다 — 지금 등록된 계약의 계약명과 분류가 표본이다.
+ * 분류 판정이 실패해도 추출 결과는 그대로 돌려준다(분류만 비운다).
+ */
+async function suggestService(title: string): Promise<ServiceSuggestion | null> {
+  if (!title.trim()) return null;
+  try {
+    const db = await getDb();
+    const rows = rowsToObjects(
+      await db.exec(
+        "SELECT contract_title, service_type, service_subtype FROM contracts WHERE deleted_at IS NULL AND COALESCE(service_type, '') <> ''"
+      )
+    );
+    return buildServiceClassifier(
+      rows.map((r) => ({ title: String(r.contract_title ?? ""), serviceType: String(r.service_type ?? ""), serviceSubtype: String(r.service_subtype ?? "") }))
+    ).classify(title);
+  } catch (err) {
+    console.error("[contract-scan] 용역분류 판정 실패:", (err as Error).message);
+    return null;
+  }
+}
+
+/**
  * 계약서 PDF → 신규 계약 입력값(2026-12-09). 저장하지 않는다 — 화면이 양식에 미리 채우고 사용자가 검수한다.
  * 스캔 수신함에서 고른 파일도 화면이 내려받아 같은 file 로 보낸다.
  */
@@ -44,7 +67,8 @@ export async function POST(req: NextRequest) {
     try {
       const fields = await extractContractFromPdf(buf, { ourCompanyNames: await ourCompanyNames(ctx.tenantId), userId: ctx.userId });
       if (!fields) return NextResponse.json({ error: "계약서 내용을 읽지 못했습니다. 직접 입력해 주세요." }, { status: 502 });
-      return NextResponse.json({ fields });
+      const service = await suggestService(fields.suggestedTitle || fields.contractTitle);
+      return NextResponse.json({ fields: { ...fields, service } });
     } catch (err) {
       if (err instanceof ContractScanError) return NextResponse.json({ error: err.message }, { status: 400 });
       throw err;

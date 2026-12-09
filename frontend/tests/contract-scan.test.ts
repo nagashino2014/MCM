@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { contractScanPrompt, normalizeContractScan } from "@/lib/contracts/contract-scan-llm";
+import { cleanPaymentTerms, contractScanPrompt, normalizeContractScan } from "@/lib/contracts/contract-scan-llm";
+import { buildServiceClassifier } from "@/lib/contracts/service-classifier";
 import { isAllowedScanSender, parseScanAddress, scanAddressFor, splitScanDestinations } from "@/lib/contracts/scan-inbox";
 
 // 계약서 스캔 수신함·자동 입력(397, 2026-12-09) — DB 없이 도는 순수 로직 시험.
@@ -144,4 +145,41 @@ test("프롬프트 — 우리 회사 이름을 알려 준다", () => {
   const prompt = contractScanPrompt(["한국환경안전연구원", "(주)한국환경안전연구원"]);
   assert.ok(prompt.includes("한국환경안전연구원 / (주)한국환경안전연구원"));
   assert.ok(prompt.includes("unit_price"));
+});
+
+test("지급 조건 — 금액 문구는 빼고 시점·조건만 남긴다", () => {
+  assert.equal(cleanPaymentTerms("일금 사백팔십만원정(₩4,800,000)을 계약 체결 후 14일 이내 현금으로 지급한다."), "계약 체결 후 14일 이내 현금으로");
+  assert.equal(cleanPaymentTerms("계약금액의 30%를 계약 시 지급한다"), "계약 시");
+  assert.equal(
+    cleanPaymentTerms("금 6,400,000원 (VAT 별도), 서류 제출 시 월말 세금계산서 발행 후 30일 현금"),
+    "서류 제출 시 월말 세금계산서 발행 후 30일 현금"
+  );
+  assert.equal(cleanPaymentTerms("완료 시 월말 세금계산서 발행 후 30일 현금"), "완료 시 월말 세금계산서 발행 후 30일 현금", "금액이 없으면 그대로");
+  assert.equal(cleanPaymentTerms("잔금은 허가 완료 후 60일 어음"), "잔금은 허가 완료 후 60일 어음", "'잔금'의 금 은 금액 문구가 아니다");
+  const out = normalizeContractScan({
+    contractKind: "standard",
+    supplyAmount: 1000000,
+    milestones: [{ label: "잔금", ratioPct: 100, amount: null, terms: "일금 일백만원정을 완료 후 30일 이내 지급한다" }],
+  });
+  assert.equal(out.milestones[0].terms, "완료 후 30일 이내");
+});
+
+test("용역분류 판정 — 등록된 계약명으로 분류·세분류를 고르고, 모르는 이름은 판정하지 않는다", () => {
+  const sample = (title: string, serviceType: string, serviceSubtype: string) => ({ title, serviceType, serviceSubtype });
+  const samples = [
+    ...["가", "나", "다", "라"].map((c) => sample(`${c}산업 비산배출시설 연간점검 보고서(2024년) 작성 용역`, "HAPs", "HAPs연간")),
+    ...["마", "바", "사"].map((c) => sample(`${c}화학 비산누출시설 THC 측정 용역(2025년)`, "HAPs", "배출저감")),
+    ...["아", "자", "차", "카"].map((c) => sample(`${c}제강 통합환경 변경신고 추진 용역(2025년)`, "통합허가", "변경신고")),
+    ...["타", "파", "하"].map((c) => sample(`${c}금속 통합환경허가 취득을 위한 기술 용역`, "통합허가", "최초허가")),
+    sample("분류 없는 계약", "", ""),
+  ];
+  const clf = buildServiceClassifier(samples);
+  const thc = clf.classify("새회사 평택공장 비산누출시설 THC 측정 용역(2026년)");
+  assert.equal(thc?.serviceType, "HAPs");
+  assert.equal(thc?.serviceSubtype, "배출저감");
+  assert.match(thc?.similarTitle ?? "", /THC 측정/);
+  const permit = clf.classify("새회사 통합환경 변경신고 용역(2026년)");
+  assert.deepEqual([permit?.serviceType, permit?.serviceSubtype], ["통합허가", "변경신고"]);
+  assert.equal(clf.classify("사무실 임대차"), null, "아는 낱말이 없으면 판정하지 않는다");
+  assert.equal(buildServiceClassifier([]).classify("통합환경 변경신고"), null);
 });

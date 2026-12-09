@@ -28,6 +28,8 @@ export interface ContractScanSummary {
   /** 채운 항목 이름들. 비어 있으면 파일만 첨부한 것. */
   filled: string[];
   kindReason: string;
+  /** 용역분류를 고를 때 가장 비슷했던 등록 계약명. */
+  serviceBasis?: string;
   notes: string[];
 }
 
@@ -86,6 +88,7 @@ export function ContractScanBar({
               <b>{summary.fileName}</b> 의 내용을 읽지 못해 계약서 PDF 로만 첨부했습니다. 항목은 직접 입력해 주세요.
             </p>
           )}
+          {summary.serviceBasis && <p>용역분류 판정: 비슷한 등록 계약 ‘{summary.serviceBasis}’</p>}
           {summary.kindReason && <p>계약 종류 판정: {summary.kindReason}</p>}
           {summary.notes.length > 0 && (
             <ul className="list-disc pl-4 max-h-24 overflow-y-auto">

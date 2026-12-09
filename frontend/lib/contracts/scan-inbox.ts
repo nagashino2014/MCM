@@ -1,7 +1,9 @@
 /**
  * 계약서 스캔 수신함(397) — 복합기가 직원별 스캔 주소로 보낸 PDF 를 받아 두는 곳.
  *
- * 스캔 주소: scan+<메일 앞자리>@<회사 도메인>. + 뒤 앞자리로 스캔한 직원을 정한다.
+ * 스캔 주소: scan.<메일 앞자리>@<회사 도메인>. 마침표 뒤 앞자리로 스캔한 직원을 정한다.
+ * 복합기 자판에 + 가 없어 마침표를 쓴다(2026-12-09). 처음 형식 scan+<앞자리> 도 계속 받는다.
+ * 메일 앞자리가 'scan.' 으로 시작하는 직원 주소는 스캔 주소로 읽히므로 만들지 않는다.
  * 수신 분기(lib/mail/inbound.ts)가 이 주소로 온 메일을 일반 메일함에 넣지 않고 storeScanMail 로 넘긴다.
  * 받는 발신 주소는 복합기 것뿐이다(CONTRACT_SCAN_SENDERS, 기본 scan@sindoscan.co.kr) — 스캔 주소가 밖에 알려져도
  * 아무나 문서를 밀어 넣지 못하게 한다.
@@ -22,14 +24,16 @@ import {
   sanitizeFilename,
 } from "@/lib/storage/contract-document-storage";
 
-export const SCAN_LOCAL_PREFIX = "scan+";
+export const SCAN_LOCAL_PREFIX = "scan.";
+/** 받을 때 인정하는 접두어 — 안내는 SCAN_LOCAL_PREFIX 만 한다. */
+const SCAN_ACCEPTED_PREFIXES = [SCAN_LOCAL_PREFIX, "scan+"];
 export const SCAN_RETENTION_DAYS = 30;
 const DEFAULT_SCAN_SENDERS = "scan@sindoscan.co.kr";
 
 export interface ScanDestination {
   /** 받은 주소 원문(소문자). */
   address: string;
-  /** + 뒤 앞자리 = 스캔한 직원의 메일 앞자리. */
+  /** 접두어 뒤 앞자리 = 스캔한 직원의 메일 앞자리. */
   ownerLocal: string;
   /** 회사 판정에 쓰는 그 직원의 일반 주소(<앞자리>@<도메인>). */
   baseAddress: string;
@@ -44,11 +48,12 @@ export interface ContractScanItem {
   status: "pending" | "used" | "discarded";
 }
 
-/** scan+<앞자리>@<도메인> 이면 풀어서 돌려준다. 아니면 null. */
+/** scan.<앞자리>@<도메인>(또는 scan+<앞자리>) 이면 풀어서 돌려준다. 아니면 null. */
 export function parseScanAddress(address: string): ScanDestination | null {
   const m = String(address ?? "").trim().toLowerCase().match(/^([^@\s]+)@([^@\s]+)$/);
-  if (!m || !m[1].startsWith(SCAN_LOCAL_PREFIX)) return null;
-  const ownerLocal = m[1].slice(SCAN_LOCAL_PREFIX.length);
+  const prefix = m ? SCAN_ACCEPTED_PREFIXES.find((p) => m[1].startsWith(p)) : undefined;
+  if (!m || !prefix) return null;
+  const ownerLocal = m[1].slice(prefix.length);
   if (!ownerLocal || ownerLocal.includes("+")) return null;
   return { address: `${m[1]}@${m[2]}`, ownerLocal, baseAddress: `${ownerLocal}@${m[2]}` };
 }

@@ -6,12 +6,18 @@ import { isAllowedScanSender, parseScanAddress, scanAddressFor, splitScanDestina
 // 계약서 스캔 수신함·자동 입력(397, 2026-12-09) — DB 없이 도는 순수 로직 시험.
 // 수신·저장 통합 시험은 tests/contract-scan-inbox.test.ts(CONTRACT_SCAN_TEST_DATABASE_URL 이 있을 때만).
 
-test("스캔 주소 — scan+<앞자리>@도메인만 스캔으로 보고 나머지는 일반 메일", () => {
+test("스캔 주소 — scan.<앞자리>@도메인(옛 scan+ 포함)만 스캔으로 보고 나머지는 일반 메일", () => {
   assert.deepEqual(parseScanAddress("Scan+Hong@Koensain.com"), {
     address: "scan+hong@koensain.com",
     ownerLocal: "hong",
     baseAddress: "hong@koensain.com",
   });
+  assert.deepEqual(parseScanAddress("scan.jy.hong@koensain.com"), {
+    address: "scan.jy.hong@koensain.com",
+    ownerLocal: "jy.hong",
+    baseAddress: "jy.hong@koensain.com",
+  });
+  assert.equal(parseScanAddress("scan.@koensain.com"), null);
   assert.equal(parseScanAddress("hong@koensain.com"), null);
   assert.equal(parseScanAddress("scan@koensain.com"), null, "앞자리 없는 scan@ 은 일반 주소");
   assert.equal(parseScanAddress("scan+@koensain.com"), null);
@@ -22,7 +28,7 @@ test("스캔 주소 — scan+<앞자리>@도메인만 스캔으로 보고 나머
   assert.deepEqual(split.scan.map((s) => s.ownerLocal), ["hong"], "같은 스캔 주소는 한 번만");
   assert.deepEqual(split.rest, ["kim@koensain.com"]);
 
-  assert.equal(scanAddressFor("Hong@koensain.com"), "scan+hong@koensain.com");
+  assert.equal(scanAddressFor("Hong@koensain.com"), "scan.hong@koensain.com");
   assert.equal(scanAddressFor("주소아님"), "");
 });
 

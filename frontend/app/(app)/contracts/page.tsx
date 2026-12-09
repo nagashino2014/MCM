@@ -3,7 +3,6 @@
 import { Suspense, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Virtuoso } from "react-virtuoso";
 import {
   Calendar,
   FileSignature,
@@ -606,16 +605,14 @@ function ContractsInner() {
               {filteredGroups.length === 0 && !loading ? (
                 <div className="h-full p-10 text-center text-sm cd-text-faint">조건에 맞는 계약이 없습니다.</div>
               ) : (
-                <Virtuoso
-                  style={{ height: "100%", minHeight: 0 }}
-                  data={deferredFlatRows}
-                  increaseViewportBy={400}
-                  computeItemKey={(_, row) =>
-                    row.kind === "group" ? "g:" + row.groupKey : "c:" + row.contract.contractId
-                  }
-                  itemContent={(_, row) =>
+                // 일반 스크롤 목록(2026-12-09) — 가상 스크롤(react-virtuoso)은 그룹 머리(41px)와 계약 행(32px)이
+                // 섞인 목록에서 기억한 행 높이가 실제와 어긋나 목록 전체 높이가 진동했다(Edge·DPR 1 실측 873↔1257px,
+                // 실제 1119px). 끝에서 스크롤이 위로 튀고 마지막 행이 안 보였다. 그룹은 한 번에 하나만 펼쳐져 행 수가 적다.
+                <div className="h-full overflow-y-auto">
+                  {deferredFlatRows.map((row) =>
                     row.kind === "group" ? (
                       <TreeGroupHeader
+                        key={"g:" + row.groupKey}
                         groupKey={row.groupKey}
                         label={row.label}
                         count={row.count}
@@ -625,6 +622,7 @@ function ContractsInner() {
                       />
                     ) : (
                       <TreeChildRow
+                        key={"c:" + row.contract.contractId}
                         nodeId={row.contract.contractId}
                         title={row.contract.contractTitle}
                         contractDate={row.contract.contractDate}
@@ -637,8 +635,8 @@ function ContractsInner() {
                         onSelect={selectContract}
                       />
                     )
-                  }
-                />
+                  )}
+                </div>
               )}
             </div>
             {/* 왼쪽 정렬 + 수행/완료(+조건부 중지/해지) 집계(2026-08-24 사용자 요청) */}

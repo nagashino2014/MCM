@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-09", kind: "수정", title: "계약 관리 — 계약 목록 끝까지 스크롤되지 않던 문제",
+    body: "매출 계약 관리와 매입 계약 원장의 왼쪽 계약 목록을 끝까지 내리면 위로 다시 튀어 올라 마지막 계약이 보이지 않던 문제를 고쳤습니다. 일부 PC에서 목록 높이를 잘못 계산해 생긴 문제입니다.",
+    articles: ["contracts.manage", "contracts.purchase"],
+  },
+  {
     date: "2026-12-09", kind: "변경", title: "계약서 스캔 — 스캔 목록을 계약 입력 담당자가 함께 봅니다",
     body: "[[스캔·PDF에서 불러오기]]의 ‘복합기에서 보낸 스캔’ 목록이 본인 것만이 아니라 회사로 온 스캔 전체를 보여 줍니다. 복합기에 한 사람의 스캔 주소만 등록해 두고 계약 입력 담당자들이 같이 쓸 수 있습니다.",
     articles: ["contracts.manage"],

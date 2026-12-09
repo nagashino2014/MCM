@@ -3,7 +3,6 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Virtuoso } from "react-virtuoso";
 import { Plus, RefreshCw, Search, ShoppingCart } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { hasPerm, permsOf } from "@/lib/auth/perms";
@@ -259,16 +258,15 @@ export function PurchaseContractsBoard() {
               {filteredGroups.length === 0 && !loading ? (
                 <div className="h-full p-10 text-center text-sm cd-text-faint">조건에 맞는 매입 계약이 없습니다.</div>
               ) : (
-                <Virtuoso
-                  style={{ height: "100%", minHeight: 0 }}
-                  data={deferredFlatRows}
-                  increaseViewportBy={400}
-                  computeItemKey={(_, row) => (row.kind === "group" ? "g:" + row.groupKey : "c:" + row.contract.purchaseContractId)}
-                  itemContent={(_, row) =>
+                // 일반 스크롤 목록(2026-12-09) — 매출 계약 관리와 같은 이유로 가상 스크롤을 뺐다(행 높이 기억 오차로
+                // 목록 끝에서 스크롤이 위로 튐). 자세한 내용은 app/(app)/contracts/page.tsx 의 같은 주석.
+                <div className="h-full overflow-y-auto">
+                  {deferredFlatRows.map((row) =>
                     row.kind === "group" ? (
-                      <TreeGroupHeader groupKey={row.groupKey} label={row.label} count={row.count} isOpen={row.isOpen} style={row.style} onToggle={toggleGroup} />
+                      <TreeGroupHeader key={"g:" + row.groupKey} groupKey={row.groupKey} label={row.label} count={row.count} isOpen={row.isOpen} style={row.style} onToggle={toggleGroup} />
                     ) : (
                       <TreeChildRow
+                        key={"c:" + row.contract.purchaseContractId}
                         nodeId={row.contract.purchaseContractId}
                         title={row.contract.contractTitle}
                         contractDate={row.contract.contractDate}
@@ -282,8 +280,8 @@ export function PurchaseContractsBoard() {
                         onSelect={selectContract}
                       />
                     )
-                  }
-                />
+                  )}
+                </div>
               )}
             </div>
             <div className="p-3 text-xs cd-text-faint border-t cd-border-c flex items-center gap-3 flex-wrap">

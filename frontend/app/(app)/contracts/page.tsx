@@ -53,6 +53,12 @@ import { useContractServiceOptions } from "@/lib/contracts/use-contract-service-
 import { RateCardEditor, type RateCardData } from "@/components/contracts/RateCardEditor";
 import { createRateCard, rateCardHasContent, rateCardStageOptions, upgradeRateCard } from "@/lib/contracts/rate-card";
 import {
+  ContractScanBar,
+  ContractScanImportDialog,
+  type ContractScanImportResult,
+  type ContractScanSummary,
+} from "@/components/contracts/ContractScanImport";
+import {
   ORDERING_SUBJECT_OPTIONS,
   ORDERING_SUBJECT_SITE_DIRECT,
   ORDERING_SUBJECT_PARENT_CORP,
@@ -2217,6 +2223,81 @@ function NewContractModal({
   const [documentFileName, setDocumentFileName] = useState("");
   const outsourcingFileRef = useRef<File | null>(null);
   const [outsourcingFileName, setOutsourcingFileName] = useState("");
+  // 스캔·PDF에서 불러오기(2026-12-09) — 계약서 내용을 읽어 아래 항목을 미리 채운다. 저장은 사용자가 대조한 뒤에 한다.
+  const [scanDialogOpen, setScanDialogOpen] = useState(false);
+  const [scanSummary, setScanSummary] = useState<ContractScanSummary | null>(null);
+  /** 스캔 수신함에서 고른 스캔 — 계약 등록에 성공하면 '사용됨'으로 닫는다. */
+  const scanIdRef = useRef<string | null>(null);
+  const applyScan = ({ file, scanId, fields }: ContractScanImportResult) => {
+    setScanDialogOpen(false);
+    documentFileRef.current = file;
+    setDocumentFileName(file.name);
+    scanIdRef.current = scanId;
+    if (!fields) {
+      setScanSummary({ fileName: file.name, filled: [], kindReason: "", notes: [] });
+      return;
+    }
+    const filled: string[] = [];
+    const notes = [...fields.notes];
+    const next: NewContractModalState = { ...state };
+    const title = fields.suggestedTitle || fields.contractTitle;
+    if (title) {
+      next.contractTitle = title;
+      filled.push("계약명");
+    }
+    // 계약상대는 자동으로 확정하지 않는다 — 상호로 검색해 두고 목록에서 고르게 한다(같은 상호의 다른 사업장이 있을 수 있다).
+    const counterpartyQuery =
+      fields.counterpartyBusinessRegistrationNo || fields.counterpartyName.replace(/㈜|(주)|주식회사|(유)|유한회사/g, "").trim();
+    if (counterpartyQuery && !state.counterpartyFacilityId) {
+      next.counterpartyQuery = counterpartyQuery;
+      notes.unshift(`계약상대 '${fields.counterpartyName}' 는 검색만 해 두었습니다. 계약상대 업체 목록에서 골라 주세요.`);
+    }
+    next.contractKind = fields.contractKind;
+    filled.push(fields.contractKind === "unit_price" ? "계약 종류(단가 계약)" : "계약 종류(일반 계약)");
+    if (fields.paymentMethod === "현금") {
+      next.paymentMethod = PAYMENT_METHOD_OPTIONS[0];
+      filled.push("대금 지급 방식");
+    } else if (fields.paymentMethod === "어음") {
+      notes.push("대금 지급 방식이 어음입니다. 어음 기간을 골라 주세요.");
+    }
+    if (fields.contractDate) {
+      next.contractDate = fields.contractDate;
+      filled.push("계약일");
+    }
+    if (fields.startedAt) next.startedAt = fields.startedAt;
+    if (fields.endedAt) {
+      next.endedAt = fields.endedAt;
+      filled.push("준공일");
+    } else if (fields.periodText) {
+      notes.push(`계약기간 '${fields.periodText}' 은 날짜가 아니어서 준공일을 비워 두었습니다.`);
+    }
+    if (fields.contractKind === "unit_price") {
+      // 단가 계약은 지급 단계가 계약서에 없다 — 단계를 비우고 단가 기준표는 [단가 계약] 탭에서 직접 작성한다.
+      next.milestones = [];
+      notes.push("단가 계약이라 청구·수금 단계를 비웠습니다. 단가 기준표는 단가 계약 탭에서 직접 작성해 주세요.");
+    } else if (fields.milestones.length > 0) {
+      next.milestones = fields.milestones.map((m) => ({
+        ...createMilestoneDraft(),
+        stageLabel: m.label,
+        amount: m.amount != null ? String(m.amount) : "",
+        paymentTerms: m.terms,
+      }));
+      filled.push(`청구·수금 단계 ${fields.milestones.length}개`);
+    }
+    if (fields.pagesTotal > fields.pagesSent && fields.pagesSent > 0) {
+      notes.push(`${fields.pagesTotal}쪽 중 앞 ${fields.pagesSent}쪽만 읽었습니다.`);
+    }
+    onChange(next);
+    setScanSummary({ fileName: file.name, filled, kindReason: fields.kindReason, notes });
+    setTab("basic");
+  };
+  const viewScanOriginal = () => {
+    const file = documentFileRef.current;
+    if (!file) return;
+    const url = URL.createObjectURL(file);
+    window.open(url, "_blank", "noopener");
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
   // 용역 분류 — 관리자 설정 '용역 분류'(348)가 원천. 저장된 값이 목록에 없으면(사용 중지·옛 이름) 덧붙여 값을 잃지 않게 한다.
   const { options: activeServiceOptions } = useContractServiceOptions();
   const serviceOptions = useMemo(
@@ -2640,6 +2721,15 @@ function NewContractModal({
         }
       }
 
+      // 스캔 수신함에서 불러온 계약서는 방금 계약 문서로 올라갔다 — 수신함에서는 닫는다(실패해도 등록은 유효).
+      if (scanIdRef.current && documentFile) {
+        void fetch(`/api/contracts/scans/${encodeURIComponent(scanIdRef.current)}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contractId }),
+        }).catch(() => undefined);
+      }
+
       toast.show("신규 계약이 등록되었습니다.", "success");
       onSaved(contractId);
     } catch (err) {
@@ -2673,6 +2763,8 @@ function NewContractModal({
           </button>
         ))}
       </div>
+
+      <ContractScanBar summary={scanSummary} onOpen={() => setScanDialogOpen(true)} onViewOriginal={viewScanOriginal} />
 
       <div className="p-5 min-h-[520px]">
         {tab === "basic" && (
@@ -3136,6 +3228,8 @@ function NewContractModal({
                 value={documentFileName ? documentFileRef.current : null}
                 onChange={(file) => {
                   documentFileRef.current = file;
+                  // 파일을 직접 바꾸면 스캔 수신함의 스캔과는 무관해진다 — 등록 뒤 그 스캔을 닫지 않는다.
+                  scanIdRef.current = null;
                   setDocumentFileName(file?.name ?? "");
                 }}
                 hint="계약서 PDF 1개 · 30MB 이하"
@@ -3154,6 +3248,7 @@ function NewContractModal({
           {saving ? "저장 중..." : "계약 등록"}
         </button>
       </div>
+      {scanDialogOpen && <ContractScanImportDialog onImported={applyScan} onClose={() => setScanDialogOpen(false)} />}
     </ModalShell>
   );
 }

@@ -25,6 +25,7 @@ import { applySenderRuleToNewMail, senderCategoryFor } from "@/lib/mail/sender-r
 import { mailPushSkipReason, notifyNewInboxMails, type InboxMailForPush } from "@/lib/mail/inbound-push";
 import { groupAddressesByTenant } from "@/lib/mail/tenant-resolve";
 import { runWithTenant } from "@/lib/tenant/context";
+import { splitScanDestinations, storeScanMail } from "@/lib/contracts/scan-inbox";
 
 let sqs: InstanceType<typeof SQSClient> | null = null;
 let cachedQueueUrl: string | null = null;
@@ -373,13 +374,15 @@ export async function processInboundBatch(): Promise<InboundTickResult> {
       }
       // 수신 큐는 회사 공용 — 받는 주소마다 회사를 정하고(395, §6-3) 그 회사 문맥에서 메일함을 찾고 저장한다.
       //   한 메일이 두 회사 주소로 오면 회사마다 따로 저장된다. 회사를 못 정한 주소는 기존 회사 판정으로 넘긴다.
-      const groups = await groupAddressesByTenant(notif.destination);
+      // 계약서 스캔 주소(scan+<앞자리>@…, 397)는 메일함이 아니라 스캔 수신함으로 간다 — 일반 수신자와 따로 처리한다.
+      const { scan: scanDestinations, rest: mailDestinations } = splitScanDestinations(notif.destination);
+      const groups = await groupAddressesByTenant(mailDestinations);
       const plan: Array<{ tenantId: string; targets: TargetMailbox[] }> = [];
       for (const [tenantId, addrs] of groups) {
         const targets = await runWithTenant(tenantId, () => resolveRecipients(addrs));
         if (targets.length) plan.push({ tenantId, targets });
       }
-      if (!plan.length) {
+      if (!plan.length && !scanDestinations.length) {
         // 우리 메일함에 해당 수신자 없음 → 영구, 삭제.
         console.warn("[mail-inbound] 수신자 mailbox 없음", notif.destination);
         await deleteMsg(queueUrl, m.ReceiptHandle);
@@ -387,6 +390,12 @@ export async function processInboundBatch(): Promise<InboundTickResult> {
       }
       const raw = await fetchRawMime(notif.bucketName, notif.objectKey);
       const parsed = await simpleParser(raw);
+      if (scanDestinations.length) {
+        stored += await storeScanMail(scanDestinations, parsed, {
+          sender: addrList(parsed.from)[0]?.address ?? null,
+          fallbackMessageId: notif.sesMessageId ? `<ses-${notif.sesMessageId}@${MAIL_DOMAIN}>` : `<${notif.objectKey}@${MAIL_DOMAIN}>`,
+        });
+      }
       for (const { tenantId, targets } of plan) {
         const pushQueue = pushByTenant.get(tenantId) ?? [];
         pushByTenant.set(tenantId, pushQueue);

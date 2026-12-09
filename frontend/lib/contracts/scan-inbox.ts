@@ -8,6 +8,10 @@
  * 받는 발신 주소는 복합기 것뿐이다(CONTRACT_SCAN_SENDERS, 기본 scan@sindoscan.co.kr) — 스캔 주소가 밖에 알려져도
  * 아무나 문서를 밀어 넣지 못하게 한다.
  *
+ * 수신함은 회사 공용이다(2026-12-09) — 누구의 스캔 주소로 왔든 계약 편집 권한이 있는 사람은 모두 보고 쓴다.
+ * 복합기에는 한 사람의 주소만 등록해 두고 계약 등록 담당자들이 함께 쓴다. owner_user_id 는 받은 주소의 주인(기록용).
+ * 회사 간 분리는 RLS 가 맡고, 조회·변경 SQL 에도 tenant_id = app_tenant_id() 를 직접 적는다(소유자 조건이 없어졌으므로 이중으로).
+ *
  * 스캔 파일은 계약 등록 때 신규 계약 모달이 계약 문서로 다시 올리므로, 쓰였거나 버려지면 원본을 바로 지운다.
  * 쓰지 않은 채 SCAN_RETENTION_DAYS 일이 지난 것은 목록을 열 때 지운다.
  */
@@ -193,44 +197,43 @@ function toItem(r: Record<string, unknown>): ContractScanItem {
   };
 }
 
-/** 보관 기한이 지난 내 스캔을 지운다(파일 포함). 목록을 열 때 부른다. */
-async function purgeExpired(userId: string): Promise<void> {
+/** 보관 기한이 지난 스캔을 지운다(파일 포함). 목록을 열 때 부른다. */
+async function purgeExpired(): Promise<void> {
   const cutoff = new Date(Date.now() - SCAN_RETENTION_DAYS * 86400000).toISOString();
   const db = await getDb();
   const old = rowsToObjects(
-    await db.exec(`SELECT scan_id, storage_key, status FROM contract_scan_inbox WHERE owner_user_id = $1 AND received_at < $2`, [userId, cutoff])
+    await db.exec(`SELECT scan_id, storage_key, status FROM contract_scan_inbox WHERE tenant_id = app_tenant_id() AND received_at < $1`, [cutoff])
   );
   if (!old.length) return;
   for (const r of old) {
     if (String(r.status) === "pending") await deleteContractDocument(String(r.storage_key)).catch(() => undefined);
   }
   await withDbWrite((wdb) =>
-    wdb.run(`DELETE FROM contract_scan_inbox WHERE owner_user_id = $1 AND scan_id = ANY($2::text[])`, [userId, old.map((r) => String(r.scan_id))])
+    wdb.run(`DELETE FROM contract_scan_inbox WHERE tenant_id = app_tenant_id() AND scan_id = ANY($1::text[])`, [old.map((r) => String(r.scan_id))])
   );
 }
 
-/** 아직 쓰지 않은 내 스캔(최근 순). */
-export async function listPendingScans(userId: string): Promise<ContractScanItem[]> {
-  await purgeExpired(userId);
+/** 아직 쓰지 않은 스캔(최근 순) — 이 회사로 온 것 전부. */
+export async function listPendingScans(): Promise<ContractScanItem[]> {
+  await purgeExpired();
   const db = await getDb();
   return rowsToObjects(
     await db.exec(
       `SELECT scan_id, filename, byte_size, page_count, received_at, status
-         FROM contract_scan_inbox WHERE owner_user_id = $1 AND status = 'pending'
-        ORDER BY received_at DESC LIMIT 50`,
-      [userId]
+         FROM contract_scan_inbox WHERE tenant_id = app_tenant_id() AND status = 'pending'
+        ORDER BY received_at DESC LIMIT 50`
     )
   ).map(toItem);
 }
 
-/** 내 스캔 파일 읽기. 남의 것·없는 것·이미 지워진 것은 null. */
-export async function readScanFile(userId: string, scanId: string): Promise<{ item: ContractScanItem; data: Buffer } | null> {
+/** 스캔 파일 읽기. 없는 것·이미 쓰였거나 버려진 것은 null. */
+export async function readScanFile(scanId: string): Promise<{ item: ContractScanItem; data: Buffer } | null> {
   const db = await getDb();
   const row = rowsToObjects(
     await db.exec(
       `SELECT scan_id, filename, byte_size, page_count, received_at, status, storage_key
-         FROM contract_scan_inbox WHERE scan_id = $1 AND owner_user_id = $2 AND status = 'pending'`,
-      [scanId, userId]
+         FROM contract_scan_inbox WHERE scan_id = $1 AND tenant_id = app_tenant_id() AND status = 'pending'`,
+      [scanId]
     )
   )[0];
   if (!row) return null;
@@ -240,7 +243,6 @@ export async function readScanFile(userId: string, scanId: string): Promise<{ it
 
 /** 계약 등록에 썼거나(used) 버린(discarded) 스캔으로 바꾸고 원본 파일을 지운다. 바뀌었으면 true. */
 export async function closeScan(
-  userId: string,
   scanId: string,
   outcome: { status: "used"; contractId: string } | { status: "discarded" }
 ): Promise<boolean> {
@@ -248,10 +250,10 @@ export async function closeScan(
   const row = rowsToObjects(
     await db.exec(
       `UPDATE contract_scan_inbox
-          SET status = $3, used_contract_id = $4, used_at = $5
-        WHERE scan_id = $1 AND owner_user_id = $2 AND status = 'pending'
+          SET status = $2, used_contract_id = $3, used_at = $4
+        WHERE scan_id = $1 AND tenant_id = app_tenant_id() AND status = 'pending'
         RETURNING storage_key`,
-      [scanId, userId, outcome.status, outcome.status === "used" ? outcome.contractId : null, new Date().toISOString()]
+      [scanId, outcome.status, outcome.status === "used" ? outcome.contractId : null, new Date().toISOString()]
     )
   )[0];
   if (!row) return false;

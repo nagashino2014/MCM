@@ -14,7 +14,7 @@ export async function GET(_req: NextRequest, ctx: RouteContext) {
   try {
     const actor = await requirePermission("contract.edit", { fallbackRoles: ["editor"] });
     const { scanId } = await ctx.params;
-    const found = await readScanFile(actor.userId, scanId);
+    const found = await readScanFile(scanId);
     if (!found) return NextResponse.json({ error: "스캔 파일을 찾을 수 없습니다." }, { status: 404 });
     return new NextResponse(new Uint8Array(found.data), {
       headers: {
@@ -37,7 +37,7 @@ export async function PATCH(req: NextRequest, ctx: RouteContext) {
     const body = (await req.json().catch(() => ({}))) as { contractId?: string };
     const contractId = String(body.contractId ?? "").trim();
     if (!contractId) return NextResponse.json({ error: "계약 ID 가 필요합니다." }, { status: 400 });
-    const changed = await closeScan(actor.userId, scanId, { status: "used", contractId });
+    const changed = await closeScan(scanId, { status: "used", contractId });
     return NextResponse.json({ ok: changed });
   } catch (err) {
     return authErrorToResponse(err);
@@ -49,7 +49,7 @@ export async function DELETE(_req: NextRequest, ctx: RouteContext) {
   try {
     const actor = await requirePermission("contract.edit", { fallbackRoles: ["editor"] });
     const { scanId } = await ctx.params;
-    const changed = await closeScan(actor.userId, scanId, { status: "discarded" });
+    const changed = await closeScan(scanId, { status: "discarded" });
     if (!changed) return NextResponse.json({ error: "스캔을 찾을 수 없습니다." }, { status: 404 });
     return NextResponse.json({ ok: true });
   } catch (err) {

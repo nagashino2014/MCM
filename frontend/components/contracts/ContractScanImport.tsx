@@ -237,7 +237,7 @@ export function ContractScanImportDialog({
               <p className="text-sm cd-text-faint">불러오는 중…</p>
             ) : items.length === 0 ? (
               <p className="rounded-lg border cd-border-c p-3 text-sm cd-text-faint">
-                받은 스캔이 없습니다. 복합기에서 내 스캔 주소로 보내면 1~2분 안에 여기에 나타납니다.
+                받은 스캔이 없습니다. 복합기에서 스캔 주소로 보내면 1~2분 안에 여기에 나타납니다.
               </p>
             ) : (
               <ul className="rounded-lg border cd-border-c divide-y divide-[color:var(--cd-border)]">

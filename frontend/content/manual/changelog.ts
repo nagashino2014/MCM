@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-09", kind: "변경", title: "계약서 스캔 — 스캔 목록을 계약 입력 담당자가 함께 봅니다",
+    body: "[[스캔·PDF에서 불러오기]]의 ‘복합기에서 보낸 스캔’ 목록이 본인 것만이 아니라 회사로 온 스캔 전체를 보여 줍니다. 복합기에 한 사람의 스캔 주소만 등록해 두고 계약 입력 담당자들이 같이 쓸 수 있습니다.",
+    articles: ["contracts.manage"],
+  },
+  {
     date: "2026-12-09", kind: "개선", title: "계약서 스캔 — 용역분류 자동 선택, 지급 조건에서 금액 문구 제외",
     body: "[[스캔·PDF에서 불러오기]]로 계약서를 읽으면 용역분류·용역세분류도 채웁니다. 이미 등록된 계약 가운데 이름이 비슷한 계약의 분류를 따르며, 확실하지 않으면 확인할 점에 적습니다. 단계의 대금 지급 조건에는 ‘일금 ○○원’ 같은 금액 문구를 빼고 지급 시점과 조건만 넣습니다.",
     articles: ["contracts.manage"],

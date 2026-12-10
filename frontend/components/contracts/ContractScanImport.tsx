@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Copy, FileText, ScanLine, Trash2, X } from "lucide-react";
+import { Copy, Eye, FileText, ScanLine, Trash2, X } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import { CdHelp } from "@/components/cdash/CdHelp";
 import { FileDropZone } from "@/components/ui/FileDropZone";
@@ -176,6 +176,22 @@ export function ContractScanImportDialog({
     }
   };
 
+  /** 불러오기 전에 어떤 계약서인지 확인 — 새 창의 PDF 뷰어로 연다. 창은 누른 즉시 열어 팝업 차단을 피한다. */
+  const previewScan = async (item: ScanItem) => {
+    const win = window.open("", "_blank");
+    try {
+      const res = await fetch(`/api/contracts/scans/${encodeURIComponent(item.scanId)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const url = URL.createObjectURL(new Blob([await res.blob()], { type: "application/pdf" }));
+      if (win) win.location.href = url;
+      else window.open(url, "_blank");
+      window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      win?.close();
+      toast.show("미리보기를 열지 못했습니다: " + (err as Error).message, "error");
+    }
+  };
+
   const discard = async (item: ScanItem) => {
     if (!window.confirm(`'${item.filename}' 스캔을 버립니다. 되돌릴 수 없습니다.`)) return;
     try {
@@ -250,6 +266,15 @@ export function ContractScanImportDialog({
                         {sizeText(item.byteSize)}
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => void previewScan(item)}
+                      className="cd-btn cd-btn-ghost rounded-lg p-2 cd-text-muted"
+                      title="미리보기"
+                      aria-label={`${item.filename} 미리보기`}
+                    >
+                      <Eye className="w-4 h-4" />
+                    </button>
                     <button
                       type="button"
                       disabled={busy != null}

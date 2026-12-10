@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-10", kind: "개선", title: "계약서 스캔 — 목록에서 미리보기",
+    body: "[[스캔·PDF에서 불러오기]]의 스캔 목록에 눈 모양 미리보기 단추가 생겼습니다. 불러오기 전에 어떤 계약서인지 새 창에서 확인할 수 있습니다.",
+    articles: ["contracts.manage"],
+  },
+  {
     date: "2026-12-09", kind: "수정", title: "계약 관리 — 계약 목록 끝까지 스크롤되지 않던 문제",
     body: "매출 계약 관리와 매입 계약 원장의 왼쪽 계약 목록을 끝까지 내리면 위로 다시 튀어 올라 마지막 계약이 보이지 않던 문제를 고쳤습니다. 일부 PC에서 목록 높이를 잘못 계산해 생긴 문제입니다.",
     articles: ["contracts.manage", "contracts.purchase"],

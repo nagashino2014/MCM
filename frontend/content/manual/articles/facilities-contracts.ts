@@ -558,6 +558,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
             "단계 금액은 부가세를 뺀 금액입니다. 계약서에 비율만 있으면 계약금액에 비율을 곱해 채웁니다.",
             "지급 단계 없이 단가표로 정산하는 계약은 단가 계약으로 판정해 청구·수금 단계를 비워 둡니다. 단가 기준표는 [[단가 계약]] 탭에서 직접 작성합니다.",
             "계약일의 날짜가 비어 있거나 계약기간이 ‘완료 시까지’처럼 날짜가 아니면 그 칸은 채우지 않고 확인할 점에 적습니다.",
+            "스캔 목록의 눈 모양 단추를 누르면 불러오기 전에 그 계약서를 새 창에서 미리 볼 수 있습니다.",
             "쓰지 않은 스캔은 30일 뒤 자동으로 지워집니다. 잘못 보낸 스캔은 목록의 휴지통 단추로 버립니다.",
             "스캔은 흑백·300dpi를 권합니다. 30MB를 넘는 파일은 읽지 못합니다.",
           ] },
@@ -696,7 +697,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
       "components/contracts/TaxInvoiceIssueModal.tsx",
       "components/contracts/ContractScanImport.tsx",
     ],
-    reviewedAt: "2026-12-09",
+    reviewedAt: "2026-12-10",
   },
   {
     id: "contracts.dashboard",

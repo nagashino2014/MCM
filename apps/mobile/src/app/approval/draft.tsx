@@ -117,6 +117,8 @@ const addDays = (iso: string, n: number) => {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 };
+/** 고정 부여일수 휴가의 달력일 수 — 1일 미만(검진(임신기) 0.5일)은 하루, 소수는 올림(웹 fixedLeaveSpanDays 와 동일). */
+const fixedLeaveSpanDays = (days: number) => Math.max(1, Math.ceil(days));
 /** 양끝 포함 달력일수. */
 const dayCount = (from: string, to: string) =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1;
@@ -251,8 +253,14 @@ export default function DraftScreen() {
     );
   }, [isLeave, leaveTypes.data, fields, values]);
 
-  /** 반차 = 하루·0.5일 차감. 고정 부여일수(경조 등)는 days. 둘 다 종료일을 사용자가 못 고른다. */
-  const leaveFixedDays = leaveItem ? (leaveItem.deduct === 'half' ? 1 : leaveItem.days) : null;
+  /** 반차 = 하루·0.5일 차감. 고정 부여일수(경조 등)는 days(0.5일은 하루). 둘 다 종료일을 사용자가 못 고른다. */
+  const leaveFixedDays = leaveItem
+    ? leaveItem.deduct === 'half'
+      ? 1
+      : leaveItem.days != null
+        ? fixedLeaveSpanDays(leaveItem.days)
+        : null
+    : null;
 
   // 휴무일 — 기간의 시작·종료 연도(같으면 한 번). 가변 휴가 사용일수에서 주말과 함께 뺀다.
   const leavePeriodNow = (leavePeriodKey ? (values[leavePeriodKey] as { from?: string; to?: string } | undefined) : undefined) ?? {};
@@ -279,8 +287,10 @@ export default function DraftScreen() {
       return { text: `${leaveItem.label} — 0.5일 차감(하루 안에서 사용)`, over: false };
     }
     if (leaveItem.days != null) {
-      const to = addDays(period.from, leaveItem.days - 1);
-      return { text: `${leaveItem.label} — 부여 ${leaveItem.days}일 · 종료일 자동 설정(${to})`, over: false };
+      const to = addDays(period.from, fixedLeaveSpanDays(leaveItem.days) - 1);
+      return leaveItem.days < 1
+        ? { text: `${leaveItem.label} — 부여 ${leaveItem.days}일(하루 안에서 사용 · 오전/오후는 사유에 적어 주세요)`, over: false }
+        : { text: `${leaveItem.label} — 부여 ${leaveItem.days}일 · 종료일 자동 설정(${to})`, over: false };
     }
     if (period.to && DAY_RE.test(period.to)) {
       if (period.to < period.from) return { text: '종료일이 시작일보다 빠릅니다.', over: true };
@@ -332,7 +342,7 @@ export default function DraftScreen() {
       return;
     }
     if (leaveItem.days != null) {
-      const to = addDays(period.from, leaveItem.days - 1);
+      const to = addDays(period.from, fixedLeaveSpanDays(leaveItem.days) - 1);
       if (period.to !== to || String(values.use_days ?? '') !== String(leaveItem.days)) {
         setValues((prev) => ({
           ...prev,

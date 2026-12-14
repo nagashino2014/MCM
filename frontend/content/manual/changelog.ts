@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-14", kind: "수정", title: "휴가신청 — 검진(임신기) 1회 0.5일로 교정",
+    body: "태아검진 휴가인 검진(임신기)가 1일로 자동 입력되던 것을 회사 방침대로 1회 0.5일로 고쳤습니다. 시작일을 넣으면 종료일은 같은 날로, 사용일수는 0.5로 들어갑니다. 오전·오후는 휴가 사유에 적어 주세요.",
+    articles: ["approval.draft"],
+  },
+  {
     date: "2026-12-10", kind: "개선", title: "계약서 스캔 — 목록에서 미리보기",
     body: "[[스캔·PDF에서 불러오기]]의 스캔 목록에 눈 모양 미리보기 단추가 생겼습니다. 불러오기 전에 어떤 계약서인지 새 창에서 확인할 수 있습니다.",
     articles: ["contracts.manage"],

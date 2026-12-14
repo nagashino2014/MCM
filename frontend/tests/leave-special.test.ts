@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { Client } from "pg";
 import {
   DEFAULT_LEAVE_TYPES,
+  fixedLeaveSpanDays,
   SPECIAL_LEAVE_TYPE_KINDS,
   specialKindOf,
   specialLeaveSubmitError,
@@ -40,6 +41,14 @@ test("카탈로그 기본값과 363 의 key 가 원장 kind 에 연결된다", a
   }
   const sql = await readFile("../infra/aws/363_leave_types_special_leave.sql", "utf8");
   for (const key of Object.keys(SPECIAL_LEAVE_TYPE_KINDS)) assert.ok(sql.includes(`'${key}'`), `363 이 ${key} 를 넣어야 한다`);
+});
+
+test("고정 부여일수 기간 — 1일 미만(검진(임신기) 0.5일)은 하루, 소수는 올림", () => {
+  // 2026-12-14 태아검진 0.5일 교정: 종료일 = 시작일 + (span - 1). days-1 을 그대로 더하면 시작일 전날이 됐다.
+  assert.equal(fixedLeaveSpanDays(0.5), 1);
+  assert.equal(fixedLeaveSpanDays(1), 1);
+  assert.equal(fixedLeaveSpanDays(1.5), 2);
+  assert.equal(fixedLeaveSpanDays(5), 5);
 });
 
 test("선택지 — 잔여가 없으면 특별휴가를 숨기고, 있으면 그 종류만 보인다", () => {

@@ -23,7 +23,7 @@ import { parseTimeRange, timeRangeInvalid, timeRangeMinutes, type ApprovalFieldD
 import { autofillFromRefDoc, compareWithRefDoc } from "@/lib/approval/ref-link";
 import { isUnusedVehicleField } from "@/lib/approval/trip";
 import { countWorkdays } from "@/lib/approval/leave-dates";
-import { findInCatalog, specialKindOf, specialRemainingDays, type LeaveTypeItem, type SpecialLeaveBalance } from "@/lib/approval/leave-types";
+import { findInCatalog, fixedLeaveSpanDays, specialKindOf, specialRemainingDays, type LeaveTypeItem, type SpecialLeaveBalance } from "@/lib/approval/leave-types";
 import { OvertimeConsentModal } from "@/components/approval/OvertimeConsentModal";
 import { DeleteDraftButton, RejectedBanner, toEditDocMeta, type EditDocMeta } from "@/components/approval/DraftEditNotice";
 import AttachmentPreviewModal from "@/components/approval/AttachmentPreviewModal";
@@ -839,11 +839,15 @@ export function ApprovalDraftBoard() {
       }
       setLeaveHint(`${item.label} — 0.5일 차감(하루 안에서 사용)`);
     } else if (item.days != null) {
-      // 고정 부여일수: 종료일·사용일수 자동(상한 강제)
-      const to = addDays(from, item.days - 1);
+      // 고정 부여일수: 종료일·사용일수 자동(상한 강제). 1일 미만(검진(임신기) 0.5일)은 하루 안에서 사용.
+      const to = addDays(from, fixedLeaveSpanDays(item.days) - 1);
       const changed = to !== period.to || String(values.use_days ?? "") !== String(item.days);
       if (changed) setValues((prev) => ({ ...prev, leave_period: { from, to }, use_days: String(item.days) }));
-      setLeaveHint(`${item.label} — 부여 ${item.days}일 · 종료일 자동 설정(${to})`);
+      setLeaveHint(
+        item.days < 1
+          ? `${item.label} — 부여 ${item.days}일(하루 안에서 사용 · 오전/오후는 사유에 적어 주세요)`
+          : `${item.label} — 부여 ${item.days}일 · 종료일 자동 설정(${to})`
+      );
     } else if (typeChanged) {
       // 고정·반차 → 가변 전환: 이전 종료일이 남지 않게 하루로 초기화하고 사용자가 다시 지정한다.
       setValues((prev) => ({ ...prev, leave_period: { from, to: from }, use_days: "1" }));

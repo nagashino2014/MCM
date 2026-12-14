@@ -51,6 +51,15 @@ export const DEFAULT_LEAVE_TYPES: Omit<LeaveTypeItem, "sortOrder" | "active">[] 
   { key: "special_overtime_comp", label: "초과근무 대체휴가", group: "특별휴가", days: null, deduct: null },
 ];
 
+/**
+ * 고정 부여일수 휴가가 차지하는 달력일 수 — 종료일 = 시작일 + (이 값 - 1).
+ * 1일 미만(검진(임신기) 0.5일 등)은 하루 안에서 쓰므로 1일, 소수는 올림한다.
+ * (2026-12-14 태아검진 0.5일 교정 — days-1 을 그대로 더하면 종료일이 시작일 전날로 계산됐다.)
+ */
+export function fixedLeaveSpanDays(days: number): number {
+  return Math.max(1, Math.ceil(days));
+}
+
 /* ---------- 특별휴가 선택지(363) ---------- */
 
 export type SpecialLeaveKind = "longevity" | "overtime_comp";

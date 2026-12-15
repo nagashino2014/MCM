@@ -15,6 +15,7 @@ import {
   ConfirmSheet,
   EmptyState,
   HeaderIconButton,
+  ImageZoomViewer,
   Input,
   PullRefresh,
   ScreenHeader,
@@ -127,6 +128,8 @@ export default function ReceiptsScreen() {
   const [form, setForm] = useState({ date: '', time: '', storeName: '', corpNum: '', totalAmount: '', memo: '' });
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // 영수증 그림 크게 보기(2026-12-15 사용자 요청) — 보는 동안에는 시트를 접는다(중첩 Modal 회피, 날짜 피커와 같은 방식).
+  const [zoom, setZoom] = useState(false);
 
   const open = (r: ReceiptItem) => {
     setEditing(r);
@@ -146,6 +149,7 @@ export default function ReceiptsScreen() {
     setDatePicker(false);
     setRelatedPicker(false);
     setConfirmDelete(false);
+    setZoom(false);
   };
 
   /** 귀속된 영수증은 내용 수정·삭제가 막힌다(서버 규칙과 동일) — 제외/메모만 가능. */
@@ -319,7 +323,7 @@ export default function ReceiptsScreen() {
 
       {/* 수정 시트 — 날짜 피커를 여는 동안에는 접는다(iOS 중첩 Modal 회피) */}
       <Sheet
-        visible={!!editing && !datePicker && !relatedPicker && !confirmDelete}
+        visible={!!editing && !datePicker && !relatedPicker && !confirmDelete && !zoom}
         onClose={close}
         title="영수증 상세"
         footer={
@@ -345,11 +349,24 @@ export default function ReceiptsScreen() {
         }>
         {editing ? (
           <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ gap: 12 }} keyboardShouldPersistTaps="handled">
-            <Image
-              source={{ uri: `${API_BASE_URL}/api/receipts/${editing.receiptId}/image`, headers: authHeaders }}
-              style={{ width: '100%', height: 180, borderRadius: 14, backgroundColor: c.gridLine }}
-              contentFit="contain"
-            />
+            {/* 누르면 크게 보기 — 오른쪽 아래 확대 표시로 누를 수 있음을 알린다. */}
+            <Pressable
+              onPress={() => setZoom(true)}
+              accessibilityRole="imagebutton"
+              accessibilityLabel="영수증 크게 보기"
+              className="active:opacity-80">
+              <Image
+                source={{ uri: `${API_BASE_URL}/api/receipts/${editing.receiptId}/image`, headers: authHeaders }}
+                style={{ width: '100%', height: 180, borderRadius: 14, backgroundColor: c.gridLine }}
+                contentFit="contain"
+              />
+              <View
+                pointerEvents="none"
+                className="absolute bottom-2 right-2 h-8 w-8 items-center justify-center rounded-lg"
+                style={{ backgroundColor: 'rgba(0,0,0,0.45)' }}>
+                <Ionicons name="expand" size={16} color="#fff" />
+              </View>
+            </Pressable>
             {locked ? (
               <View className="flex-row items-start gap-2 rounded-xl bg-cd-primary-soft px-3 py-2.5">
                 <Ionicons name="lock-closed" size={15} color={c.primary} />
@@ -445,6 +462,14 @@ export default function ReceiptsScreen() {
           setDatePicker(false);
         }}
         onClose={() => setDatePicker(false)}
+      />
+
+      <ImageZoomViewer
+        visible={!!editing && zoom}
+        source={
+          editing ? { uri: `${API_BASE_URL}/api/receipts/${editing.receiptId}/image`, headers: authHeaders } : null
+        }
+        onClose={() => setZoom(false)}
       />
 
       <ConfirmSheet

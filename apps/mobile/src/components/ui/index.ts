@@ -12,6 +12,7 @@ export { ScreenHeader, HeaderIconButton } from "./ScreenHeader";
 export { AppHeader, NavHeader, type NavHeaderProps } from "./AppHeader";
 export { SegmentedTabs, SectionTitle, type SegmentItem } from "./SegmentedTabs";
 export { Sheet } from "./Sheet";
+export { ImageZoomViewer } from "./ImageZoomViewer";
 export { ConfirmSheet } from "./Confirm";
 export { ToastProvider, useToast } from "./Toast";
 export { HtmlView } from "./HtmlView";

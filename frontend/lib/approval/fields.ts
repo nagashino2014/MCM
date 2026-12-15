@@ -208,6 +208,39 @@ export interface ApprovalFieldDef {
   singleDay?: boolean;
   /** 데이터 의미 태그 — fillMap(입력 편의)과 별개로 분석 집계의 근거가 된다 */
   semantic?: ApprovalFieldSemantic;
+  /**
+   * 조건부 표시(2026-12-15 단축근무신청) — 같은 양식의 key 필드 값이 values 중 하나일 때만 보이고 검사한다.
+   * 기준 필드가 숨겨져 있으면 이 필드도 숨는다(사유 → 세부 사유 → 관계처럼 이어지는 칸).
+   * 숨은 필드는 기안·상세·PDF 에 나오지 않고 필수 검사에서도 빠진다.
+   */
+  showWhen?: ApprovalShowWhen;
+}
+
+export interface ApprovalShowWhen {
+  key: string;
+  values: string[];
+}
+
+/** 필드가 지금 값에서 보이는가 — showWhen 이 없으면 항상 보인다. 기준 필드가 숨으면 함께 숨는다. */
+export function isFieldVisible(
+  f: { key: string; showWhen?: ApprovalShowWhen },
+  fields: { key: string; showWhen?: ApprovalShowWhen }[],
+  values: Record<string, unknown>,
+  depth = 0,
+): boolean {
+  const cond = f.showWhen;
+  if (!cond) return true;
+  if (depth > 8) return false; // 순환 정의 방어
+  const src = fields.find((x) => x.key === cond.key);
+  if (!src || !isFieldVisible(src, fields, values, depth + 1)) return false;
+  const v = values[cond.key];
+  const picked = Array.isArray(v) ? v.map(String) : [String(v ?? "")];
+  return picked.some((p) => cond.values.includes(p));
+}
+
+/** 지금 값에서 보이는 필드만. */
+export function visibleFields<T extends { key: string; showWhen?: ApprovalShowWhen }>(fields: T[], values: Record<string, unknown>): T[] {
+  return fields.filter((f) => isFieldVisible(f, fields, values));
 }
 
 function parseSemantic(value: unknown): ApprovalFieldSemantic | undefined {
@@ -279,6 +312,13 @@ export function parseFields(value: unknown): ApprovalFieldDef[] {
               .filter((r) => r.source && r.target)
           : undefined,
         semantic: parseSemantic(f.semantic),
+        showWhen:
+          f.showWhen && typeof f.showWhen === "object" && Array.isArray((f.showWhen as { values?: unknown }).values)
+            ? {
+                key: String((f.showWhen as { key?: unknown }).key ?? ""),
+                values: ((f.showWhen as { values: unknown[] }).values).map(String),
+              }
+            : undefined,
       }))
       .filter((f) => f.key);
   } catch {
@@ -348,6 +388,11 @@ export function validateFields(fields: ApprovalFieldDef[]): string | null {
     }
     if (["select", "radio", "checkbox"].includes(f.type) && !f.options?.length)
       return `선택 옵션이 비어 있습니다: ${f.key}`;
+  }
+  // 조건부 표시는 같은 양식의 다른 필드를 기준으로 해야 한다(기준 필드를 지우면 이 칸이 영영 안 보인다).
+  for (const f of fields) {
+    if (!f.showWhen) continue;
+    if (f.showWhen.key === f.key || !seen.has(f.showWhen.key)) return `조건부 표시 기준 필드가 없습니다: ${f.key} → ${f.showWhen.key}`;
   }
   return null;
 }

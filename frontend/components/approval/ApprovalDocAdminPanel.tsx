@@ -12,7 +12,7 @@ import { Ban, History, PencilLine } from "lucide-react";
 import { FieldInput } from "@/components/approval/ApprovalFormRenderer";
 import { CdHelp } from "@/components/cdash/CdHelp";
 import { adminEditableFields, adminValueText } from "@/lib/approval/admin-edit-rules";
-import type { ApprovalFieldDef } from "@/lib/approval/fields";
+import { isFieldVisible, type ApprovalFieldDef } from "@/lib/approval/fields";
 
 export interface DocCancelInfoView {
   canceledAt: string | null;
@@ -99,7 +99,11 @@ export function ApprovalDocAdminPanel({
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const editable = useMemo(() => adminEditableFields(fields), [fields]);
+  // 조건부 표시(showWhen)로 숨은 칸은 고칠 항목에서 뺀다(문서에 보이지 않는 칸).
+  const editable = useMemo(
+    () => adminEditableFields(fields).filter((f) => isFieldVisible(f, fields, fieldValues)),
+    [fields, fieldValues],
+  );
   const [fieldKey, setFieldKey] = useState("");
   const [draft, setDraft] = useState<unknown>(null);
   const field = editable.find((f) => f.key === fieldKey) ?? null;

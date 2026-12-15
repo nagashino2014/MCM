@@ -5,7 +5,7 @@
  * 휴먼 인 더 루프: 요약은 참고용, 원문은 항상 제공. LLM 실패 시 null(무손상). 설계: §9-3.
  */
 import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
-import { parseFields, timeRangeText, type ApprovalFieldDef } from "@/lib/approval/fields";
+import { isFieldVisible, parseFields, timeRangeText, type ApprovalFieldDef } from "@/lib/approval/fields";
 import { anthropicChatJson, LlmError } from "@/lib/ai/llm-json";
 import { recordAuditLogInline } from "@/lib/auth/audit";
 
@@ -137,6 +137,7 @@ export async function generateDocSummary(docId: string): Promise<DocAiSummary | 
     const lines: string[] = [];
     for (const f of fields) {
       if (f.type === "static") continue;
+    if (!isFieldVisible(f, fields, values)) continue; // 조건부 표시로 숨은 칸(사유를 바꾸기 전 값)은 빼고 본다
       const t = valueToText(f.type, values[f.key]);
       if (t) lines.push(`${f.label}: ${t}`);
     }

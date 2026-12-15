@@ -6,6 +6,11 @@ import type { ChangelogEntry } from "./types";
  */
 export const MANUAL_CHANGELOG: ChangelogEntry[] = [
   {
+    date: "2026-12-15", kind: "신규", title: "전자결재 — 단축근무신청 양식",
+    body: "다우오피스에만 있던 단축근무신청을 옮겼습니다. 임신기·육아기·가족돌봄 등·기타 중 단축 사유를 고르면 그 사유에 필요한 칸과 근거 법령, 첨부할 서류 안내만 나타납니다. 상세 내용은 아래 편집란에 적고, 법정 범위를 벗어나면 화면에 경고가 뜹니다.",
+    articles: ["approval.draft"],
+  },
+  {
     date: "2026-12-14", kind: "수정", title: "휴가신청 — 검진(임신기) 1회 0.5일로 교정",
     body: "태아검진 휴가인 검진(임신기)가 1일로 자동 입력되던 것을 회사 방침대로 1회 0.5일로 고쳤습니다. 시작일을 넣으면 종료일은 같은 날로, 사용일수는 0.5로 들어갑니다. 오전·오후는 휴가 사유에 적어 주세요.",
     articles: ["approval.draft"],

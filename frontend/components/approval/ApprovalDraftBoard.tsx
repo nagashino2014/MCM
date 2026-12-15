@@ -19,9 +19,10 @@ import { FixedLineList, fixedLineBlockMessage, fixedLineToSteps, useFixedLine } 
 import { FixedWatcherNote } from "@/components/approval/FixedWatcherNote";
 import { useDragOrder } from "@/components/approval/useDragOrder";
 import { AutosaveStatus, useAutosave } from "@/components/approval/useAutosave";
-import { parseTimeRange, timeRangeInvalid, timeRangeMinutes, type ApprovalFieldDef } from "@/lib/approval/fields";
+import { isFieldVisible, parseTimeRange, timeRangeInvalid, timeRangeMinutes, type ApprovalFieldDef } from "@/lib/approval/fields";
 import { autofillFromRefDoc, compareWithRefDoc } from "@/lib/approval/ref-link";
 import { isUnusedVehicleField } from "@/lib/approval/trip";
+import { REDUCED_HOURS_FORM_ID, reducedHoursIssues, reducedHoursSummary } from "@/lib/approval/reduced-hours";
 import { countWorkdays } from "@/lib/approval/leave-dates";
 import { findInCatalog, fixedLeaveSpanDays, specialKindOf, specialRemainingDays, type LeaveTypeItem, type SpecialLeaveBalance } from "@/lib/approval/leave-types";
 import { OvertimeConsentModal } from "@/components/approval/OvertimeConsentModal";
@@ -224,6 +225,13 @@ export function ApprovalDraftBoard() {
   } | null>(null);
   const [otHint, setOtHint] = useState<string | null>(null);
   const isOvertimeForm = form?.formId === "frm-overtime-request";
+  // 단축근무신청(399) — 고른 사유의 법정 요건 요약·경고를 제목 줄에 칩으로 보인다(상신 때 서버도 같은 규칙으로 검사).
+  const isReducedHoursForm = form?.formId === REDUCED_HOURS_FORM_ID;
+  const rhSummary = useMemo(() => (isReducedHoursForm ? reducedHoursSummary(values) : []), [isReducedHoursForm, values]);
+  const rhIssues = useMemo(
+    () => (isReducedHoursForm ? reducedHoursIssues(values, { today: new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10) }) : []),
+    [isReducedHoursForm, values],
+  );
   const otFrom = isOvertimeForm ? ((values.work_period ?? {}) as { from?: string }).from : undefined;
   // 반복 식사 외출 경고(마이그 380) — 최근 식대 결제 후 복귀가 기준 이상 걸린 날이 설정 횟수 이상이면 양식 위에 띄운다.
   const [mealOutAlert, setMealOutAlert] = useState<{
@@ -1288,6 +1296,8 @@ export function ApprovalDraftBoard() {
       .filter((f) => f.required && f.type !== "static")
       // 법인차량을 고르지 않은 출장은 이용차량·이용시간을 묻지 않는다.
       .filter((f) => !isUnusedVehicleField(f, form.fields, values))
+      // 조건부 표시(showWhen)로 숨은 칸은 묻지 않는다(단축근무신청의 사유별 칸 등).
+      .filter((f) => isFieldVisible(f, form.fields, values))
       .filter((f) => {
         const v = values[f.key];
         if (v == null) return true;
@@ -1528,6 +1538,29 @@ export function ApprovalDraftBoard() {
               {isOvertimeForm && (
                 <span className="mt-4">
                   <CdHelp topic="approval.draft-overtime" />
+                </span>
+              )}
+              {isReducedHoursForm && rhSummary.length > 0 && (
+                <span className="mt-4 text-[12px] rounded-full px-2.5 py-1 border cd-border-c cd-text-muted">
+                  {rhSummary.join(" · ")}
+                </span>
+              )}
+              {isReducedHoursForm &&
+                rhIssues.map((i) => (
+                  <span
+                    key={i.message}
+                    className={`mt-4 text-[12px] rounded-full px-2.5 py-1 border ${
+                      i.level === "block"
+                        ? "border-[color:var(--cd-error)] text-[color:var(--cd-error)]"
+                        : "border-[color:var(--cd-warning)] text-[color:var(--cd-warning)]"
+                    }`}
+                  >
+                    ⚠ {i.message}
+                  </span>
+                ))}
+              {isReducedHoursForm && (
+                <span className="mt-4">
+                  <CdHelp topic="approval.draft-reduced-hours" />
                 </span>
               )}
               {/* 같은 날 추가 신청(2026-08-28) — 원 신청에 자동 연동, 시간대 겹침은 상신 불가 */}

@@ -29,16 +29,19 @@ import { useTheme } from '@/theme/useTheme';
 import {
   PINNED_FORM_IDS,
   draftableOnMobile,
+  isFieldVisible,
   parseTimeRange,
   timeRangeInvalid,
   timeRangeMinutes,
   undraftableReason,
+  visibleFields,
   type ApprovalFieldDef,
   type ApprovalForm,
   type LinePreset,
   type LineStep,
 } from '@/lib/approval/form-types';
 import type { OvertimeConsent } from '@/lib/approval/overtime-consent';
+import { REDUCED_HOURS_FORM_ID, reducedHoursIssues, reducedHoursSummary } from '@/lib/approval/reduced-hours';
 import { specialKindOf, specialRemainingDays, type SpecialLeaveBalance } from '@/lib/approval/special-leave';
 
 /**
@@ -195,6 +198,8 @@ export default function DraftScreen() {
   // ── 양식별 특수 로직 ─────────────────────────────────────
   const isOvertime = formId === OVERTIME_FORM_ID;
   const isLeave = formId === LEAVE_FORM_ID;
+  // 단축근무신청(399) — 고른 사유의 기간 요약·법정 요건 안내(웹 제목 줄 칩과 같은 규칙). 차단은 서버가 한다.
+  const isReducedHours = formId === REDUCED_HOURS_FORM_ID;
 
   /** 초과근무 신청 주 — 기간 필드의 시작일. */
   const otFrom = useMemo(() => {
@@ -415,6 +420,12 @@ export default function DraftScreen() {
   }, [isOvertime, otRangeKey, otRangeValue]);
 
   /** contract_select 를 업체 선택에 연동(웹과 동일). */
+  const rhHint = useMemo(() => {
+    if (!isReducedHours) return null;
+    const today = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+    return { summary: reducedHoursSummary(values), issues: reducedHoursIssues(values, { today }) };
+  }, [isReducedHours, values]);
+
   const linkedFacilityId = useMemo(() => {
     const cf = fields.find((f) => f.type === 'company_select');
     const v = cf ? (values[cf.key] as { facilityId?: string; manual?: boolean } | undefined) : undefined;
@@ -437,6 +448,8 @@ export default function DraftScreen() {
       if (!f.required || f.type === 'static') continue;
       // 법인차량을 고르지 않은 출장은 이용차량·이용시간을 묻지 않는다(웹 isUnusedVehicleField 와 동일, 2026-10-30).
       if (isUnusedVehicleField(f)) continue;
+      // 조건부 표시(showWhen)로 숨은 칸은 묻지 않는다(웹과 동일, 2026-12-15 단축근무신청).
+      if (!isFieldVisible(f, fields, values)) continue;
       const v = values[f.key];
       const empty =
         v == null ||
@@ -647,6 +660,18 @@ export default function DraftScreen() {
                   </Text>
                 </View>
               ) : null}
+              {rhHint && (rhHint.summary.length > 0 || rhHint.issues.length > 0) ? (
+                <View className={`rounded-xl px-3 py-2.5 ${rhHint.issues.length ? 'bg-cd-error-soft' : 'bg-cd-surface'}`}>
+                  {rhHint.summary.length ? (
+                    <Text className="text-[13px] font-bold text-cd-muted">{rhHint.summary.join(' · ')}</Text>
+                  ) : null}
+                  {rhHint.issues.map((i) => (
+                    <Text key={i.message} className="mt-1 text-[12px] text-cd-error">
+                      ⚠ {i.message}
+                    </Text>
+                  ))}
+                </View>
+              ) : null}
               {/* 익일 야간 경고(웹과 같은 문구, 2026-10-31) */}
               {isOvertime && otRangeKey && parseTimeRange(values[otRangeKey]).overnight ? (
                 <View className="rounded-xl bg-cd-error-soft px-3 py-2.5">
@@ -675,7 +700,7 @@ export default function DraftScreen() {
 
               <Card title="내용">
                 <View className="mt-1 gap-3.5">
-                  {packRows(fields).map((row) =>
+                  {packRows(visibleFields(fields, values)).map((row) =>
                     row.length === 1 ? (
                       <FormField
                         key={row[0].key}

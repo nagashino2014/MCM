@@ -1,6 +1,7 @@
 /**
  * 상신 전 사전검토 — 결정적 규칙 엔진(AX-P3, 서버). LLM 없이 확실히 잡을 수 있는 것은 여기서.
  * 규칙: 본인 결재(self_approval)·연차 잔여(leave_balance)·예산(budget_limit)·출장 법인차량 겹침(vehicle_booking)·
+ *       단축근무 법정 요건(reduced_hours)·
  *       금액 상한(amount_limit)·필수 필드(required_field).
  * 결과 level: block(상신 불가)·warn(경고 후 상신 허용)·info(참고). 기본 warn, 정책에서 block 승격(§8-3).
  * overtime_limit 규칙은 AX-P4(근태 연동)에서 값 계산을 연결한다(여기서는 미평가).
@@ -8,9 +9,10 @@
  */
 import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
-import { parseFields, type ApprovalFieldDef } from "@/lib/approval/fields";
+import { isFieldVisible, parseFields, type ApprovalFieldDef } from "@/lib/approval/fields";
 import { getMyLeaveRemaining } from "@/lib/approval/leave";
 import { specialKindOf } from "@/lib/approval/leave-types";
+import { REDUCED_HOURS_FORM_ID, reducedHoursIssues } from "@/lib/approval/reduced-hours";
 import { TRIP_FORM_ID, extractVehicleUse, isUnusedVehicleField } from "@/lib/approval/trip";
 import { describeVehicleConflict, findVehicleBookingConflicts } from "@/lib/assets/vehicle-booking";
 import { tripVehicleSlot } from "@/lib/assets/vehicle-booking-rules";
@@ -195,6 +197,11 @@ export async function runRuleChecks(docId: string): Promise<PrecheckFinding[]> {
     }
   }
 
+  // 규칙 5: 단축근무신청(399) — 사유별 법정 요건. 명백한 입력 오류는 차단, 법정 범위 밖은 경고(정책 없이 고정).
+  if (formId === REDUCED_HOURS_FORM_ID) {
+    for (const i of reducedHoursIssues(values, { checkEvidence: true, today: kstTodayIso() })) findings.push({ level: i.level, message: i.message, source: "reduced_hours" });
+  }
+
   // 정책 기반 규칙(금액 상한·필수 필드)
   for (const p of policies) {
     if (p.kind === "amount_limit" && p.fieldKey) {
@@ -211,6 +218,7 @@ export async function runRuleChecks(docId: string): Promise<PrecheckFinding[]> {
       // 법인차량을 고르지 않은 출장의 이용차량·이용시간은 필수 정책 대상에서 뺀다(2026-10-30).
       const pf = fields.find((x) => x.key === p.fieldKey);
       if (pf && isUnusedVehicleField(pf, fields, values)) continue;
+      if (pf && !isFieldVisible(pf, fields, values)) continue;
       const val = values[p.fieldKey];
       const empty = val == null || (typeof val === "string" && !val.trim()) || (Array.isArray(val) && val.length === 0);
       if (empty) {
@@ -221,4 +229,9 @@ export async function runRuleChecks(docId: string): Promise<PrecheckFinding[]> {
   }
 
   return findings;
+}
+
+/** 오늘(KST, YYYY-MM-DD) — 단축근무 신청 기한 안내용. */
+function kstTodayIso(): string {
+  return new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 }

@@ -32,7 +32,8 @@ export default function StaffingPanel({
   roleOptions?: string[];
   departments?: { deptId: string; deptName: string }[];
   deptId?: string;
-  onChangeDept?: (value: string) => void;
+  /** 실패하면 throw(또는 reject) — 오류 문구를 저장 버튼 옆에 보여 준다. */
+  onChangeDept?: (value: string) => void | Promise<void>;
 }) {
   const ROLE_OPTIONS = roleOptions;
   const defaultRole = roleOptions[1] ?? roleOptions[0] ?? "실무";
@@ -41,6 +42,7 @@ export default function StaffingPanel({
   const [rows, setRows] = useState<ParticipantDraft[]>([]);
   const [saving, setSaving] = useState(false);
   const [savedMsg, setSavedMsg] = useState<string | null>(null);
+  const [savedError, setSavedError] = useState(false);
 
   useEffect(() => {
     fetch("/api/organization", { cache: "no-store" })
@@ -91,6 +93,7 @@ export default function StaffingPanel({
   const save = async () => {
     setSaving(true);
     setSavedMsg(null);
+    setSavedError(false);
     try {
       const res = await fetch(apiUrl, {
         method: "PUT",
@@ -99,12 +102,29 @@ export default function StaffingPanel({
           participants: rows.filter((r) => r.employeeId).map((r) => ({ employeeId: r.employeeId, roleLabel: r.roleLabel })),
         }),
       });
-      if (!res.ok) throw new Error("수행 인력 저장에 실패했습니다.");
+      if (!res.ok) {
+        // 서버 사유(권한 없음 등)를 함께 보여 준다.
+        const detail = ((await res.json().catch(() => null)) as { error?: string } | null)?.error;
+        throw new Error(`수행 인력 저장에 실패했습니다.${detail ? ` (${detail})` : ""}`);
+      }
       setSavedMsg("저장되었습니다.");
     } catch (err) {
       setSavedMsg((err as Error).message);
+      setSavedError(true);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const changeDept = async (value: string) => {
+    if (!onChangeDept) return;
+    setSavedMsg(null);
+    setSavedError(false);
+    try {
+      await onChangeDept(value);
+    } catch (err) {
+      setSavedMsg((err as Error).message);
+      setSavedError(true);
     }
   };
 
@@ -116,7 +136,11 @@ export default function StaffingPanel({
           <span className="text-[11px] font-normal cd-text-faint">{filledCount}명</span>
         </h3>
         <div className="flex items-center gap-2">
-          {savedMsg && <span className="text-[11px] cd-text-faint">{savedMsg}</span>}
+          {savedMsg && (
+            <span role={savedError ? "alert" : undefined} className={`text-[11px] ${savedError ? "cd-error-text" : "cd-text-faint"}`}>
+              {savedMsg}
+            </span>
+          )}
           <button
             type="button"
             disabled={saving}
@@ -137,7 +161,7 @@ export default function StaffingPanel({
           {onChangeDept && (
             <label className="flex flex-col gap-1.5">
               <span className="cd-label-text">수행 부서</span>
-              <select className="cd-select text-sm w-full" value={deptId} onChange={(e) => onChangeDept(e.target.value)}>
+              <select className="cd-select text-sm w-full" value={deptId} onChange={(e) => void changeDept(e.target.value)}>
                 <option value="">미지정</option>
                 {departments.map((d) => (
                   <option key={d.deptId} value={d.deptId}>{d.deptName}</option>

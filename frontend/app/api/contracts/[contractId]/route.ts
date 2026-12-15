@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "node:crypto";
 import { authErrorToResponse, requirePermission } from "@/lib/auth/guards";
 import { recordAuditLogInline } from "@/lib/auth/audit";
+import { requireContractEditOrClaim } from "@/lib/auth/contract-claim";
 import { getContractDetail } from "@/lib/ieps/contracts";
 import { checkDateFields, dateFieldValue } from "@/lib/contracts/date-field";
 import { assertServiceSelection } from "@/lib/contracts/service-categories-server";
@@ -29,8 +30,13 @@ export async function GET(_: NextRequest, ctx: RouteContext) {
 export async function PATCH(req: NextRequest, ctx: RouteContext) {
   try {
     const { contractId } = await ctx.params;
-    const actor = await requirePermission("contract.edit", { fallbackRoles: ["editor"], target: { contractId } });
     const body = await req.json();
+    // 미배정 계약은 부서장이 수행 부서만 자기 범위 부서로 지정하는 저장에 한해 허용(contract-claim.ts).
+    const onlyDept =
+      body && typeof body === "object" && Object.keys(body).length === 1 && typeof body.owningDeptId === "string";
+    const actor = await requireContractEditOrClaim(contractId, () =>
+      onlyDept && body.owningDeptId ? [body.owningDeptId as string] : []
+    );
     const before = await getContractDetail(contractId);
     if (!before) return NextResponse.json({ error: "not found" }, { status: 404 });
     // 채우다 만 날짜가 그대로 저장되던 문제 방어(date-field)

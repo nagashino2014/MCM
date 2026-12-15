@@ -12,6 +12,9 @@
 -- 회사 단위: 회사 열은 DEFAULT app_tenant_id() 로 채워진다. staging-apply-migrations.ps1 기본 -TenantId kesi,
 --   에코씨앤엠 등 다른 회사는 같은 파일을 -TenantId <회사>로 다시 실행한다(양식은 회사별 행이다).
 -- 멱등: 이미 있으면(관리자가 빌더에서 고친 경우 포함) 덮어쓰지 않는다. 폴더 fld-hr 가 없는 회사는 폴더 없이 넣는다.
+-- ⚠ 마이그레이션은 표 소유자로 접속해 RLS 를 우회한다 — 다른 회사 행까지 보이므로 조회는 반드시
+--   tenant_id = (SELECT app_tenant_id()) 로 거른다(2026-12-15 첫 적용이 fld-hr 두 회사 행으로
+--   "more than one row returned by a subquery" 오류 — 첫 문장에서 멈춰 아무것도 적용되지 않았고, 그 뒤 이 조건을 넣었다).
 -- 고정 결재선(335)은 넣지 않는다 — 결재선은 관리자가 [고정 결재선] 화면에서 정한다.
 -- ADT·intel 배치가 쓰는 표(adt_*, attendance_*, intel_*)는 건드리지 않는다.
 
@@ -19,7 +22,7 @@ INSERT INTO approval_forms
   (form_id, folder_id, name, description, fields, doc_no_rule, retention_years, org_folder, dept_folder, sort_order, created_at, updated_at)
 SELECT
   'frm-reduced-hours',
-  (SELECT folder_id FROM approval_form_folders WHERE folder_id = 'fld-hr'),
+  (SELECT folder_id FROM approval_form_folders WHERE folder_id = 'fld-hr' AND tenant_id = (SELECT app_tenant_id())),
   '단축근무신청',
   '임신기·육아기·가족돌봄 등 근로시간 단축 신청 — 사유를 고르면 필요한 칸만 보입니다',
   '[
@@ -67,4 +70,5 @@ INSERT INTO approval_form_versions (form_id, version, fields, saved_by, saved_at
 SELECT form_id, 1, fields, NULL, now()::text
   FROM approval_forms
  WHERE form_id = 'frm-reduced-hours' AND version = 1
+   AND tenant_id = (SELECT app_tenant_id())
 ON CONFLICT (tenant_id, form_id, version) DO NOTHING;

@@ -361,6 +361,23 @@ export function checkPermission(access: UserAccess, permissionKey: string, targe
   return matching.some((g) => g.effect === "allow");
 }
 
+/**
+ * 미배정 계약(수행 부서·수행인력 모두 없음) 지정 판정 — 부서 범위(self_dept·specific_dept) contract.edit 보유자(부서장)가
+ * 그 계약을 **자기 범위 부서의 계약으로 만드는 저장**만 허용한다(2026-12-15 직원 보고: 345 로 전 계약을 열람하지만
+ * 미배정 계약은 self_dept 범위 밖이라 공정표/수행인력 모달 저장이 403). claimDeptIds = 저장 뒤 계약이 속할 부서
+ * (지정할 수행 부서, 또는 지정할 수행인력의 주 소속). participant·self 범위 grant 는 부서 target 을 통과하므로 넣지 않는다.
+ * 미배정 여부는 호출부(contract-claim.ts)가 DB 로 확인한다.
+ */
+export function canClaimUnassignedContract(access: UserAccess, claimDeptIds: readonly string[]): boolean {
+  const key = "contract.edit";
+  return claimDeptIds.some(
+    (d) =>
+      access.grants.some(
+        (g) => g.permissionKey === key && g.effect === "allow" && grantDeptIds(access, g).includes(d)
+      ) && checkPermission(access, key, { deptId: d })
+  );
+}
+
 /** userId 로 로드 후 검사하는 편의 함수. */
 export async function hasPermission(userId: string, permissionKey: string, target: PermissionTarget = {}): Promise<boolean> {
   const access = await loadUserAccess(userId);

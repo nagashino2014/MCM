@@ -492,6 +492,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
             ],
           },
           { kind: "p", text: "계약 등록·수정·단계 입력·변경계약은 계약 편집 권한(부서장은 소속 부서 계약, 관리자는 전체)이, 계약 삭제는 계약 삭제 권한이 있어야 저장됩니다. 전자발행은 계산서 발행 권한이 있는 회계 담당자가 합니다." },
+          { kind: "p", text: "수행부서·수행인력이 아직 비어 있는 계약은 어느 부서 계약도 아니므로, 부서장이 [[공정표/수행인력]]에서 수행 부서를 소속 부서로 지정하거나 소속 부서원을 수행인력으로 넣어 저장할 수 있습니다. 그 뒤에는 소속 부서 계약으로 편집합니다. 저장하지 못하면 저장 버튼 옆에 사유가 빨간 글씨로 나옵니다." },
           { kind: "p", text: "[[신규 계약]]·[[변경계약 입력]]은 계약 편집 권한, [[계약 삭제]]는 계약 삭제 권한이 있는 사람에게만 보입니다. 버튼이 없으면 담당 권한자에게 요청하세요." },
           { kind: "warn", text: "[[전자발행]] 버튼은 계산서 발행 권한이 없어도 보입니다. 권한이 없으면 발행할 때 거절됩니다." },
         ],
@@ -697,7 +698,7 @@ export const FACILITIES_CONTRACTS_ARTICLES: ManualArticle[] = [
       "components/contracts/TaxInvoiceIssueModal.tsx",
       "components/contracts/ContractScanImport.tsx",
     ],
-    reviewedAt: "2026-12-10",
+    reviewedAt: "2026-12-15",
   },
   {
     id: "contracts.dashboard",

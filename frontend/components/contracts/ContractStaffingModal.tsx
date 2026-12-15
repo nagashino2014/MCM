@@ -38,12 +38,19 @@ export default function ContractStaffingModal({
     // 부서 변경은 즉시 저장하되, 상세 재조회(onSaved)는 호출하지 않는다.
     // 모달을 띄운 채 재조회하면 상세 패널이 잠깐 언마운트되며 모달이 닫히므로,
     // 갱신은 모달을 닫는 시점(onClose)에 한 번만 수행한다.
+    // 실패(권한 403 등)는 선택을 되돌리고 StaffingPanel 이 오류 문구로 보여 준다 — 저장된 것처럼 보이지 않게.
+    const prev = deptId;
     setDeptId(value);
-    await fetch(`/api/contracts/${contractId}`, {
+    const res = await fetch(`/api/contracts/${contractId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ owningDeptId: value || null }),
-    }).catch(() => {});
+    }).catch(() => null);
+    if (!res?.ok) {
+      setDeptId(prev);
+      const detail = res ? ((await res.json().catch(() => null)) as { error?: string } | null)?.error : null;
+      throw new Error(`수행 부서 저장에 실패했습니다.${detail ? ` (${detail})` : ""}`);
+    }
   };
 
   return (

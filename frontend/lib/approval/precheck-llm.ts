@@ -5,7 +5,7 @@
  * 유사 문서는 pgvector 대신 같은 양식 최근 문서를 LLM 에 제시(임베딩 의존 회피). 설계: §9-4.
  */
 import { getDb, rowsToObjects } from "@/lib/db";
-import { parseFields } from "@/lib/approval/fields";
+import { isFieldVisible, parseFields } from "@/lib/approval/fields";
 import { anthropicChatJson, LlmError } from "@/lib/ai/llm-json";
 import type { PrecheckFinding } from "@/lib/approval/precheck";
 
@@ -28,6 +28,7 @@ function valuesToText(fields: ReturnType<typeof parseFields>, values: Record<str
   const lines: string[] = [];
   for (const f of fields) {
     if (f.type === "static") continue;
+    if (!isFieldVisible(f, fields, values)) continue; // 조건부 표시로 숨은 칸(사유를 바꾸기 전 값)은 빼고 본다
     const v = values[f.key];
     if (v == null || v === "") continue;
     let text: string;

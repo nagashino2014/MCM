@@ -10,7 +10,7 @@ import path from "node:path";
 import { PDFDocument, PDFFont, PDFPage, rgb } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { letterHtmlToPlainText } from "@/lib/letter/html-parse";
-import { timeRangeText, type ApprovalFieldDef, type ApprovalTableColumn } from "@/lib/approval/fields";
+import { isFieldVisible, timeRangeText, type ApprovalFieldDef, type ApprovalTableColumn } from "@/lib/approval/fields";
 import type { LeaveTypeItem } from "@/lib/approval/leave-types";
 import { findInCatalog } from "@/lib/approval/leave-types";
 import { stepDisplay } from "@/lib/approval/step-display";
@@ -283,6 +283,8 @@ export async function createApprovalDocPdf(doc: ApprovalDocDetail, leaveCatalog:
   const labelW = 104;
   const valueW2 = CONTENT_W - labelW;
   for (const field of doc.fields) {
+    // 조건부 표시(showWhen)로 숨은 칸은 인쇄하지 않는다(화면과 같다).
+    if (!isFieldVisible(field, doc.fields, doc.fieldValues)) continue;
     const value = doc.fieldValues[field.key];
     if (field.type === "static") {
       const text = field.content ?? "";

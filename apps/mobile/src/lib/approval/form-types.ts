@@ -118,6 +118,35 @@ export interface ApprovalFieldDef {
   assetKind?: string;
   /** period 단일 날짜 입력(to=from 저장) — 초과근무 신청처럼 1일 1건인 양식 */
   singleDay?: boolean;
+  /** 조건부 표시 — key 필드 값이 values 중 하나일 때만 보인다(웹과 동일, 2026-12-15 단축근무신청). */
+  showWhen?: ApprovalShowWhen;
+}
+
+export interface ApprovalShowWhen {
+  key: string;
+  values: string[];
+}
+
+/** 필드가 지금 값에서 보이는가 — 기준 필드가 숨으면 함께 숨는다(웹 isFieldVisible 과 동일). */
+export function isFieldVisible(
+  f: { key: string; showWhen?: ApprovalShowWhen },
+  fields: { key: string; showWhen?: ApprovalShowWhen }[],
+  values: Record<string, unknown>,
+  depth = 0,
+): boolean {
+  const cond = f.showWhen;
+  if (!cond || !Array.isArray(cond.values)) return true;
+  if (depth > 8) return false;
+  const src = fields.find((x) => x.key === cond.key);
+  if (!src || !isFieldVisible(src, fields, values, depth + 1)) return false;
+  const v = values[cond.key];
+  const picked = Array.isArray(v) ? v.map(String) : [String(v ?? '')];
+  return picked.some((p) => cond.values.includes(p));
+}
+
+/** 지금 값에서 보이는 필드만. */
+export function visibleFields<T extends { key: string; showWhen?: ApprovalShowWhen }>(fields: T[], values: Record<string, unknown>): T[] {
+  return fields.filter((f) => isFieldVisible(f, fields, values));
 }
 
 export interface ApprovalForm {

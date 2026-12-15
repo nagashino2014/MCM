@@ -18,6 +18,7 @@
     "test:card-evidence": "node scripts/test-card-evidence.mjs",
     "test:approval-receiver-parse": "node scripts/test-approval-receiver-parse.mjs",
     "test:leave-special": "node scripts/test-leave-special.mjs",
+    "test:reduced-hours": "node scripts/test-reduced-hours.mjs",
     "test:meal-return": "node scripts/test-meal-return.mjs",
     "test:kst-time": "node scripts/test-kst-time.mjs",
     "test:mail-viewer-header": "node scripts/test-mail-viewer-header.mjs",

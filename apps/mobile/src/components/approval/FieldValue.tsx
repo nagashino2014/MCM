@@ -19,6 +19,8 @@ export interface FieldDef {
   type: string;
   content?: string;
   tableColumns?: { key: string; label: string; type?: string }[];
+  /** 조건부 표시 — 상세 화면이 숨은 칸을 거를 때 쓴다(form-types isFieldVisible). */
+  showWhen?: { key: string; values: string[] };
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> =>

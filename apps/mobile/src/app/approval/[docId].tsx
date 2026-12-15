@@ -16,6 +16,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { FieldValue, type FieldDef } from '@/components/approval/FieldValue';
+import { isFieldVisible } from '@/lib/approval/form-types';
 import { StepTimeline, type Step } from '@/components/approval/StepTimeline';
 import { apiJson } from '@/lib/api';
 import { useApi } from '@/lib/use-api';
@@ -108,7 +109,10 @@ export default function ApprovalDocScreen() {
   }
 
   const canAct = !!doc.myStepId && doc.status === 'in_progress';
-  const visibleFields = doc.fields.filter((f) => f.type !== 'static' || f.content);
+  // 조건부 표시(showWhen)로 숨은 칸은 빼고 보인다(웹 상세·PDF 와 동일, 2026-12-15).
+  const visibleFields = doc.fields.filter(
+    (f) => (f.type !== 'static' || f.content) && isFieldVisible(f, doc.fields, doc.fieldValues ?? {}),
+  );
 
   return (
     // 상단은 네비게이터 헤더가 처리하고, 하단 액션 바는 자체 padding 으로 안전영역을 확보한다.

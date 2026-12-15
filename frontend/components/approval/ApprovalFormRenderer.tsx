@@ -21,6 +21,7 @@ import {
   parseTimeRange,
   timeRangeInvalid,
   timeRangeMinutes,
+  visibleFields,
   type ApprovalFieldDef,
   type ApprovalTimeRange,
 } from "@/lib/approval/fields";
@@ -62,15 +63,17 @@ export function ApprovalFormRenderer({ fields, values, onChange, header, readOnl
     else setLocal((prev) => ({ ...prev, [key]: value }));
   };
 
+  // 조건부 표시(showWhen) — 고른 사유에 맞는 칸만 보인다. 칸이 모두 숨은 행은 통째로 빠진다.
+  const shown = useMemo(() => visibleFields(fields, vals), [fields, vals]);
   const rows = useMemo(() => {
     const map = new Map<number, ApprovalFieldDef[]>();
-    for (const f of fields) {
+    for (const f of shown) {
       const r = map.get(f.row) ?? [];
       r.push(f);
       map.set(f.row, r);
     }
     return [...map.entries()].sort((a, b) => a[0] - b[0]).map(([, fs]) => fs);
-  }, [fields]);
+  }, [shown]);
 
   return (
     // 결재 문서는 고정 가로폭에 맞춰 가운데 정렬한다. 브라우저 창 너비를 그대로 따라가면

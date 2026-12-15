@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Platform, Pressable, Text, View, useWindowDimensions } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ThemeVarsScope } from "@/theme/ThemeProvider";
 import { useTheme } from "@/theme/useTheme";
@@ -36,6 +37,16 @@ export function Sheet({
   const { height: winH } = useWindowDimensions();
   const maxH = Math.round(winH * 0.85);
   const fixedH = fillHeight ? Math.round(winH * fillHeight) : undefined;
+  // 아래 여백 = 기기 하단 안전 영역(안드로이드 내비게이션 바·iOS 홈 표시줄) + 12, 최소 24 — ActionBar 와 같은 규칙.
+  // 안드로이드 Modal 은 edge-to-edge 로 그려져 고정 24 만 두면 footer 버튼이 내비게이션 바에 가려졌다(2026-12-15 직원 요청, 영수증 상세).
+  const insets = useSafeAreaInsets();
+  const padBottom = Math.max(24, insets.bottom + 12);
+  // 안드로이드도 키보드만큼 띄운다 — edge-to-edge 에서는 창이 키보드만큼 줄지 않아 behavior 를 비워 두면
+  // 키보드가 시트 아래쪽 입력란(메모 등)을 덮었다(2026-12-15 직원 요청, 대화방·메일 작성 11-27 수정과 같은 원인).
+  // 안드로이드는 시트를 통째로 밀어 올리지 않고 줄인다(shrink) — 제목·버튼이 화면 위로 밀려 나가지 않고,
+  // 본문 ScrollView 가 줄어들면 포커스된 입력란이 보이도록 안드로이드 ScrollView 가 스스로 스크롤한다.
+  // iOS 는 기존 동작(통째로 밀어 올림) 그대로, 웹(위젯·PWA)은 브라우저가 처리하므로 끈다.
+  const android = Platform.OS === "android";
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       {/* Modal 은 별도 뷰 계층이라 루트의 토큰 주입이 닿지 않을 수 있다 → 여기서 다시 주입. */}
@@ -43,11 +54,20 @@ export function Sheet({
         {/* 딤은 뒤 화면이 겹쳐 보이지 않게 진하게(사용자 피드백 2026-08-09 — 40% 는 뒤 메뉴가 비쳐 불편). */}
         <View className="flex-1 justify-end" style={{ backgroundColor: c.overlay }}>
           <Pressable className="flex-1" onPress={onClose} accessibilityLabel="닫기" />
-          <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined}>
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "web" ? undefined : "padding"}
+            style={android ? { flexShrink: 1 } : undefined}>
             {/* 본체 배경은 hex 로 명시 — 토큰 변수 미해석 상황에서도 반투명해지지 않게 방어. */}
             <View
-              className="rounded-t-lg border-t pb-6"
-              style={{ backgroundColor: c.card, borderColor: c.cardBorder, maxHeight: maxH, height: fixedH }}>
+              className="rounded-t-lg border-t"
+              style={{
+                backgroundColor: c.card,
+                borderColor: c.cardBorder,
+                maxHeight: maxH,
+                height: fixedH,
+                paddingBottom: padBottom,
+                flexShrink: android ? 1 : undefined,
+              }}>
               <View className="flex-row items-center gap-2 border-b border-cd-border py-2 pl-4 pr-1">
                 <Text className="flex-1 text-[16px] font-semibold text-cd-text">{title ?? ""}</Text>
                 <IconButton icon="close" onPress={onClose} />

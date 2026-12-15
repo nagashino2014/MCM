@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -348,216 +349,224 @@ export default function ReceiptScreen() {
           <Ionicons name="file-tray-full-outline" size={21} color={c.primary} />
         </Pressable>
       </View>
-      <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{ padding: 16, gap: 12 }}>
-        {error ? (
-          <View className="rounded-xl bg-cd-error-soft px-4 py-3">
-            <Text className="text-sm text-cd-error">{error}</Text>
-          </View>
-        ) : null}
-        {warnings.length ? (
-          <View className="gap-1 rounded-xl bg-cd-warning-soft px-4 py-3">
-            {warnings.map((w, i) => (
-              <Text key={i} className="text-sm text-cd-warning">
-                {w}
-              </Text>
-            ))}
-          </View>
-        ) : null}
-        {notices.length ? (
-          <View className="gap-1 rounded-xl bg-cd-primary-soft px-4 py-3">
-            {notices.map((n, i) => (
-              <Text key={i} className="text-sm text-cd-primary">
-                {n}
-              </Text>
-            ))}
-          </View>
-        ) : null}
+      {/* 안드로이드는 키보드만큼 줄인다(2026-12-15 직원 요청) — edge-to-edge 에서는 창이 키보드만큼 줄지 않아
+          하단 메모 입력란이 키보드에 가려졌다. ScrollView 가 줄어들면 포커스된 입력란이 보이도록 스스로 스크롤한다.
+          iOS 는 automaticallyAdjustKeyboardInsets 가 이미 처리하고, 웹(위젯·PWA)은 브라우저가 처리한다. */}
+      <KeyboardAvoidingView className="flex-1" behavior={Platform.OS === 'android' ? 'padding' : undefined}>
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: 16, gap: 12 }}>
+          {error ? (
+            <View className="rounded-xl bg-cd-error-soft px-4 py-3">
+              <Text className="text-sm text-cd-error">{error}</Text>
+            </View>
+          ) : null}
+          {warnings.length ? (
+            <View className="gap-1 rounded-xl bg-cd-warning-soft px-4 py-3">
+              {warnings.map((w, i) => (
+                <Text key={i} className="text-sm text-cd-warning">
+                  {w}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+          {notices.length ? (
+            <View className="gap-1 rounded-xl bg-cd-primary-soft px-4 py-3">
+              {notices.map((n, i) => (
+                <Text key={i} className="text-sm text-cd-primary">
+                  {n}
+                </Text>
+              ))}
+            </View>
+          ) : null}
 
-        {imageUri && step !== 'pick' ? (
-          <Image
-            source={{ uri: imageUri }}
-            resizeMode="contain"
-            className="h-44 w-full rounded-2xl border border-cd-border"
-          />
-        ) : null}
+          {imageUri && step !== 'pick' ? (
+            <Image
+              source={{ uri: imageUri }}
+              resizeMode="contain"
+              className="h-44 w-full rounded-2xl border border-cd-border"
+            />
+          ) : null}
 
-        {step === 'pick' ? (
-          <View className="gap-3">
-            <Pressable
-              onPress={openCamera}
-              className="h-14 flex-row items-center justify-center gap-2 overflow-hidden rounded-2xl active:opacity-80">
-              <CtaGradientFill />
-              <Ionicons name="receipt" size={20} color="#fff" />
-              <Text className="text-base font-bold text-white">영수증 촬영</Text>
-            </Pressable>
-            {Platform.OS !== 'ios' ? (
+          {step === 'pick' ? (
+            <View className="gap-3">
               <Pressable
-                onPress={() => pick('library')}
-                className="h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-light active:opacity-70">
-                <Ionicons name="images" size={20} color={c.primary} />
-                <Text className="text-base font-bold text-primary">앨범에서 선택</Text>
+                onPress={openCamera}
+                className="h-14 flex-row items-center justify-center gap-2 overflow-hidden rounded-2xl active:opacity-80">
+                <CtaGradientFill />
+                <Ionicons name="receipt" size={20} color="#fff" />
+                <Text className="text-base font-bold text-white">영수증 촬영</Text>
               </Pressable>
-            ) : null}
-            <Text className="mt-1 text-center text-xs text-cd-faint">
-              개인카드로 결제한 지류 영수증을 찍어두면{'\n'}지출결의서·출장보고서 작성 때 자동으로 불러올 수 있습니다.
-            </Text>
-          </View>
-        ) : null}
-
-        {step === 'parsing' ? (
-          <View className="flex-row items-center justify-center gap-2 py-8">
-            <ActivityIndicator color={c.primary} />
-            <Text className="text-sm text-cd-muted">영수증을 인식하는 중…</Text>
-          </View>
-        ) : null}
-
-        {step === 'form' || step === 'saving' ? (
-          <View className="gap-3">
-            {duplicates?.length ? (
-              <View className="gap-2 rounded-xl bg-cd-warning-soft px-4 py-3">
-                <Text className="text-sm font-bold text-cd-warning">이미 저장된 영수증일 수 있어요</Text>
-                {duplicates.map((d) => (
-                  <Text key={d.receiptId} className="text-xs text-cd-warning">
-                    · {d.paidAt ?? '-'} {d.storeName ?? '상호 미상'} {d.totalAmount.toLocaleString('ko-KR')}원
-                  </Text>
-                ))}
+              {Platform.OS !== 'ios' ? (
                 <Pressable
-                  onPress={() => void save(true)}
-                  disabled={step === 'saving'}
-                  className="mt-1 items-center rounded-lg border border-cd-border bg-cd-card py-2 active:opacity-70">
-                  <Text className="text-sm font-bold text-cd-text">다른 결제 건이 맞아요 — 그래도 저장</Text>
+                  onPress={() => pick('library')}
+                  className="h-14 flex-row items-center justify-center gap-2 rounded-2xl bg-primary-light active:opacity-70">
+                  <Ionicons name="images" size={20} color={c.primary} />
+                  <Text className="text-base font-bold text-primary">앨범에서 선택</Text>
                 </Pressable>
-              </View>
-            ) : null}
+              ) : null}
+              <Text className="mt-1 text-center text-xs text-cd-faint">
+                개인카드로 결제한 지류 영수증을 찍어두면{'\n'}지출결의서·출장보고서 작성 때 자동으로 불러올 수 있습니다.
+              </Text>
+            </View>
+          ) : null}
 
-            <View className="gap-2 rounded-2xl border border-cd-border bg-cd-card p-3">
-              <Text className="text-xs font-bold text-cd-muted">인식 결과 확인 — 틀린 곳만 고쳐주세요</Text>
-              <View className="flex-row items-center gap-2">
-                <Text className="w-16 text-xs text-cd-faint">사업자번호</Text>
-                <TextInput
-                  className="flex-1 rounded-lg border border-cd-border px-3 py-2 text-base text-cd-text"
-                  value={form.corpNum}
-                  onChangeText={(v) => setForm((s) => ({ ...s, corpNum: v }))}
-                  keyboardType="numbers-and-punctuation"
-                  placeholder="000-00-00000"
-                  placeholderTextColor={c.faint}
+          {step === 'parsing' ? (
+            <View className="flex-row items-center justify-center gap-2 py-8">
+              <ActivityIndicator color={c.primary} />
+              <Text className="text-sm text-cd-muted">영수증을 인식하는 중…</Text>
+            </View>
+          ) : null}
+
+          {step === 'form' || step === 'saving' ? (
+            <View className="gap-3">
+              {duplicates?.length ? (
+                <View className="gap-2 rounded-xl bg-cd-warning-soft px-4 py-3">
+                  <Text className="text-sm font-bold text-cd-warning">이미 저장된 영수증일 수 있어요</Text>
+                  {duplicates.map((d) => (
+                    <Text key={d.receiptId} className="text-xs text-cd-warning">
+                      · {d.paidAt ?? '-'} {d.storeName ?? '상호 미상'} {d.totalAmount.toLocaleString('ko-KR')}원
+                    </Text>
+                  ))}
+                  <Pressable
+                    onPress={() => void save(true)}
+                    disabled={step === 'saving'}
+                    className="mt-1 items-center rounded-lg border border-cd-border bg-cd-card py-2 active:opacity-70">
+                    <Text className="text-sm font-bold text-cd-text">다른 결제 건이 맞아요 — 그래도 저장</Text>
+                  </Pressable>
+                </View>
+              ) : null}
+
+              <View className="gap-2 rounded-2xl border border-cd-border bg-cd-card p-3">
+                <Text className="text-xs font-bold text-cd-muted">인식 결과 확인 — 틀린 곳만 고쳐주세요</Text>
+                <View className="flex-row items-center gap-2">
+                  <Text className="w-16 text-xs text-cd-faint">사업자번호</Text>
+                  <TextInput
+                    className="flex-1 rounded-lg border border-cd-border px-3 py-2 text-base text-cd-text"
+                    value={form.corpNum}
+                    onChangeText={(v) => setForm((s) => ({ ...s, corpNum: v }))}
+                    keyboardType="numbers-and-punctuation"
+                    placeholder="000-00-00000"
+                    placeholderTextColor={c.faint}
+                  />
+                  <Pressable
+                    onPress={() => void lookupStore()}
+                    disabled={looking}
+                    className="rounded-lg border border-cd-border px-3 py-2.5 active:opacity-70">
+                    {looking ? (
+                      <ActivityIndicator size="small" color={c.primary} />
+                    ) : (
+                      <Text className="text-xs font-bold text-primary">상호 찾기</Text>
+                    )}
+                  </Pressable>
+                </View>
+                {manualStore ? (
+                  <Field
+                    label="상호"
+                    value={form.storeName}
+                    onChange={(v) => setForm((s) => ({ ...s, storeName: v }))}
+                    placeholder="사업자번호로 찾지 못했다면 직접 입력"
+                  />
+                ) : (
+                  <View className="flex-row items-center gap-2">
+                    <Text className="w-16 text-xs text-cd-faint">상호</Text>
+                    <Text className="flex-1 text-base font-semibold text-cd-text" numberOfLines={1}>
+                      {form.storeName || '-'}
+                    </Text>
+                    <Pressable
+                      onPress={() => setManualStore(true)}
+                      hitSlop={8}
+                      className="px-2 py-1 active:opacity-60">
+                      <Text className="text-xs font-bold text-primary">수정</Text>
+                    </Pressable>
+                  </View>
+                )}
+                <Text className="text-[11px] leading-4 text-cd-faint">
+                  한글 상호명은 오인식 가능성이 높으니 실제 상호명과 다른 경우 꼭 정확한 상호명을 기입해 주세요.
+                </Text>
+                <View className="flex-row items-center gap-2">
+                  <Text className="w-16 text-xs text-cd-faint">사용일</Text>
+                  <Pressable
+                    onPress={() => setDatePicker(true)}
+                    className="flex-1 flex-row items-center justify-between rounded-lg border border-cd-border px-3 py-2.5 active:opacity-70">
+                    <Text className={`text-base ${form.paidDate ? 'text-cd-text' : 'text-cd-faint'}`}>
+                      {form.paidDate || '날짜 선택'}
+                    </Text>
+                    <Ionicons name="calendar-outline" size={16} color={c.muted} />
+                  </Pressable>
+                </View>
+                <Field
+                  label="시각"
+                  value={form.paidTime}
+                  onChange={(v) => setForm((s) => ({ ...s, paidTime: v }))}
+                  placeholder="12:30 (선택)"
                 />
+                <Field
+                  label="금액 *"
+                  value={fmtAmount(form.totalAmount)}
+                  onChange={(v) => setForm((s) => ({ ...s, totalAmount: v.replace(/[^0-9]/g, '') }))}
+                  keyboardType="number-pad"
+                />
+                <PurposeChips value={purpose} onChange={setPurpose} />
+                <RelatedField purpose={purpose} value={related} onPress={() => setRelatedPicker(true)} />
+                <Field
+                  label="메모"
+                  value={form.memo}
+                  onChange={(v) => setForm((s) => ({ ...s, memo: v }))}
+                  placeholder="선택 — 참고할 내용"
+                />
+              </View>
+
+              <View className="flex-row gap-2">
                 <Pressable
-                  onPress={() => void lookupStore()}
-                  disabled={looking}
-                  className="rounded-lg border border-cd-border px-3 py-2.5 active:opacity-70">
-                  {looking ? (
-                    <ActivityIndicator size="small" color={c.primary} />
+                  onPress={reset}
+                  disabled={step === 'saving'}
+                  className="items-center justify-center rounded-xl border border-cd-border px-4 py-3 active:opacity-70">
+                  <Ionicons name="refresh" size={18} color={c.muted} />
+                </Pressable>
+                <Pressable
+                  onPress={() => void save(false)}
+                  disabled={step === 'saving'}
+                  className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary active:opacity-80">
+                  {step === 'saving' ? (
+                    <ActivityIndicator color="#fff" />
                   ) : (
-                    <Text className="text-xs font-bold text-primary">상호 찾기</Text>
+                    <>
+                      <Ionicons name="checkmark" size={18} color="#fff" />
+                      <Text className="text-base font-bold text-white">저장</Text>
+                    </>
                   )}
                 </Pressable>
               </View>
-              {manualStore ? (
-                <Field
-                  label="상호"
-                  value={form.storeName}
-                  onChange={(v) => setForm((s) => ({ ...s, storeName: v }))}
-                  placeholder="사업자번호로 찾지 못했다면 직접 입력"
-                />
-              ) : (
-                <View className="flex-row items-center gap-2">
-                  <Text className="w-16 text-xs text-cd-faint">상호</Text>
-                  <Text className="flex-1 text-base font-semibold text-cd-text" numberOfLines={1}>
-                    {form.storeName || '-'}
-                  </Text>
-                  <Pressable
-                    onPress={() => setManualStore(true)}
-                    hitSlop={8}
-                    className="px-2 py-1 active:opacity-60">
-                    <Text className="text-xs font-bold text-primary">수정</Text>
-                  </Pressable>
-                </View>
-              )}
-              <Text className="text-[11px] leading-4 text-cd-faint">
-                한글 상호명은 오인식 가능성이 높으니 실제 상호명과 다른 경우 꼭 정확한 상호명을 기입해 주세요.
+            </View>
+          ) : null}
+
+          {step === 'done' ? (
+            <View className="items-center gap-3 rounded-2xl border border-cd-border bg-cd-card p-6">
+              <View className="rounded-full bg-cd-success-soft p-3">
+                <Ionicons name="checkmark" size={28} color={c.success} />
+              </View>
+              <Text className="text-center text-sm font-bold text-cd-text">
+                {savedStore} 영수증을 저장했습니다.{'\n'}보관함에서 확인하고, 지출결의서 작성 때 불러올 수 있어요.
               </Text>
-              <View className="flex-row items-center gap-2">
-                <Text className="w-16 text-xs text-cd-faint">사용일</Text>
+              <View className="flex-row gap-2">
                 <Pressable
-                  onPress={() => setDatePicker(true)}
-                  className="flex-1 flex-row items-center justify-between rounded-lg border border-cd-border px-3 py-2.5 active:opacity-70">
-                  <Text className={`text-base ${form.paidDate ? 'text-cd-text' : 'text-cd-faint'}`}>
-                    {form.paidDate || '날짜 선택'}
-                  </Text>
-                  <Ionicons name="calendar-outline" size={16} color={c.muted} />
+                  onPress={reset}
+                  className="flex-row items-center gap-1 rounded-xl bg-primary px-4 py-2.5 active:opacity-80">
+                  <Ionicons name="camera" size={16} color="#fff" />
+                  <Text className="font-bold text-white">다음 영수증</Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => router.back()}
+                  className="rounded-xl border border-cd-border px-4 py-2.5 active:opacity-70">
+                  <Text className="font-semibold text-cd-text">완료</Text>
                 </Pressable>
               </View>
-              <Field
-                label="시각"
-                value={form.paidTime}
-                onChange={(v) => setForm((s) => ({ ...s, paidTime: v }))}
-                placeholder="12:30 (선택)"
-              />
-              <Field
-                label="금액 *"
-                value={fmtAmount(form.totalAmount)}
-                onChange={(v) => setForm((s) => ({ ...s, totalAmount: v.replace(/[^0-9]/g, '') }))}
-                keyboardType="number-pad"
-              />
-              <PurposeChips value={purpose} onChange={setPurpose} />
-              <RelatedField purpose={purpose} value={related} onPress={() => setRelatedPicker(true)} />
-              <Field
-                label="메모"
-                value={form.memo}
-                onChange={(v) => setForm((s) => ({ ...s, memo: v }))}
-                placeholder="선택 — 참고할 내용"
-              />
             </View>
-
-            <View className="flex-row gap-2">
-              <Pressable
-                onPress={reset}
-                disabled={step === 'saving'}
-                className="items-center justify-center rounded-xl border border-cd-border px-4 py-3 active:opacity-70">
-                <Ionicons name="refresh" size={18} color={c.muted} />
-              </Pressable>
-              <Pressable
-                onPress={() => void save(false)}
-                disabled={step === 'saving'}
-                className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-xl bg-primary active:opacity-80">
-                {step === 'saving' ? (
-                  <ActivityIndicator color="#fff" />
-                ) : (
-                  <>
-                    <Ionicons name="checkmark" size={18} color="#fff" />
-                    <Text className="text-base font-bold text-white">저장</Text>
-                  </>
-                )}
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-
-        {step === 'done' ? (
-          <View className="items-center gap-3 rounded-2xl border border-cd-border bg-cd-card p-6">
-            <View className="rounded-full bg-cd-success-soft p-3">
-              <Ionicons name="checkmark" size={28} color={c.success} />
-            </View>
-            <Text className="text-center text-sm font-bold text-cd-text">
-              {savedStore} 영수증을 저장했습니다.{'\n'}보관함에서 확인하고, 지출결의서 작성 때 불러올 수 있어요.
-            </Text>
-            <View className="flex-row gap-2">
-              <Pressable
-                onPress={reset}
-                className="flex-row items-center gap-1 rounded-xl bg-primary px-4 py-2.5 active:opacity-80">
-                <Ionicons name="camera" size={16} color="#fff" />
-                <Text className="font-bold text-white">다음 영수증</Text>
-              </Pressable>
-              <Pressable
-                onPress={() => router.back()}
-                className="rounded-xl border border-cd-border px-4 py-2.5 active:opacity-70">
-                <Text className="font-semibold text-cd-text">완료</Text>
-              </Pressable>
-            </View>
-          </View>
-        ) : null}
-      </ScrollView>
+          ) : null}
+        </ScrollView>
+      </KeyboardAvoidingView>
 
       <RelatedPickerSheet
         visible={relatedPicker}

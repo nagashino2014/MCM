@@ -257,6 +257,7 @@ export const START_ARTICLES: ManualArticle[] = [
           },
           { kind: "list", items: [
             "영수증 촬영: 사진을 찍으면 상호·일시·금액을 자동으로 읽습니다. 지출 목적과 연관 용역을 고르고 저장하면 나중에 기안에서 불러올 수 있습니다.",
+            "영수증 보관함: 영수증을 열고 그림을 누르면 화면 가득 크게 보입니다. 두 손가락으로 벌려 더 키울 수 있고, 다시 누르면 원래 화면으로 돌아옵니다.",
             "명함 촬영: 사업장을 고르거나 간이 등록한 뒤 담당자를 저장합니다. 간이 등록한 사업장은 PC에서 정보를 보완하세요.",
           ] },
         ],
@@ -349,8 +350,8 @@ export const START_ARTICLES: ManualArticle[] = [
         ],
       },
     ],
-    keywords: ["모바일", "휴대폰", "앱", "영수증 촬영", "명함", "앱 매뉴얼", "PC 앱", "설치", "데스크탑 위젯", "메신저", "대화", "멘션", "엔터 전송", "문서 공유", "파일 첨부", "앱 알림", "푸시", "알림 켜기", "메일 알림", "메신저 알림", "알림 숫자", "배지", "앱 메일", "숨은참조", "서명"],
+    keywords: ["모바일", "휴대폰", "앱", "영수증 촬영", "명함", "앱 매뉴얼", "PC 앱", "설치", "데스크탑 위젯", "메신저", "대화", "멘션", "엔터 전송", "문서 공유", "파일 첨부", "앱 알림", "푸시", "알림 켜기", "메일 알림", "메신저 알림", "알림 숫자", "배지", "앱 메일", "숨은참조", "서명", "영수증 보관함", "영수증 확대"],
     sources: ["components/mobile/MobileHome.tsx", "lib/mail/inbound-push.ts", "../apps/mobile/src/lib/use-nav-badges.ts", "components/home/HomeBoard.tsx", "../apps/mobile/src/app/(tabs)/more.tsx", "../apps/mobile/src/app/(tabs)/_layout.tsx", "../apps/mobile/src/app/chat/[roomId].tsx", "../apps/mobile/src/app/notification-settings.tsx", "../apps/mobile/src/app/mail/compose.tsx", "../apps/mobile/src/app/mail/[messageId].tsx"],
-    reviewedAt: "2026-12-03",
+    reviewedAt: "2026-12-15",
   },
 ];

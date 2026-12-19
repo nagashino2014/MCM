@@ -2,6 +2,22 @@ import type { HelpTopic } from "../types";
 
 /** 협업 나머지 화면의 ? 도움말 — sources[0] 파일에 topic="id" 가 있어야 한다(test:manual). */
 export const COLLAB_MORE_HELP: HelpTopic[] = [
+  // ── 전자결재 조회 ──
+  {
+    id: "approval.search",
+    label: "문서 상세 조회 도움말",
+    blocks: [
+      { kind: "list", items: [
+        "통합 검색어는 제목·문서번호·기안자·부서·양식 이름·본문 내용·결재 의견·첨부 파일 이름에서 찾습니다.",
+        "띄어 쓴 단어는 모두 들어 있는 문서만 나옵니다. 띄어쓰기와 숫자 쉼표는 달라도 찾습니다.",
+        "처음에는 최근 1주만 찾습니다. 문서가 없으면 기간을 [[전체]]로 바꿔 보세요.",
+        "임시저장 문서는 나오지 않습니다.",
+      ] },
+    ],
+    more: { article: "approval.search", section: "search" },
+    sources: ["components/approval/ApprovalDocSearchBoard.tsx"],
+    reviewedAt: "2026-12-18",
+  },
   // ── 주소록 ──
   {
     id: "directory.emergency",

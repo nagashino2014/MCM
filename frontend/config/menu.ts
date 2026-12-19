@@ -91,6 +91,7 @@ export const MENU_ITEMS: MenuItem[] = [
       { title: "반려 요청", href: "/approval?box=cancel-requests", permissionKey: "approval.manage" },
       { title: "공문 작성", href: "/approval/letter" },
       { title: "내부고시 작성", href: "/approval/notice" },
+      { title: "문서 상세 조회", href: "/approval/search" },
       { title: "양식별 문서 조회", href: "/approval/records" },
       { title: "데이터 분석", href: "/approval/analytics" },
       { title: "결재 인사이트", href: "/approval/insights" },

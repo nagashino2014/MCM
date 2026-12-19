@@ -134,6 +134,7 @@ export type AuditAction =
   | "approval_line_user_rule_delete"
   | "approval_doc_admin_edit"
   | "approval_doc_delete"
+  | "approval_viewers_add" // 문서 상세 조회 — 선택 문서에 열람자 일괄 추가(2026-12-18)
   | "approval_doc_recall"
   | "letter_import"
   | "letter_import_delete"

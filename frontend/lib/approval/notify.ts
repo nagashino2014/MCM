@@ -347,8 +347,9 @@ export async function notifyPendingSteps(docId: string): Promise<void> {
  *   (앱 알림 설정의 "참조·열람 문서"로 각자 끌 수 있다).
  * - 문서·사람당 한 번만 — 반려 후 재상신해도 다시 보내지 않는다.
  * - 결재선에 있는 사람은 결재 차례 알림을 받으므로 제외한다.
+ * - onlyUserIds: 상신 뒤에 열람자를 더 넣었을 때(문서 상세 조회) 새로 넣은 사람에게만 보낸다.
  */
-export async function notifyWatchers(docId: string): Promise<void> {
+export async function notifyWatchers(docId: string, onlyUserIds?: string[]): Promise<void> {
   try {
     const doc = await loadDocHeader(docId);
     if (!doc) return;
@@ -358,11 +359,12 @@ export async function notifyWatchers(docId: string): Promise<void> {
         `SELECT DISTINCT ON (w.user_id) w.user_id, w.kind
            FROM approval_watchers w JOIN approval_docs d ON d.doc_id = w.doc_id
           WHERE w.doc_id = $1 AND d.status = 'in_progress'
+            AND ($2::text[] IS NULL OR w.user_id = ANY($2::text[]))
             AND w.user_id IS DISTINCT FROM d.drafter_user_id
             AND NOT EXISTS (SELECT 1 FROM approval_steps s
                              WHERE s.doc_id = w.doc_id AND (s.assignee_user_id = w.user_id OR s.delegated_from = w.user_id))
           ORDER BY w.user_id, w.kind`,
-        [docId]
+        [docId, onlyUserIds ?? null]
       )
     );
     const urgentTag = doc.urgent ? "[긴급] " : "";

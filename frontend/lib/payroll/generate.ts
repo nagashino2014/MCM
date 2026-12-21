@@ -190,7 +190,7 @@ export async function buildLedger(payYear: number, payMonth: number, database?: 
       else put(rule.itemId, rule.amount, "rule");
     }
 
-    // 2-1) 장기근속 포상 휴가비(별표 9) — 귀속월에 근속 만 N년 도달 시 자동. 휴가는 대장 확정 때 부여(longevity.ts).
+    // 2-1) 장기근속 포상 휴가비(별표 8) — 귀속월에 근속 만 N년 도달 시 자동. 휴가는 대장 확정 때 부여(longevity.ts).
     const lv = longevity.get(empId);
     if (lv && lv.amount > 0) {
       put("longevity", lv.amount, "rule");
@@ -584,7 +584,7 @@ export async function confirmLedger(ledgerId: string): Promise<void> {
     }
     await db.exec(`UPDATE payroll_ledgers SET status = 'confirmed' WHERE ledger_id = $1`, [ledgerId]);
   });
-  // 장기근속 포상휴가 자동 부여(별표 9) — 확정된 대장의 휴가비 라인 기준, 멱등.
+  // 장기근속 포상휴가 자동 부여(별표 8) — 확정된 대장의 휴가비 라인 기준, 멱등.
   await grantLongevityLeaveForLedger(ledgerId).catch(() => undefined);
 }
 

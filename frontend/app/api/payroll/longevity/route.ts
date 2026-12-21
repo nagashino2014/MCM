@@ -5,7 +5,7 @@ import { deleteLongevityRule, listLongevityRules, listLongevityUpcoming, saveLon
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-/** 장기근속 포상 규칙(별표 9) + 최근 6개월~향후 12개월 도달자(부여·지급 상태). */
+/** 장기근속 포상 규칙(별표 8) + 최근 6개월~향후 12개월 도달자(부여·지급 상태). */
 export async function GET() {
   try {
     await requirePermission("payroll.view");

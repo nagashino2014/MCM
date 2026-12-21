@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Save, Trash2 } from "lucide-react";
 
 /**
- * 장기근속 포상 패널(급여 항목·설정 → 장기근속 포상, 2026-09-14) — 사규 별표 9 규칙 편집 + 도달 예정자.
+ * 장기근속 포상 패널(급여 항목·설정 → 장기근속 포상, 2026-09-14) — 사규 별표 8 규칙 편집 + 도달 예정자.
  * 휴가비는 근속 도달 월 급여대장에 자동 산정(장기근속휴가수당), 휴가는 그 대장을 확정할 때 특별휴가로 자동 부여된다.
  */
 
@@ -97,7 +97,7 @@ export default function LongevityPanel() {
       {/* 규칙 표 */}
       <div className="border cd-border-c rounded-2xl p-4">
         <div className="flex items-center gap-2 mb-2 flex-wrap">
-          <div className="text-sm font-bold cd-text">포상 기준(사규 별표 9 · 2026.04.08 개정)</div>
+          <div className="text-sm font-bold cd-text">포상 기준(사규 별표 8 · 2026.04.08 개정)</div>
           <span className="text-[11px] cd-text-faint">근속 만 N년 도달 월의 급여대장에 휴가비가 자동 산정되고, 대장 확정 시 특별휴가가 부여됩니다.</span>
           <div className="ml-auto flex items-center gap-2">
             {msg && <span className="text-xs cd-text-faint">{msg}</span>}

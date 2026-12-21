@@ -174,7 +174,7 @@ export default function PayrollSettingsBoard() {
           )}
           {topTab === "longevity" && (
             <p className="text-[11px] cd-text-faint">
-              사규 별표 9 — 근속 도달 월 대장에 휴가비 자동 산정, 확정 시 특별휴가 자동 부여(직원별 휴가 관리 특별휴가에서 확인).
+              사규 별표 8 — 근속 도달 월 대장에 휴가비 자동 산정, 확정 시 특별휴가 자동 부여(직원별 휴가 관리 특별휴가에서 확인).
             </p>
           )}
           {topTab === "trip" && (

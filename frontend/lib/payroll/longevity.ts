@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
 
 /**
- * 장기근속 포상(사규 별표 9, 2026.04.08 개정 — 마이그 223 longevity_reward_rules 시드)
+ * 장기근속 포상(사규 별표 8, 2026.04.08 개정 — 마이그 223 longevity_reward_rules 시드)
  *   5년: 휴가 2일 + 휴가비 500,000 / 10년: 3일 + 1,000,000 / 20년: 3일 + 1,000,000
  * - 휴가비: 근속 만 N년 도달 월의 급여대장에 'longevity'(장기근속휴가수당) 라인으로 자동 산정(generate.ts).
  * - 휴가: 그 대장이 확정될 때 특별휴가 원장(special_leave_ledger, kind='longevity')에 자동 부여
@@ -192,7 +192,7 @@ export async function grantLongevityLeaveForLedger(ledgerId: string): Promise<{ 
         [
           "slv-" + crypto.randomUUID().replace(/-/g, "").slice(0, 14),
           d.employeeId, d.leaveDays, d.anniversary,
-          `장기근속 ${d.years}년 포상휴가(별표 9) — ${lg.pay_year}년 ${lg.pay_month}월 대장 확정 시 자동 부여`,
+          `장기근속 ${d.years}년 포상휴가(별표 8) — ${lg.pay_year}년 ${lg.pay_month}월 대장 확정 시 자동 부여`,
           `longevity:${d.years}`, now,
         ]
       );

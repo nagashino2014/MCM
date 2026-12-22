@@ -932,7 +932,7 @@ export function ApprovalLetterBoard() {
   // 레이아웃 미세조정은 예전 본문 길이에 맞춘 값이라 비운다(새 내용으로 A4 자동 맞춤).
   const applyCopySource = useCallback(
     (s: LetterCopySource) => {
-      // 과거 이관 공문(2026-12-22) — 본문 원본이 없으므로 제목·유형·수신처·참조만 바꾸고 쓰던 본문은 둔다
+      // 본문을 옮겨 두지 못한 과거 이관 공문(2026-12-22) — 제목·유형·수신처·참조만 바꾸고 쓰던 본문은 둔다
       if (s.titleOnly) {
         if (hasContent() && !window.confirm("작성 중인 제목·수신처·참조가 불러온 공문 내용으로 바뀝니다. 본문은 그대로 둡니다. 계속할까요?")) return;
         setSubject(s.subject);

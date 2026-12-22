@@ -206,7 +206,7 @@ export interface LetterFieldValues {
  * 미세조정·하단 담당 연락처는 새 공문 것이어야 하므로 싣지 않는다.
  */
 export interface LetterCopySource {
-  /** 과거 이관 공문 — 본문 원본이 없어 제목·유형·수신처·참조만 옮긴다. 나머지 값은 쓰지 않는다 */
+  /** 본문을 옮겨 두지 못한 과거 이관 공문 — 제목·유형·수신처·참조만 옮긴다. 나머지 값은 쓰지 않는다 */
   titleOnly?: boolean;
   letterNo: string | null;
   subject: string;
@@ -299,6 +299,8 @@ export interface OfficialLetterRow {
   sentAt: string | null;
   /** 발송 이력(194) — 최초(1차)부터 N차까지. sentAt 은 최근 발송 시각 */
   sendHistory: LetterSendRecord[];
+  /** 이관 공문의 본문 상태(400) — pdf=발송 PDF 와 대조함, none=대조하지 못함, null=본문 없음 */
+  importedBody: "pdf" | "none" | null;
   createdAt: string;
   updatedAt: string;
 }

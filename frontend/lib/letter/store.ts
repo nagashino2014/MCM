@@ -57,6 +57,7 @@ function mapRow(r: Record<string, unknown>): OfficialLetterRow {
     sendAttempts: Number(r.send_attempts ?? 0),
     sentAt: r.sent_at != null ? String(r.sent_at) : null,
     sendHistory: parseJsonArr<LetterSendRecord>(r.send_history),
+    importedBody: r.body_html ? (r.body_check === "pdf" ? "pdf" : "none") : null,
     createdAt: String(r.created_at ?? ""),
     updatedAt: String(r.updated_at ?? ""),
   };
@@ -216,7 +217,8 @@ export async function listLetters(params: { from?: string | null; to?: string | 
 
 /**
  * 공문 불러오기 후보(2026-11-26 사용자 요청) — 앱에서 결재로 만든 공문은 본문까지(원본이
- * approval_docs.field_values 에 있음), 과거 이관(imported) 공문은 파일뿐이라 제목·수신처·참조만 옮긴다(2026-12-22).
+ * approval_docs.field_values 에 있음), 과거 이관(imported) 공문은 한글 원본에서 옮겨 둔 본문(400)이 있으면
+ * 본문·붙임까지, 없으면 제목·수신처·참조만 옮긴다(2026-12-22).
  * q = 제목·공문번호·기안자·수신처·참조 검색. 화면은 연도별 트리로 묶으므로 넉넉히 돌려준다.
  */
 export async function listCopyableLetters(params: { q?: string | null; limit?: number }): Promise<OfficialLetterRow[]> {
@@ -239,10 +241,12 @@ export async function listCopyableLetters(params: { q?: string | null; limit?: n
 
 /** 공문 불러오기 — 결재 문서 원본에서 새 공문에 옮길 값만 추린다(번호·시행일·첨부파일·결재선 제외). */
 export async function getLetterCopySource(letterId: string): Promise<LetterCopySource | null> {
-  const letter = await getLetterById(letterId);
-  if (letter?.source === "imported") {
+  const db = await getDb();
+  const own = rowsToObjects(await db.exec("SELECT * FROM official_letters WHERE letter_id = $1", [letterId]))[0];
+  if (own?.source === "imported") {
+    const letter = mapRow(own);
     return {
-      titleOnly: true,
+      titleOnly: !letter.importedBody,
       letterNo: letter.letterNo,
       subject: letter.title ?? "",
       letterKind: letter.letterKind,
@@ -251,15 +255,14 @@ export async function getLetterCopySource(letterId: string): Promise<LetterCopyS
       ccRefs: letter.ccRefs,
       extCcRefs: [],
       proofReceiver: null,
-      bodyHtml: "",
-      attachItems: [],
+      bodyHtml: String(own.body_html ?? ""),
+      attachItems: parseJsonArr<string>(own.attach_items).filter((t) => typeof t === "string" && t.trim()),
       stamp: true,
       includeHwpx: false,
       includeAddress: true,
       internalCcTarget: "personal",
     };
   }
-  const db = await getDb();
   const rows = rowsToObjects(
     await db.exec(
       `SELECT l.letter_no, d.title, d.field_values FROM official_letters l

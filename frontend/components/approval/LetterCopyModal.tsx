@@ -18,8 +18,9 @@ interface CopyableLetter {
   recipientNames: string[];
   drafterName: string | null;
   issueDate: string | null;
-  /** 과거 이관 공문 — 제목·수신처·참조만 옮겨진다 */
+  /** 과거 이관 공문 — 본문을 옮겨 두지 못했으면(importedBody null) 제목·수신처·참조만 옮겨진다 */
   imported: boolean;
+  importedBody: "pdf" | "none" | null;
   hasPdf: boolean;
 }
 
@@ -249,7 +250,11 @@ export function LetterCopyModal({
         <div className="flex items-center gap-2 px-5 py-3 border-t cd-border-c flex-wrap">
           <span className="cd-hint w-full sm:w-auto sm:flex-1">
             {selected?.imported
-              ? "과거 이관 공문은 제목·수신처·참조만 가져옵니다. 본문은 직접 쓰고, 참조 담당자는 메일주소가 있는 주소록에서 다시 골라 주세요."
+              ? selected.importedBody === "pdf"
+                ? "과거 이관 공문입니다. 참조 담당자는 메일주소가 있는 주소록에서 다시 골라 주세요. 문서번호·시행일·첨부파일·결재선은 가져오지 않습니다."
+                : selected.importedBody === "none"
+                  ? "한글 원본에서 옮긴 본문이며 발송본과 대조하지 못했습니다. 문구와 금액을 확인하고, 참조 담당자는 주소록에서 다시 골라 주세요."
+                  : "한글 원본이 없는 과거 공문이라 제목·수신처·참조만 가져옵니다. 본문은 직접 쓰고, 참조 담당자는 주소록에서 다시 골라 주세요."
               : "문서번호·시행일·첨부파일·결재선은 가져오지 않습니다."}
           </span>
           <button type="button" className="cd-btn rounded-lg border cd-border-c px-3 py-2 text-xs ml-auto" onClick={onClose}>

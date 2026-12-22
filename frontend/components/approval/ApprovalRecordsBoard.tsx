@@ -374,7 +374,7 @@ export function ApprovalRecordsBoard() {
             <input
               className="cd-input"
               style={{ width: 180 }}
-              placeholder={tab === "letters" ? "제목·공문번호·기안자 검색" : tab === "quotes" ? "건명·견적번호·기안자 검색" : "제목·기안자 검색"}
+              placeholder={tab === "letters" ? "제목·수신처·공문번호 검색" : tab === "quotes" ? "건명·견적번호·기안자 검색" : "제목·기안자 검색"}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && (tab === "letters" ? loadLetters() : tab === "quotes" ? loadQuotes() : load())}

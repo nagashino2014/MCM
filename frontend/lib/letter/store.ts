@@ -6,6 +6,7 @@
 import { kstDate } from "@/lib/kst-time";
 import crypto from "node:crypto";
 import { getDb, rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
+import { letterSearchConds } from "./search";
 import {
   LETTER_FORM_ID,
   LETTER_RULE_KEY,
@@ -56,6 +57,7 @@ function mapRow(r: Record<string, unknown>): OfficialLetterRow {
     sendAttempts: Number(r.send_attempts ?? 0),
     sentAt: r.sent_at != null ? String(r.sent_at) : null,
     sendHistory: parseJsonArr<LetterSendRecord>(r.send_history),
+    importedBody: r.body_html ? (r.body_check === "pdf" ? "pdf" : "none") : null,
     createdAt: String(r.created_at ?? ""),
     updatedAt: String(r.updated_at ?? ""),
   };
@@ -185,7 +187,7 @@ export async function getLetterById(letterId: string): Promise<OfficialLetterRow
   return rows.length ? mapRow(rows[0]) : null;
 }
 
-/** 발송공문 목록 — 양식별 문서 조회 '발송공문' 탭. imported(백필) 포함. */
+/** 발송공문 목록 — 양식별 문서 조회·문서함 '발송공문' 탭. imported(백필) 포함. 화면이 쪽을 나누므로 넉넉히 돌려준다. */
 export async function listLetters(params: { from?: string | null; to?: string | null; q?: string | null; limit?: number }): Promise<OfficialLetterRow[]> {
   const db = await getDb();
   const cond: string[] = [];
@@ -199,11 +201,8 @@ export async function listLetters(params: { from?: string | null; to?: string | 
     args.push(params.to);
     cond.push(`substr(COALESCE(issue_date, created_at), 1, 7) <= $${args.length}`);
   }
-  if (params.q?.trim()) {
-    args.push(`%${params.q.trim()}%`);
-    cond.push(`(title ILIKE $${args.length} OR letter_no ILIKE $${args.length} OR drafter_name ILIKE $${args.length})`);
-  }
-  args.push(Math.min(500, Math.max(1, params.limit ?? 200)));
+  cond.push(...letterSearchConds(params.q, args));
+  args.push(Math.min(3000, Math.max(1, params.limit ?? 2000)));
   const rows = rowsToObjects(
     await db.exec(
       `SELECT * FROM official_letters
@@ -217,24 +216,20 @@ export async function listLetters(params: { from?: string | null; to?: string | 
 }
 
 /**
- * 공문 불러오기 후보(2026-11-26 사용자 요청) — 앱에서 결재로 만든 공문만(본문 원본이
- * approval_docs.field_values 에 있음). 과거 이관(imported) 공문은 hwp·pdf 파일뿐이라 제외한다.
+ * 공문 불러오기 후보(2026-11-26 사용자 요청) — 앱에서 결재로 만든 공문은 본문까지(원본이
+ * approval_docs.field_values 에 있음), 과거 이관(imported) 공문은 한글 원본에서 옮겨 둔 본문(400)이 있으면
+ * 본문·붙임까지, 없으면 제목·수신처·참조만 옮긴다(2026-12-22).
  * q = 제목·공문번호·기안자·수신처·참조 검색. 화면은 연도별 트리로 묶으므로 넉넉히 돌려준다.
  */
 export async function listCopyableLetters(params: { q?: string | null; limit?: number }): Promise<OfficialLetterRow[]> {
   const db = await getDb();
   const args: unknown[] = [LETTER_FORM_ID];
-  const cond = [`l.source = 'system'`, `d.form_id = $1`];
-  if (params.q?.trim()) {
-    args.push(`%${params.q.trim()}%`);
-    const p = `$${args.length}`;
-    cond.push(`(l.title ILIKE ${p} OR l.letter_no ILIKE ${p} OR l.drafter_name ILIKE ${p} OR l.recipients::text ILIKE ${p} OR l.cc_refs::text ILIKE ${p})`);
-  }
+  const cond = [`(l.source = 'imported' OR d.form_id = $1)`, ...letterSearchConds(params.q, args, "l")];
   args.push(Math.min(3000, Math.max(1, params.limit ?? 2000)));
   const rows = rowsToObjects(
     await db.exec(
       `SELECT l.* FROM official_letters l
-         JOIN approval_docs d ON d.doc_id = l.doc_id
+         LEFT JOIN approval_docs d ON d.doc_id = l.doc_id
         WHERE ${cond.join(" AND ")}
         ORDER BY l.letter_no DESC NULLS LAST, l.created_at DESC
         LIMIT $${args.length}`,
@@ -247,6 +242,27 @@ export async function listCopyableLetters(params: { q?: string | null; limit?: n
 /** 공문 불러오기 — 결재 문서 원본에서 새 공문에 옮길 값만 추린다(번호·시행일·첨부파일·결재선 제외). */
 export async function getLetterCopySource(letterId: string): Promise<LetterCopySource | null> {
   const db = await getDb();
+  const own = rowsToObjects(await db.exec("SELECT * FROM official_letters WHERE letter_id = $1", [letterId]))[0];
+  if (own?.source === "imported") {
+    const letter = mapRow(own);
+    return {
+      titleOnly: !letter.importedBody,
+      letterNo: letter.letterNo,
+      subject: letter.title ?? "",
+      letterKind: letter.letterKind,
+      // 이관 공문은 업체명이 facilityName 에 있다 — 작성 화면의 수신처는 name 이 업체명이다
+      recipients: letter.recipients.map((r) => (r.name ? r : { ...r, name: r.facilityName ?? "", facilityName: undefined })).filter((r) => r.name),
+      ccRefs: letter.ccRefs,
+      extCcRefs: [],
+      proofReceiver: null,
+      bodyHtml: String(own.body_html ?? ""),
+      attachItems: parseJsonArr<string>(own.attach_items).filter((t) => typeof t === "string" && t.trim()),
+      stamp: true,
+      includeHwpx: false,
+      includeAddress: true,
+      internalCcTarget: "personal",
+    };
+  }
   const rows = rowsToObjects(
     await db.exec(
       `SELECT l.letter_no, d.title, d.field_values FROM official_letters l

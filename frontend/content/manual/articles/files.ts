@@ -31,7 +31,8 @@ export const FILES_ARTICLES: ManualArticle[] = [
           },
           { kind: "list", items: [
             "[[보존만료]] 열은 완료일에 양식별 보존 연한을 더한 날짜입니다. 지난 문서는 ‘(만료)’로 표시됩니다.",
-            "목록은 최근 500건(발송공문·발송견적은 200건)까지 불러와 한 화면에 50개씩 보여 줍니다. 오른쪽 아래에서 20·30·50개씩과 쪽을 고릅니다. 더 오래된 문서는 연도·기간을 지정해 찾으세요.",
+            "목록은 최근 500건(발송견적은 200건, 발송공문은 2,000건)까지 불러와 한 화면에 50개씩 보여 줍니다. 오른쪽 아래에서 20·30·50개씩과 쪽을 고릅니다. 더 오래된 문서는 연도·기간을 지정해 찾으세요.",
+            "[[발송공문]] 검색은 제목·수신처·참조·공문번호·기안자에서 찾습니다. 단어를 띄어 쓰면 모두 들어 있는 공문이 나오고, ‘기성금’과 ‘기성고’는 어느 쪽으로 적어도 함께 찾습니다.",
           ] },
         ],
       },
@@ -68,7 +69,7 @@ export const FILES_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["문서함", "완료 문서", "보존", "발송공문", "발송견적", "참조 문서", "계약서", "과거 공문", "열람 권한", "첨부서류", "결합 다운로드", "공문 첨부"],
     sources: ["components/approval/ApprovalArchiveBoard.tsx", "components/approval/LetterRecordsTable.tsx", "components/approval/LetterBundlePane.tsx", "components/approval/QuoteRecordsTable.tsx", "app/api/quotes/route.ts", "lib/letter/bundle.ts"],
-    reviewedAt: "2026-11-03",
+    reviewedAt: "2026-12-22",
   },
   {
     id: "files.personal",

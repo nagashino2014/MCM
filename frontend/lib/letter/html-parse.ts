@@ -164,7 +164,8 @@ export function parseLetterHtml(html: string): LetterBlock[] {
   // rowspan 이 있어도 각 셀이 원래 열에 앉는다(2026-08-25 — 열 밀림 실사례).
   let table: {
     rows: TableCell[][];
-    widths: { v: number; unit: "px" | "%" }[];
+    /** split = 첫 행의 병합 셀 폭을 균등 분할한 임시값 — 아래 행의 단일 셀 폭이 나오면 바꾼다 */
+    widths: { v: number; unit: "px" | "%"; split?: boolean }[];
     /** 행 인덱스 → 에디터에서 지정된 높이(px). 비어 있는 행은 내용 기준 자동. */
     heights: number[];
     widthPct?: number;
@@ -314,7 +315,17 @@ export function parseLetterHtml(html: string): LetterBlock[] {
             // 첫 행 열 폭 수집 — colspan 셀은 균등 분할해 열 수를 맞춘다
             const wm = cssLen(style, "width");
             const w = wm ? wm.value / colSpan : 0;
-            for (let i = 0; i < colSpan; i++) table.widths.push({ v: w, unit: wm?.unit ?? "px" });
+            for (let i = 0; i < colSpan; i++) table.widths.push({ v: w, unit: wm?.unit ?? "px", split: colSpan > 1 });
+          } else if (colSpan === 1) {
+            // 머리줄이 병합된 표(2026-12-22) — 균등 분할만 쓰면 좁은 비율 열과 넓은 금액 열의 폭이 같아져
+            // 긴 금액이 두 줄로 갈라진다. 실제 열 폭은 병합되지 않은 첫 셀에서 읽는다.
+            const slot = table.widths[table.curRow.length];
+            const wm = slot?.split ? cssLen(style, "width") : null;
+            if (slot && wm && (slot.v === 0 || wm.unit === slot.unit)) {
+              slot.v = wm.value;
+              slot.unit = wm.unit;
+              slot.split = false;
+            }
           }
           // 행 높이 — 에디터에서 셀 높이를 조절하면 td 에 height 가 남는다(rowSpan 셀은 제외).
           if (rowSpan <= 1) {

@@ -2236,18 +2236,18 @@ export async function sendItemToChat(userId: string, itemId: string, input: Reco
 /** 다음 N시간 안에 예정(do_time)이거나 오늘·지연된 내 작업 — 데스크탑 위젯 브릿지용. */
 export async function listDueSoon(userId: string, hours = 24): Promise<TodoItem[]> {
   const db = await getDb();
-  const today = kstToday();
-  const horizon = addDaysYmd(today, Math.max(1, Math.ceil(hours / 24)));
+  const horizon = addDaysYmd(kstToday(), Math.max(1, Math.ceil(hours / 24)));
+  // SQL 에서 쓰지 않는 번호를 건너뛰어 넘기면 PostgreSQL 이 타입을 정하지 못해 항상 실패한다(42P18) — 번호와 배열을 함께 맞춘다.
   const rows = rowsToObjects(
     await db.exec(
       `${ITEM_SELECT}
         WHERE ${visibleItemsWhere("$1")}
           AND (i.assignee_user_id = $1 OR i.owner_user_id = $1)
           AND i.status <> 'done' AND i.archived_at IS NULL AND i.parent_item_id IS NULL
-          AND ((i.do_date IS NOT NULL AND i.do_date <= $3) OR (i.due_date IS NOT NULL AND i.due_date <= $3))
+          AND ((i.do_date IS NOT NULL AND i.do_date <= $2) OR (i.due_date IS NOT NULL AND i.due_date <= $2))
         ORDER BY COALESCE(i.do_date, i.due_date), i.do_time NULLS LAST, i.priority DESC
         LIMIT 50`,
-      [userId, today, horizon]
+      [userId, horizon]
     )
   );
   return mapItemsWithEdit(db, userId, rows);

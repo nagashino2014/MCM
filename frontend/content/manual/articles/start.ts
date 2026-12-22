@@ -275,7 +275,7 @@ export const START_ARTICLES: ManualArticle[] = [
             "오른쪽에 대화방이 열려 있는 상태에서 목록 아래 + 로 새 대화를 시작하면, 보던 방은 그대로 두고 새 대화가 별도 창으로 열립니다. 별도 창은 닫기를 누르면 바로 닫힙니다(데스크탑 위젯은 1.5.0 이상).",
             "할 일 타임라인의 그래프는 마우스로 잡고 끌면 좌우로 넘어갑니다. 막대 위에서 끌어도 일정은 바뀌지 않고, 누르기만 하면 상세가 열립니다.",
             "대화 목록에서 방을 두 번 빠르게 누르면(더블클릭) 그 방이 개별 대화창으로 열립니다. 한 번 누르면 지금처럼 오른쪽에 열립니다(창 폭 900 이상, 데스크탑 위젯은 1.5.0 이상).",
-            "위젯은 새 메시지·오늘 할 일 수를 트레이 아이콘과 작업표시줄 뱃지로 보여 주고, 창을 닫아도 트레이에 남아 알림을 받습니다. 1.6.0 부터는 새 메일·내 차례 결재·내 문서 결과·새 메시지가 화면 오른쪽 아래 Windows 알림으로 뜨고, 누르면 그 화면이 열립니다.",
+            "위젯은 새 메시지·오늘 할 일 수를 트레이 아이콘과 작업표시줄 뱃지로 보여 주고, 창을 닫아도 트레이에 남아 알림을 받습니다. 뱃지의 할 일 수에는 지난 할 일도 들어가고, 위젯을 켜 둔 채 날짜가 바뀌면 오늘 할 일을 한 번 알립니다. 1.6.0 부터는 새 메일·내 차례 결재·내 문서 결과·새 메시지가 화면 오른쪽 아래 Windows 알림으로 뜨고, 누르면 그 화면이 열립니다.",
           ] },
         ],
       },
@@ -352,6 +352,6 @@ export const START_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["모바일", "휴대폰", "앱", "영수증 촬영", "명함", "앱 매뉴얼", "PC 앱", "설치", "데스크탑 위젯", "메신저", "대화", "멘션", "엔터 전송", "문서 공유", "파일 첨부", "앱 알림", "푸시", "알림 켜기", "메일 알림", "메신저 알림", "알림 숫자", "배지", "앱 메일", "숨은참조", "서명", "영수증 보관함", "영수증 확대"],
     sources: ["components/mobile/MobileHome.tsx", "lib/mail/inbound-push.ts", "../apps/mobile/src/lib/use-nav-badges.ts", "components/home/HomeBoard.tsx", "../apps/mobile/src/app/(tabs)/more.tsx", "../apps/mobile/src/app/(tabs)/_layout.tsx", "../apps/mobile/src/app/chat/[roomId].tsx", "../apps/mobile/src/app/notification-settings.tsx", "../apps/mobile/src/app/mail/compose.tsx", "../apps/mobile/src/app/mail/[messageId].tsx"],
-    reviewedAt: "2026-12-15",
+    reviewedAt: "2026-12-22",
   },
 ];

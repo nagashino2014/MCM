@@ -41,6 +41,18 @@ export class AuthError extends Error {
   }
 }
 
+/**
+ * 예상하지 못한 오류(status 없는 500)의 원인을 서버 로그에 한 줄로 남긴다. 화면·위젯이 실패를 조용히 삼키는 호출은
+ * 이 기록이 없으면 드러나지 않는다(할 일 due-soon 이 매번 500 이던 것을 2026-12-22 에야 발견).
+ * 스택에 라우트 파일이 나온다. pg 오류의 detail(행 값 포함)은 개인정보가 섞일 수 있어 남기지 않는다.
+ */
+function logUnexpectedError(err: unknown): void {
+  const code = (err as { code?: unknown })?.code;
+  const stack = err instanceof Error && err.stack ? err.stack : String(err);
+  const summary = stack.split("\n").map((line) => line.trim()).join(" | ");
+  console.error(`[api] 500${typeof code === "string" ? ` code=${code}` : ""} ${summary}`);
+}
+
 export function authErrorToResponse(err: unknown): NextResponse {
   if (err instanceof AuthError) {
     return NextResponse.json({ error: err.message }, { status: err.status });
@@ -51,6 +63,7 @@ export function authErrorToResponse(err: unknown): NextResponse {
   if (typeof status === "number" && status >= 400 && status < 600) {
     return NextResponse.json({ error: (err as Error)?.message ?? "요청을 처리할 수 없습니다." }, { status });
   }
+  logUnexpectedError(err);
   return NextResponse.json(
     { error: (err as Error)?.message ?? "internal error" },
     { status: 500 }

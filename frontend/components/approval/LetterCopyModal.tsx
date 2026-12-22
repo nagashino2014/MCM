@@ -18,6 +18,9 @@ interface CopyableLetter {
   recipientNames: string[];
   drafterName: string | null;
   issueDate: string | null;
+  /** 과거 이관 공문 — 제목·수신처·참조만 옮겨진다 */
+  imported: boolean;
+  hasPdf: boolean;
 }
 
 export function LetterCopyModal({
@@ -206,6 +209,7 @@ export function LetterCopyModal({
                                 <span className="text-[13px] cd-text truncate">{l.title || "(제목 없음)"}</span>
                                 <span className="flex items-center gap-2 text-[11px] cd-text-faint min-w-0">
                                   <span className="font-mono shrink-0">{l.letterNo ?? "미채번"}</span>
+                                  {l.imported && <span className="shrink-0 rounded-full border cd-border-c px-1.5">과거 이관</span>}
                                   <span className="truncate">{l.recipientNames.join(", ") || "수신처 없음"}</span>
                                   <span className="ml-auto shrink-0">{(l.issueDate ?? "").slice(0, 10)}</span>
                                 </span>
@@ -223,7 +227,11 @@ export function LetterCopyModal({
 
           {/* 오른쪽: 고른 공문 미리보기 */}
           <div className="relative flex-1 min-h-[160px] bg-[color:var(--cd-surface)]">
-            {selected ? (
+            {selected && !selected.hasPdf ? (
+              <div className="flex h-full items-center justify-center p-4 text-center text-[12px] cd-text-faint">
+                PDF가 없는 과거 공문입니다. 한글 원본은 문서함의 발송공문 탭에서 내려받을 수 있습니다.
+              </div>
+            ) : selected ? (
               <iframe
                 key={selected.letterId}
                 title="공문 미리보기"
@@ -240,7 +248,9 @@ export function LetterCopyModal({
 
         <div className="flex items-center gap-2 px-5 py-3 border-t cd-border-c flex-wrap">
           <span className="cd-hint w-full sm:w-auto sm:flex-1">
-            문서번호·시행일·첨부파일·결재선은 가져오지 않습니다. 과거 이관 공문은 본문 원본이 없어 목록에 나오지 않습니다.
+            {selected?.imported
+              ? "과거 이관 공문은 제목·수신처·참조만 가져옵니다. 본문은 직접 쓰고, 참조 담당자는 메일주소가 있는 주소록에서 다시 골라 주세요."
+              : "문서번호·시행일·첨부파일·결재선은 가져오지 않습니다."}
           </span>
           <button type="button" className="cd-btn rounded-lg border cd-border-c px-3 py-2 text-xs ml-auto" onClick={onClose}>
             취소

@@ -287,7 +287,7 @@ export function ApprovalArchiveBoard() {
             <input
               className="cd-input"
               style={{ width: 180 }}
-              placeholder={topTab === "letters" ? "제목·공문번호·기안자 검색" : "제목·기안자·문서번호 검색"}
+              placeholder={topTab === "letters" ? "제목·수신처·공문번호 검색" : "제목·기안자·문서번호 검색"}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && searchAction()}

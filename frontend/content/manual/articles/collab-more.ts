@@ -613,6 +613,7 @@ export const COLLAB_MORE_ARTICLES: ManualArticle[] = [
         title: "발송공문 대장",
         blocks: [
           { kind: "list", items: [
+            "검색은 제목·수신처·참조·공문번호·기안자에서 찾고, 단어를 띄어 쓰면 모두 들어 있는 공문이 나옵니다.",
             "공문을 누르면 PDF 원문, [[발송 이력]], PDF·한글 다운로드 버튼이 열립니다.",
             "발송 실패 건은 [[재발송]]으로 다시 보냅니다. 이미 발송된 공문은 [[수정 후 재발송]]이 되며, 회수 후 결재를 다시 받아 승인되면 자동으로 다시 발송됩니다.",
             "[[수신처 편집]]으로 수신처·참조의 메일 주소를 보완합니다.",
@@ -625,7 +626,7 @@ export const COLLAB_MORE_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["문서 조회", "양식별", "결재 데이터", "CSV", "엑셀", "발송공문", "공문 대장", "발송견적", "이관", "결번"],
     sources: ["components/approval/ApprovalRecordsBoard.tsx", "components/approval/LetterRecordsTable.tsx"],
-    reviewedAt: "2026-10-21",
+    reviewedAt: "2026-12-22",
   },
   {
     id: "approval.analytics",

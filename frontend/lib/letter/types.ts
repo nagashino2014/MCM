@@ -206,6 +206,8 @@ export interface LetterFieldValues {
  * 미세조정·하단 담당 연락처는 새 공문 것이어야 하므로 싣지 않는다.
  */
 export interface LetterCopySource {
+  /** 과거 이관 공문 — 본문 원본이 없어 제목·유형·수신처·참조만 옮긴다. 나머지 값은 쓰지 않는다 */
+  titleOnly?: boolean;
   letterNo: string | null;
   subject: string;
   letterKind: "general" | "proof";

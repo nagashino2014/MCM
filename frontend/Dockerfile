@@ -27,5 +27,7 @@ COPY --from=builder /app/frontend/node_modules ./node_modules
 # "unable to get local issuer certificate" 로 서버가 못 뜬다(2026-09-30 next:628 실측). 번들 = truststore.pki.rds.amazonaws.com
 COPY infra/aws/rds-ca/ap-northeast-2-bundle.pem /opt/mcm/rds-ca/ap-northeast-2-bundle.pem
 ENV NODE_EXTRA_CA_CERTS=/opt/mcm/rds-ca/ap-northeast-2-bundle.pem
+# start 스크립트의 --keepAliveTimeout(310초)은 ALB idle_timeout(infra/aws/main.tf, 300초)보다 길어야 한다. 짧으면(Node 기본 5초)
+# 서버가 막 닫는 유휴 연결로 ALB 가 요청을 보내 간헐적 502 가 난다(2026-12-22 실측). ALB 값을 올리면 함께 올린다.
 EXPOSE 3000
 CMD ["npm", "run", "start"]

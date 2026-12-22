@@ -272,6 +272,7 @@ resource "aws_cloudwatch_log_group" "worker" {
 resource "aws_lb" "main" {
   name               = local.name
   load_balancer_type = "application"
+  # 올리면 frontend/package.json start 의 --keepAliveTimeout(현재 310초)도 이 값보다 길게 올린다(짧으면 간헐적 502).
   idle_timeout       = 300
   subnets            = aws_subnet.public[*].id
   security_groups    = [aws_security_group.alb.id]

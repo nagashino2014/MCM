@@ -51,7 +51,7 @@
     "dev": "next dev",
     "dev:aws": "powershell -ExecutionPolicy Bypass -File ../scripts/dev-frontend-aws.ps1",
     "build": "next build",
-    "start": "next start",
+    "start": "next start --keepAliveTimeout 310000",
     "lint": "next lint",
     "test:tenant-context": "node scripts/test-tenant-context.mjs",
     "test:tenant-isolation": "node scripts/test-tenant-isolation.mjs",

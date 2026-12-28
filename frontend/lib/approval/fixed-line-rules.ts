@@ -7,6 +7,7 @@
 //   5) 하나라도 못 풀면(공석·부서장 복수·담당자 미지정·퇴사) 상신 불가 — errors 에 이유를 담는다.
 //   6) headDrafterTo(347) — 기안자가 부서장이면 사다리를 그 역할까지 채운다(휴가 등: 부서장 기안 → 임원 → 대표이사).
 //   7) 기안자별 추가 결재자(353) — 위 결과에 관리자가 직원별로 정한 결재자를 끼운다(insertDrafterExtras).
+//   8) 휴가 종류별 예외(401) — 그 종류면 템플릿 단계를 예외 단계로 바꾼 뒤 1)~7)을 똑같이 적용한다(applyLeaveTypeLine).
 
 export type LineRole = "dept_head" | "exec" | "ceo" | "manager";
 
@@ -87,6 +88,62 @@ export interface LineTemplate {
   enabled: boolean;
   /** 부서장이 기안하면 사다리를 이 역할까지 채운다(347, 2026-11-09 사용자 확정). 일반 직원·임원 기안에는 영향 없음 */
   headDrafterTo?: "exec" | "ceo" | null;
+  /** 휴가 종류별 예외(401) — 여기에 없는 종류는 steps 를 그대로 쓴다 */
+  leaveTypeLines?: LeaveTypeLine[];
+}
+
+/** 휴가 종류별 예외 결재선(401) — leaveTypes = 휴가 종류 카탈로그 key */
+export interface LeaveTypeLine {
+  leaveTypes: string[];
+  steps: LineTemplateStep[];
+}
+
+/** 휴가신청서의 휴가 종류 항목 키(문서 field_values) */
+export const LEAVE_TYPE_FIELD = "leave_type";
+
+/** 저장값 해석 — 종류나 단계가 빈 예외, 앞 예외에 이미 나온 종류는 버린다. */
+export function parseLeaveTypeLines(raw: unknown): LeaveTypeLine[] {
+  let v: unknown = raw;
+  if (typeof v === "string") {
+    try {
+      v = JSON.parse(v);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(v)) return [];
+  const seen = new Set<string>();
+  const out: LeaveTypeLine[] = [];
+  for (const l of v as Record<string, unknown>[]) {
+    const steps = parseTemplateSteps(l?.steps);
+    const leaveTypes: string[] = [];
+    for (const t of Array.isArray(l?.leaveTypes) ? (l.leaveTypes as unknown[]) : []) {
+      const key = String(t ?? "").trim();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      leaveTypes.push(key);
+    }
+    if (leaveTypes.length && steps.length) out.push({ leaveTypes, steps });
+  }
+  return out;
+}
+
+/** 휴가 종류에 예외가 있으면 단계를 바꾼 템플릿 — 나머지 옵션(부서장 기안 등)은 양식 설정을 그대로 따른다. */
+export function applyLeaveTypeLine(tpl: LineTemplate, leaveType: string | null): LineTemplate {
+  const line = leaveType ? (tpl.leaveTypeLines ?? []).find((l) => l.leaveTypes.includes(leaveType)) : undefined;
+  return line ? { ...tpl, steps: line.steps } : tpl;
+}
+
+/** 값이 바뀌면 결재선을 다시 풀어야 하는 문서 항목 — 강제 조건 필드 + 휴가 종류(예외가 있을 때) */
+export function lineWatchFields(tpl: LineTemplate): string[] {
+  const out = tpl.enforceWhen ? [tpl.enforceWhen.field] : [];
+  if (tpl.leaveTypeLines?.length && !out.includes(LEAVE_TYPE_FIELD)) out.push(LEAVE_TYPE_FIELD);
+  return out;
+}
+
+/** 관리 화면 미리보기 키 — 양식의 i 번째 휴가 종류별 예외 */
+export function leaveTypeLineKey(formId: string, index: number): string {
+  return `${formId}#${index}`;
 }
 
 export function parseHeadDrafterTo(raw: unknown): "exec" | "ceo" | null {
@@ -107,8 +164,16 @@ export interface FixedLineStep extends LinePerson {
 
 export type FixedLineResult =
   | { enforced: false; reason: "no_template" | "disabled" | "condition" | "not_ready" }
-  | { enforced: true; ok: true; steps: FixedLineStep[]; enforceField: string | null }
-  | { enforced: true; ok: false; steps: FixedLineStep[]; errors: string[]; enforceField: string | null };
+  | ({ enforced: true; ok: true; steps: FixedLineStep[] } & FixedLineMeta)
+  | ({ enforced: true; ok: false; steps: FixedLineStep[]; errors: string[] } & FixedLineMeta);
+
+interface FixedLineMeta {
+  enforceField: string | null;
+  /** 값이 바뀌면 다시 풀어야 하는 문서 항목(lineWatchFields) */
+  watchFields: string[];
+  /** 휴가 종류별 예외(401)가 적용됐으면 그 종류 이름 */
+  leaveTypeLabel: string | null;
+}
 
 /** 규칙 해석에 필요한 사실(DB 로더가 채운다). */
 export interface FixedLineFacts {

@@ -14,21 +14,29 @@ import { recordAuditLogInline } from "@/lib/auth/audit";
 import { postsTableExists } from "@/lib/org/posts";
 import { activeRulesForDrafter, lineUserRulesReady, listLineUserRules, type LineUserRuleRow } from "@/lib/approval/line-user-rules";
 import {
+  applyLeaveTypeLine,
   insertDrafterExtras,
   isLineEnforced,
+  LEAVE_TYPE_FIELD,
+  leaveTypeLineKey,
+  lineWatchFields,
   parseEnforceWhen,
   parseHeadDrafterTo,
+  parseLeaveTypeLines,
   parseTemplateSteps,
   pickDrafterRules,
   resolveLineSteps,
   type FixedLineFacts,
   type FixedLineStep,
   type FixedLineResult,
+  type LeaveTypeLine,
   type LineEnforceWhen,
   type LinePerson,
   type LineTemplate,
   type LineTemplateStep,
 } from "@/lib/approval/fixed-line-rules";
+import { findInCatalog, type LeaveTypeItem } from "@/lib/approval/leave-types";
+import { listLeaveTypes } from "@/lib/approval/leave-types-store";
 
 export type FixedLineRole = "ceo" | "exec" | "manager" | "exec_member";
 export const DEFAULT_DEPT = "*";
@@ -59,6 +67,7 @@ function mapTemplate(r: Record<string, unknown>): LineTemplate {
     enforceWhen: parseEnforceWhen(r.enforce_when),
     enabled: Number(r.enabled ?? 1) === 1,
     headDrafterTo: parseHeadDrafterTo(r.head_drafter_to),
+    leaveTypeLines: parseLeaveTypeLines(r.leave_type_lines),
   };
 }
 
@@ -192,6 +201,13 @@ async function withDrafterExtras(
   return insertDrafterExtras(steps, extras, drafterUserId);
 }
 
+/** 문서의 휴가 종류 — 카탈로그 key 로 맞춘다(옛 문서는 이름이 저장돼 있다). 값이 없으면 null. */
+async function loadLeaveType(conn: PgDatabase, value: unknown): Promise<Pick<LeaveTypeItem, "key" | "label"> | null> {
+  const raw = String(value ?? "").trim();
+  if (!raw) return null;
+  return findInCatalog(await listLeaveTypes(false, conn), raw) ?? { key: raw, label: raw };
+}
+
 /** 기안자·양식·필드 값 기준 고정 결재선. enforced:false 면 종전처럼 자유 지정. */
 export async function resolveFixedLine(params: {
   formId: string;
@@ -205,19 +221,28 @@ export async function resolveFixedLine(params: {
   if (!tpl || !tpl.steps.length) return { enforced: false, reason: "no_template" };
   if (!tpl.enabled) return { enforced: false, reason: "disabled" };
   if (!isLineEnforced(tpl, params.fieldValues ?? {})) return { enforced: false, reason: "condition" };
+  // 휴가 종류별 예외(401) — 그 종류의 단계로 바꾼 뒤 나머지 규칙은 똑같이 적용한다
+  const leaveType = tpl.leaveTypeLines?.length ? await loadLeaveType(conn, params.fieldValues?.[LEAVE_TYPE_FIELD]) : null;
+  const effective = applyLeaveTypeLine(tpl, leaveType?.key ?? null);
   const drafter = await loadDrafter(conn, params.drafterUserId);
-  const facts = await loadFacts(conn, [tpl], drafter);
-  const { steps, errors } = resolveLineSteps(tpl, facts);
-  const enforceField = tpl.enforceWhen?.field ?? null;
-  if (errors.length) return { enforced: true, ok: false, steps, errors, enforceField };
+  const facts = await loadFacts(conn, [effective], drafter);
+  const { steps, errors } = resolveLineSteps(effective, facts);
+  const meta = {
+    enforceField: tpl.enforceWhen?.field ?? null,
+    watchFields: lineWatchFields(tpl),
+    leaveTypeLabel: effective !== tpl ? leaveType?.label ?? null : null,
+  };
+  if (errors.length) return { enforced: true, ok: false, steps, errors, ...meta };
   // 기안자별 추가 결재자(353) — 고정 결재선이 풀린 뒤에만 끼운다
-  return { enforced: true, ok: true, steps: await withDrafterExtras(conn, steps, tpl.formId, drafter.userId), enforceField };
+  return { enforced: true, ok: true, steps: await withDrafterExtras(conn, steps, tpl.formId, drafter.userId), ...meta };
 }
 
 // ── 관리 화면(결재 운영 > 고정 결재선) ──────────────────────────────────────
 
 export interface LineTemplateRow extends LineTemplate {
   formName: string;
+  /** 휴가 종류 항목이 있는 양식 — 휴가 종류별 예외(401)를 정할 수 있다 */
+  hasLeaveType: boolean;
   updatedAt: string | null;
 }
 
@@ -231,6 +256,8 @@ export interface RoleUserRow {
   active: boolean;
 }
 
+const HAS_LEAVE_TYPE_SQL = `(f.fields::jsonb @> '[{"key":"${LEAVE_TYPE_FIELD}","type":"leave_type"}]'::jsonb)`;
+
 /** 양식 목록(사용 중) + 템플릿 — 템플릿이 없는 양식은 steps [] (자유 지정). */
 export async function listLineTemplates(): Promise<LineTemplateRow[]> {
   const db = await getDb();
@@ -239,13 +266,15 @@ export async function listLineTemplates(): Promise<LineTemplateRow[]> {
     await db.exec(
       ready
         ? `SELECT f.form_id, f.name AS form_name, t.steps, t.enforce_when, COALESCE(t.enabled, 1) AS enabled, t.updated_at,
-                  to_jsonb(t)->>'head_drafter_to' AS head_drafter_to
+                  to_jsonb(t)->>'head_drafter_to' AS head_drafter_to, to_jsonb(t)->'leave_type_lines' AS leave_type_lines,
+                  ${HAS_LEAVE_TYPE_SQL} AS has_leave_type
              FROM approval_forms f
              LEFT JOIN approval_form_folders fo ON fo.folder_id = f.folder_id
              LEFT JOIN approval_line_templates t ON t.form_id = f.form_id
             WHERE f.use_yn = 1
             ORDER BY fo.sort_order NULLS LAST, f.sort_order, f.name`
-        : `SELECT f.form_id, f.name AS form_name, NULL AS steps, NULL AS enforce_when, 1 AS enabled, NULL AS updated_at
+        : `SELECT f.form_id, f.name AS form_name, NULL AS steps, NULL AS enforce_when, 1 AS enabled, NULL AS updated_at,
+                  ${HAS_LEAVE_TYPE_SQL} AS has_leave_type
              FROM approval_forms f
              LEFT JOIN approval_form_folders fo ON fo.folder_id = f.folder_id
             WHERE f.use_yn = 1
@@ -255,6 +284,7 @@ export async function listLineTemplates(): Promise<LineTemplateRow[]> {
   return rows.map((r) => ({
     ...mapTemplate(r),
     formName: String(r.form_name ?? r.form_id),
+    hasLeaveType: r.has_leave_type === true || r.has_leave_type === "t" || r.has_leave_type === 1,
     updatedAt: r.updated_at != null ? String(r.updated_at) : null,
   }));
 }
@@ -284,10 +314,33 @@ export async function listRoleUsers(): Promise<RoleUserRow[]> {
   }));
 }
 
+/** 휴가 종류별 예외 입력 검사 — 해석(parse)은 잘못된 항목을 버리지만 저장은 이유를 알려 주고 막는다. */
+function checkLeaveTypeLines(input: LeaveTypeLine[]): LeaveTypeLine[] {
+  const seen = new Set<string>();
+  for (const l of input) {
+    if (!Array.isArray(l?.leaveTypes) || !l.leaveTypes.length) throw userError("예외마다 휴가 종류를 1개 이상 고르세요.");
+    if (!Array.isArray(l.steps) || !l.steps.length) throw userError("예외마다 결재 단계를 1개 이상 넣으세요.");
+    if (parseTemplateSteps(l.steps).length !== l.steps.length) throw userError("예외 결재 단계의 역할이 올바르지 않습니다.");
+    for (const t of l.leaveTypes) {
+      if (seen.has(String(t))) throw userError("같은 휴가 종류를 두 예외에 넣을 수 없습니다.");
+      seen.add(String(t));
+    }
+  }
+  return parseLeaveTypeLines(input);
+}
+
 /** 템플릿 저장 — steps 가 비면 템플릿을 지운다(자유 지정으로 복귀). */
 export async function saveLineTemplate(
   actorUserId: string,
-  input: { formId: string; steps: LineTemplateStep[]; enforceWhen: LineEnforceWhen | null; enabled: boolean; headDrafterTo?: "exec" | "ceo" | null }
+  input: {
+    formId: string;
+    steps: LineTemplateStep[];
+    enforceWhen: LineEnforceWhen | null;
+    enabled: boolean;
+    headDrafterTo?: "exec" | "ceo" | null;
+    /** 휴가 종류별 예외(401) — undefined 면 저장된 값을 그대로 둔다 */
+    leaveTypeLines?: LeaveTypeLine[];
+  }
 ): Promise<void> {
   const formId = input.formId.trim();
   if (!formId) throw userError("양식을 선택하세요.");
@@ -296,14 +349,25 @@ export async function saveLineTemplate(
   const enforceWhen = input.enforceWhen ? parseEnforceWhen(input.enforceWhen) : null;
   if (input.enforceWhen && !enforceWhen) throw userError("강제 조건의 필드 키를 입력하세요.");
   const headDrafterTo = parseHeadDrafterTo(input.headDrafterTo);
+  const leaveTypeLines = input.leaveTypeLines ? checkLeaveTypeLines(input.leaveTypeLines) : undefined;
+  if (leaveTypeLines?.length && !steps.length) throw userError("기본 결재 단계가 있어야 휴가 종류별 예외를 둘 수 있습니다.");
   const db = await getDb();
   if (!(await fixedLineReady(db))) throw userError("고정 결재선 표(335)가 아직 적용되지 않았습니다.", 409);
-  const headColumn = rowsToObjects(
-    await db.exec(`SELECT 1 FROM information_schema.columns WHERE table_name = 'approval_line_templates' AND column_name = 'head_drafter_to'`)
-  ).length > 0;
+  const columns = new Set(
+    rowsToObjects(
+      await db.exec(
+        `SELECT column_name FROM information_schema.columns
+          WHERE table_name = 'approval_line_templates' AND column_name IN ('head_drafter_to', 'leave_type_lines')`
+      )
+    ).map((r) => String(r.column_name))
+  );
+  const headColumn = columns.has("head_drafter_to");
+  const leaveColumn = columns.has("leave_type_lines");
   if (headDrafterTo && !headColumn) throw userError("부서장 기안 옵션 열(347)이 아직 적용되지 않았습니다.", 409);
-  const f = rowsToObjects(await db.exec(`SELECT 1 FROM approval_forms WHERE form_id = $1`, [formId]));
+  if (leaveTypeLines?.length && !leaveColumn) throw userError("휴가 종류별 예외 열(401)이 아직 적용되지 않았습니다.", 409);
+  const f = rowsToObjects(await db.exec(`SELECT ${HAS_LEAVE_TYPE_SQL} AS has_leave_type FROM approval_forms f WHERE f.form_id = $1`, [formId]));
   if (!f.length) throw userError("양식을 찾을 수 없습니다.", 404);
+  if (leaveTypeLines?.length && f[0].has_leave_type !== true) throw userError("휴가 종류 항목이 있는 양식에만 휴가 종류별 예외를 둘 수 있습니다.");
   const now = new Date().toISOString();
   await withDbWrite(async (txn) => {
     const before = rowsToObjects(await txn.exec(`SELECT * FROM approval_line_templates WHERE form_id = $1`, [formId]))[0] ?? null;
@@ -321,6 +385,9 @@ export async function saveLineTemplate(
       if (headColumn) {
         await txn.run(`UPDATE approval_line_templates SET head_drafter_to = $2 WHERE form_id = $1`, [formId, headDrafterTo]);
       }
+      if (leaveColumn && leaveTypeLines) {
+        await txn.run(`UPDATE approval_line_templates SET leave_type_lines = $2::jsonb WHERE form_id = $1`, [formId, JSON.stringify(leaveTypeLines)]);
+      }
     }
     await recordAuditLogInline(txn, {
       actorUserId,
@@ -328,7 +395,7 @@ export async function saveLineTemplate(
       targetTable: "approval_line_templates",
       targetId: formId,
       before,
-      after: steps.length ? { steps, enforceWhen, enabled: input.enabled, headDrafterTo } : null,
+      after: steps.length ? { steps, enforceWhen, enabled: input.enabled, headDrafterTo, ...(leaveTypeLines ? { leaveTypeLines } : {}) } : null,
     });
   });
 }
@@ -414,20 +481,25 @@ export async function previewFixedLines(): Promise<
         ORDER BY d.display_order NULLS LAST, ep.name`
     )
   );
+  // 휴가 종류별 예외(401)는 양식과 따로 한 줄씩 푼다 — 키는 leaveTypeLineKey
+  const variants = tpls.flatMap((tpl) => [
+    { key: tpl.formId, tpl },
+    ...(tpl.leaveTypeLines ?? []).map((l, i) => ({ key: leaveTypeLineKey(tpl.formId, i), tpl: applyLeaveTypeLine(tpl, l.leaveTypes[0]) })),
+  ]);
   const roleRows = await loadRoleRows(db);
   // 기안자별 추가 결재자(353) — 한 번에 읽어 기안자별로 나눈다
   const userRules = (await listLineUserRules(db)).filter((r) => r.kind === "approve" && r.targetActive);
   const out = [];
   for (const u of users) {
     const drafter = await loadDrafter(db, String(u.user_id));
-    const facts = await loadFacts(db, tpls, drafter, roleRows);
+    const facts = await loadFacts(db, variants.map((v) => v.tpl), drafter, roleRows);
     const myRules = userRules.filter((r) => r.drafterUserId === drafter.userId);
     const lines: Record<string, { ok: boolean; text: string }> = {};
-    for (const tpl of tpls) {
+    for (const { key, tpl } of variants) {
       if (!tpl.steps.length) continue;
       const { steps: base, errors } = resolveLineSteps(tpl, facts);
       const steps = errors.length || !myRules.length ? base : await withDrafterExtras(db, base, tpl.formId, drafter.userId, myRules);
-      lines[tpl.formId] = errors.length
+      lines[key] = errors.length
         ? { ok: false, text: errors.join(" / ") }
         : {
             ok: true,

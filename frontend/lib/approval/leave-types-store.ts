@@ -1,4 +1,4 @@
-import { getDb, rowsToObjects, withDbWrite } from "@/lib/db";
+import { getDb, rowsToObjects, withDbWrite, type PgDatabase } from "@/lib/db";
 import { specialKindOf, type LeaveTypeItem } from "@/lib/approval/leave-types";
 
 /*
@@ -19,8 +19,8 @@ function mapRow(r: Record<string, unknown>): LeaveTypeItem {
 }
 
 /** 전체 카탈로그 조회(정렬순). activeOnly = 기안 화면용(비활성 제외). */
-export async function listLeaveTypes(activeOnly = false): Promise<LeaveTypeItem[]> {
-  const db = await getDb();
+export async function listLeaveTypes(activeOnly = false, conn?: PgDatabase): Promise<LeaveTypeItem[]> {
+  const db = conn ?? (await getDb());
   const rows = rowsToObjects(
     await db.exec(`SELECT * FROM leave_types ${activeOnly ? "WHERE active = 1" : ""} ORDER BY sort_order, key`)
   );

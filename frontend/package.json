@@ -13,6 +13,7 @@
     "test:asset-range-booking": "node scripts/test-asset-range-booking.mjs",
     "test:approval-absence": "node scripts/test-approval-absence.mjs",
     "test:approval-fixed-line": "node scripts/test-approval-fixed-line.mjs",
+    "test:approval-leave-line": "node scripts/test-approval-leave-line.mjs",
     "test:approval-admin-controls": "node scripts/test-approval-admin-controls.mjs",
     "test:approval-doc-search": "node scripts/test-approval-doc-search.mjs",
     "test:approval-linkage": "node scripts/test-approval-linkage.mjs",

@@ -1,13 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  applyLeaveTypeLine,
   describeFixedLine,
   insertDrafterExtras,
   isLineEnforced,
+  lineWatchFields,
   parseExtraPosition,
   pickDrafterRules,
   type FixedLineStep,
   parseEnforceWhen,
+  parseLeaveTypeLines,
   parseTemplateSteps,
   resolveLineSteps,
   sameLineAssignees,
@@ -282,4 +285,38 @@ test("기안자별 규칙 — 양식 행이 모든 양식 행을 덮어씀", () 
   assert.deepEqual(trip.map((r) => `${r.targetUserId}:${r.kind}`), ["u-a:approve", "u-b:ref"]);
   assert.equal(parseExtraPosition("weird"), "first");
   assert.equal(parseExtraPosition("before_last"), "before_last");
+});
+
+// 휴가 종류별 예외(401, 2026-12-28 사용자 요청) — 출산휴가만 부서장 → 총괄본부장 → 대표이사
+test("휴가 종류별 예외 — 고른 종류만 단계가 바뀌고 나머지 규칙은 같다", () => {
+  const leave: LineTemplate = {
+    ...T.headOnly,
+    headDrafterTo: "ceo",
+    leaveTypeLines: parseLeaveTypeLines([{ leaveTypes: ["childbirth_self"], steps: [{ role: "dept_head" }, { role: "exec" }, { role: "ceo" }] }]),
+  };
+  const line = (type: string | null, f: FixedLineFacts) => names(resolveLineSteps(applyLeaveTypeLine(leave, type), f));
+  const staff = facts({ drafter: STAFF });
+  for (const t of [null, "annual", "childbirth_spouse", "exam_fetus"]) assert.equal(line(t, staff), "한도경");
+  assert.equal(line("childbirth_self", staff), "한도경→정득종→이유억");
+  assert.equal(line("childbirth_self", facts({ drafter: HDG })), "정득종→이유억");
+  assert.equal(line("childbirth_self", facts({ drafter: STAFF, heads: [SSK], exec: SSK })), "신총식→이유억");
+  assert.equal(line("childbirth_self", facts({ drafter: JDJ, heads: [], isExec: true })), "이유억");
+  assert.equal(line("childbirth_self", facts({ drafter: CEO, heads: [], isExec: true, isCeo: true })), "이유억");
+  // 부서장이 총괄본부장을 겸하면 한 번만
+  assert.equal(line("childbirth_self", facts({ drafter: STAFF, heads: [JDJ] })), "정득종→이유억");
+  // 임원이 비면 그 종류만 막힌다
+  const noExec = facts({ drafter: STAFF, exec: null });
+  assert.equal(resolveLineSteps(applyLeaveTypeLine(leave, "childbirth_self"), noExec).errors.length, 1);
+  assert.deepEqual(resolveLineSteps(applyLeaveTypeLine(leave, "annual"), noExec).errors, []);
+  assert.deepEqual(lineWatchFields(leave), ["leave_type"]);
+  assert.deepEqual(lineWatchFields(T.headOnly), []);
+});
+
+test("휴가 종류별 예외 파싱 — 빈 예외·겹친 종류는 버린다", () => {
+  const steps = [{ role: "ceo" }];
+  assert.deepEqual(parseLeaveTypeLines(null), []);
+  assert.deepEqual(
+    parseLeaveTypeLines([{ leaveTypes: ["a", "b"], steps }, { leaveTypes: ["b"], steps }, { leaveTypes: ["c"], steps: [] }, { leaveTypes: ["d", "a"], steps }]),
+    [{ leaveTypes: ["a", "b"], steps }, { leaveTypes: ["d"], steps }]
+  );
 });

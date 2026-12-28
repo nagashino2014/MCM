@@ -1315,6 +1315,10 @@ export function ApprovalDraftBoard() {
       alert(`필수 항목을 입력하세요: ${missing.map((f) => f.label).join(", ")}`);
       return false;
     }
+    if (fixedLine.pending) {
+      alert("결재선을 다시 확인하는 중입니다. 잠시 뒤 다시 상신하세요.");
+      return false;
+    }
     const fixedBlock = fixedLineBlockMessage(fixedLine.result);
     if (fixedBlock) {
       alert(fixedBlock);
@@ -1325,7 +1329,7 @@ export function ApprovalDraftBoard() {
       return false;
     }
     return true;
-  }, [form, values, line, fixedLine.result]);
+  }, [form, values, line, fixedLine.result, fixedLine.pending]);
 
   const send = useCallback(
     async (action: "save" | "submit") => {

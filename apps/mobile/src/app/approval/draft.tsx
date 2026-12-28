@@ -43,6 +43,7 @@ import {
 import type { OvertimeConsent } from '@/lib/approval/overtime-consent';
 import { REDUCED_HOURS_FORM_ID, reducedHoursIssues, reducedHoursSummary } from '@/lib/approval/reduced-hours';
 import { specialKindOf, specialRemainingDays, type SpecialLeaveBalance } from '@/lib/approval/special-leave';
+import { FIXED_ROLE_LABELS, useFixedLine } from '@/lib/approval/use-fixed-line';
 
 /**
  * 전자결재 기안 — 양식 선택 → 작성 → 결재선 → 상신.
@@ -158,7 +159,10 @@ export default function DraftScreen() {
   const [title, setTitle] = useState('');
   const [urgent, setUrgent] = useState(false);
   const [values, setValues] = useState<Record<string, unknown>>({});
-  const [line, setLine] = useState<LineStep[]>([]);
+  const [freeLine, setLine] = useState<LineStep[]>([]);
+  // 고정 결재선(335·휴가 종류별 예외 401) — 정해진 양식이면 서버가 푼 결재선을 보여 주고 편집을 막는다(웹과 동일).
+  const { fixed, fixedSteps, pending: fixedPending } = useFixedLine(formId, values);
+  const line = fixed ? fixedSteps : freeLine;
   const [watchers, setWatchers] = useState<Watcher[]>([]);
   const [picker, setPicker] = useState<null | 'line' | 'watcher'>(null);
   const [consentOpen, setConsentOpen] = useState(false);
@@ -192,8 +196,8 @@ export default function DraftScreen() {
   useEffect(() => {
     // 참조/열람만 묶은 프리셋(웹 2026-10-30)은 결재선이 비어 있어 제외한다.
     const list = (presets.data?.presets ?? []).filter((p) => p.steps.length > 0);
-    if (!line.length && list.length === 1) setLine(list[0].steps);
-  }, [presets.data, line.length]);
+    if (!freeLine.length && list.length === 1) setLine(list[0].steps);
+  }, [presets.data, freeLine.length]);
 
   // ── 양식별 특수 로직 ─────────────────────────────────────
   const isOvertime = formId === OVERTIME_FORM_ID;
@@ -516,6 +520,14 @@ export default function DraftScreen() {
       toast.show(`${m.label}을(를) 입력하세요.`, 'error');
       return;
     }
+    if (fixedPending) {
+      toast.show('결재선을 다시 확인하는 중입니다. 잠시 뒤 다시 상신하세요.', 'error');
+      return;
+    }
+    if (fixed && !fixed.ok) {
+      toast.show(fixed.errors?.join('\n') || '결재선을 정할 수 없어 상신할 수 없습니다.', 'error');
+      return;
+    }
     if (!line.length) {
       toast.show('결재선에 결재자를 1명 이상 추가하세요.', 'error');
       return;
@@ -744,7 +756,32 @@ export default function DraftScreen() {
               <Card
                 title="결재선"
                 badge={line.length ? <Badge label={`${line.length}`} tone="primary" /> : undefined}
-                action={{ label: '결재자 추가', onPress: () => setPicker('line') }}>
+                action={fixed ? undefined : { label: '결재자 추가', onPress: () => setPicker('line') }}>
+                {fixed ? (
+                  <View className="mt-1">
+                    <Text className="pb-1 text-[12px] text-cd-faint">
+                      {fixed.leaveTypeLabel
+                        ? `‘${fixed.leaveTypeLabel}’ 휴가는 결재선이 따로 정해져 있습니다.`
+                        : '이 양식은 결재선이 정해져 있어 바꿀 수 없습니다.'}
+                    </Text>
+                    {fixed.steps.map((s, i) => (
+                      <CardRow
+                        key={`${s.userId}-${i}`}
+                        first={i === 0}
+                        title={`${i + 1}. ${s.name}`}
+                        meta={s.position ?? undefined}
+                        right={<Badge label={FIXED_ROLE_LABELS[s.role] ?? '결재'} tone="primary" />}
+                      />
+                    ))}
+                    {fixed.ok
+                      ? null
+                      : fixed.errors?.map((e) => (
+                          <Text key={e} className="py-1 text-[13px] text-cd-error">
+                            {e}
+                          </Text>
+                        ))}
+                  </View>
+                ) : (
                 <View className="mt-1">
                   {presets.data?.presets?.some((p) => p.steps.length > 0) ? (
                     <View className="mb-2 flex-row flex-wrap gap-2">
@@ -786,6 +823,7 @@ export default function DraftScreen() {
                     ))
                   )}
                 </View>
+                )}
               </Card>
 
               {/* 참조 */}

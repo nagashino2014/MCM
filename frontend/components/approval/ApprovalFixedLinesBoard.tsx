@@ -4,6 +4,7 @@
 // 재직자별로 결재선이 실제로 누구로 풀리는지 미리 본다. 기안 화면은 이 규칙으로 결재선을 잠그고 서버도 같은 규칙으로 강제한다.
 // 모든 양식 고정 참조·열람자(346)도 같은 카드에서 정한다 — 저장·상신 때 서버가 문서에 넣는다.
 // 직원별 추가 결재자·참조·열람(353) — 직원 요청을 받아 그 직원이 기안하는 문서에만 결재자·참조·열람자를 덧붙인다.
+// 휴가 종류별 예외(401) — 휴가신청서는 편집 카드에서 종류(출산 등)마다 다른 결재 단계를 둘 수 있다.
 // 설계: docs/approval-fixed-line-plan-2026-11-03.md.
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -19,8 +20,10 @@ import {
   EXTRA_POSITIONS,
   LINE_ROLE_LABELS,
   LINE_ROLES,
+  leaveTypeLineKey,
   type DrafterRuleKind,
   type ExtraPosition,
+  type LeaveTypeLine,
   type LineEnforceWhen,
   type LineRole,
   type LineTemplateStep,
@@ -37,6 +40,9 @@ interface TemplateRow {
   enabled: boolean;
   /** 부서장이 기안하면 사다리를 이 역할까지 채움(347) */
   headDrafterTo?: "exec" | "ceo" | null;
+  /** 휴가 종류별 예외(401) — hasLeaveType 양식에서만 정한다 */
+  leaveTypeLines?: LeaveTypeLine[];
+  hasLeaveType?: boolean;
 }
 
 interface RoleUserRow {
@@ -117,6 +123,8 @@ interface Snapshot {
   /** 직원별 추가 결재자·참조·열람(353) — 표가 없으면 userRulesReady=false */
   userRulesReady?: boolean;
   userRules?: UserRuleRow[];
+  /** 휴가 종류 카탈로그 — 휴가 종류별 예외(401) 선택지 */
+  leaveTypes?: Array<{ key: string; label: string; group: string; active: boolean }>;
 }
 
 /** 조직도 선택 대상 — 역할 담당자 지정 또는 편집 중 단계의 지정 대결자 추가 */
@@ -204,6 +212,14 @@ export function ApprovalFixedLinesBoard() {
     return m;
   }, [roleUsers, data?.preview]);
 
+  // 휴가 종류별 예외(401)
+  const leaveTypes = data?.leaveTypes ?? [];
+  const leaveTypeText = (keys: string[]) => keys.map((k) => leaveTypes.find((t) => t.key === k)?.label ?? k).join(", ");
+  const setLeaveLines = (fn: (lines: LeaveTypeLine[]) => LeaveTypeLine[]) =>
+    setEditing((prev) => (prev ? { ...prev, leaveTypeLines: fn(prev.leaveTypeLines ?? []) } : prev));
+  const updateLeaveLine = (i: number, patch: Partial<LeaveTypeLine>) =>
+    setLeaveLines((lines) => lines.map((l, li) => (li === i ? { ...l, ...patch } : l)));
+
   const userRules = data?.userRules ?? [];
   // 결재자 추가는 고정 결재선이 있는 양식에만 들어간다 — 양식 목록도 그에 맞춘다
   const ruleForms = rule.kind === "approve" ? fixedTemplates : templates;
@@ -236,6 +252,7 @@ export function ApprovalFixedLinesBoard() {
         enforceWhen: editing.enforceWhen,
         enabled: editing.enabled,
         headDrafterTo: editing.headDrafterTo ?? null,
+        ...(editing.hasLeaveType && editing.steps.length ? { leaveTypeLines: editing.leaveTypeLines ?? [] } : {}),
       },
       undefined,
       editing.steps.length ? `'${editing.formName}' 결재선을 저장했습니다.` : `'${editing.formName}'을 자유 지정으로 되돌렸습니다.`
@@ -476,6 +493,12 @@ export function ApprovalFixedLinesBoard() {
                         {t.steps.length > 0 && t.headDrafterTo === "ceo" && (
                           <span className="block text-[11px] cd-text-faint">부서장이 기안하면 대표이사까지</span>
                         )}
+                        {t.steps.length > 0 &&
+                          (t.leaveTypeLines ?? []).map((l) => (
+                            <span key={l.leaveTypes.join()} className="block text-[11px] cd-text-faint">
+                              {leaveTypeText(l.leaveTypes)}: {stepsText(l.steps)}
+                            </span>
+                          ))}
                         {t.steps.some((s) => s.proxyUserIds?.length) && (
                           <span className="block text-[11px] cd-text-faint">
                             부재 시 대결 {t.steps.flatMap((s) => s.proxyUserIds ?? []).map((id) => nameOf.get(id) ?? id).join(", ")}
@@ -727,6 +750,106 @@ export function ApprovalFixedLinesBoard() {
               단계 추가
             </CdButton>
           </div>
+          {/* 휴가 종류별 예외(401) — 종류를 고르고 역할만 순서대로 정한다. 나머지 옵션은 위 기본 결재선 설정을 따른다 */}
+          {editing.hasLeaveType && editing.steps.length > 0 && (
+            <fieldset className="flex flex-col gap-2">
+              <legend className="mb-1 cd-label-text">휴가 종류별 예외</legend>
+              <p className="cd-hint">여기서 고른 휴가 종류만 다른 결재선을 씁니다. 나머지 종류는 위 결재선 그대로입니다.</p>
+              {(editing.leaveTypeLines ?? []).map((l, i) => {
+                const used = new Set((editing.leaveTypeLines ?? []).flatMap((x) => x.leaveTypes));
+                const free = leaveTypes.filter((t) => t.active && !used.has(t.key));
+                return (
+                  <div key={i} className="rounded-lg border cd-border-c px-3 py-2 flex flex-col gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {l.leaveTypes.map((k) => (
+                        <button
+                          key={k}
+                          type="button"
+                          className="cd-action cd-chip cd-chip-sm"
+                          aria-label={`${leaveTypeText([k])} 빼기`}
+                          title="이 종류 빼기"
+                          onClick={() => updateLeaveLine(i, { leaveTypes: l.leaveTypes.filter((x) => x !== k) })}
+                        >
+                          {leaveTypeText([k])} ×
+                        </button>
+                      ))}
+                      <select
+                        className="cd-select"
+                        style={{ width: 170 }}
+                        aria-label={`예외 ${i + 1} 휴가 종류 추가`}
+                        value=""
+                        onChange={(e) => {
+                          if (e.target.value) updateLeaveLine(i, { leaveTypes: [...l.leaveTypes, e.target.value] });
+                        }}
+                      >
+                        <option value="">{l.leaveTypes.length ? "종류 더 추가" : "휴가 종류 선택"}</option>
+                        {free.map((t) => (
+                          <option key={t.key} value={t.key}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                      {!l.leaveTypes.length && <span className="text-[12px] cd-error-text">휴가 종류를 골라야 저장할 수 있습니다.</span>}
+                      <span className="ml-auto">
+                        <CdButton
+                          size="sm"
+                          variant="ghost"
+                          aria-label={`예외 ${i + 1} 삭제`}
+                          icon={<Trash2 className="w-3.5 h-3.5" />}
+                          onClick={() => setLeaveLines((lines) => lines.filter((_, li) => li !== i))}
+                        />
+                      </span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {l.steps.map((s, si) => (
+                        <span key={si} className="inline-flex items-center gap-1">
+                          {si > 0 && (
+                            <span className="cd-text-faint" aria-hidden>
+                              →
+                            </span>
+                          )}
+                          <select
+                            className="cd-select"
+                            style={{ width: 110 }}
+                            aria-label={`예외 ${i + 1} 결재 단계 ${si + 1}`}
+                            value={s.role}
+                            onChange={(e) =>
+                              e.target.value
+                                ? updateLeaveLine(i, { steps: l.steps.map((x, xi) => (xi === si ? { ...x, role: e.target.value as LineRole } : x)) })
+                                : updateLeaveLine(i, { steps: l.steps.filter((_, xi) => xi !== si) })
+                            }
+                          >
+                            {LINE_ROLES.map((r) => (
+                              <option key={r} value={r}>
+                                {LINE_ROLE_LABELS[r]}
+                              </option>
+                            ))}
+                            {l.steps.length > 1 && <option value="">단계 빼기</option>}
+                          </select>
+                        </span>
+                      ))}
+                      <CdButton
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`예외 ${i + 1} 결재 단계 추가`}
+                        icon={<Plus className="w-3.5 h-3.5" />}
+                        onClick={() => updateLeaveLine(i, { steps: [...l.steps, { role: "ceo" }] })}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+              <div>
+                <CdButton
+                  size="sm"
+                  icon={<Plus className="w-3.5 h-3.5" />}
+                  onClick={() => setLeaveLines((lines) => [...lines, { leaveTypes: [], steps: [{ role: "dept_head" }, { role: "exec" }, { role: "ceo" }] }])}
+                >
+                  예외 추가
+                </CdButton>
+              </div>
+            </fieldset>
+          )}
           <fieldset className="flex flex-col gap-2">
             <legend className="mb-1 cd-label-text">강제 조건</legend>
             <label className="flex items-center gap-2 text-[13px] cd-text">
@@ -787,7 +910,11 @@ export function ApprovalFixedLinesBoard() {
             </label>
           </fieldset>
           <div className="flex items-center gap-2">
-            <CdButton variant="primary" disabled={saving} onClick={saveEditing}>
+            <CdButton
+              variant="primary"
+              disabled={saving || (editing.steps.length > 0 && (editing.leaveTypeLines ?? []).some((l) => !l.leaveTypes.length))}
+              onClick={saveEditing}
+            >
               {saving ? "저장 중..." : "결재선 저장"}
             </CdButton>
             <CdButton variant="ghost" onClick={() => setEditing(null)}>
@@ -803,11 +930,16 @@ export function ApprovalFixedLinesBoard() {
         <h2 className="text-[14px] font-semibold cd-text">직원별 결재선 미리보기</h2>
         <div className="max-w-sm">
           <CdSelect label="양식" value={previewFormId} onChange={(e) => setPreviewForm(e.target.value)}>
-            {fixedTemplates.map((t) => (
+            {fixedTemplates.flatMap((t) => [
               <option key={t.formId} value={t.formId}>
                 {t.formName}
-              </option>
-            ))}
+              </option>,
+              ...(t.leaveTypeLines ?? []).map((l, i) => (
+                <option key={leaveTypeLineKey(t.formId, i)} value={leaveTypeLineKey(t.formId, i)}>
+                  {t.formName} — {leaveTypeText(l.leaveTypes)}
+                </option>
+              )),
+            ])}
           </CdSelect>
         </div>
         {!data?.preview ? (

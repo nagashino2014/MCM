@@ -11,18 +11,19 @@ import {
   setRoleUser,
   type FixedLineRole,
 } from "@/lib/approval/fixed-line";
-import type { DrafterRuleKind, ExtraPosition, LineEnforceWhen, LineTemplateStep } from "@/lib/approval/fixed-line-rules";
+import type { DrafterRuleKind, ExtraPosition, LeaveTypeLine, LineEnforceWhen, LineTemplateStep } from "@/lib/approval/fixed-line-rules";
 import { deleteLineUserRule, lineUserRulesReady, listLineUserRules, setLineUserRule } from "@/lib/approval/line-user-rules";
+import { listLeaveTypes } from "@/lib/approval/leave-types-store";
 import { deleteFixedWatcher, fixedWatchersReady, listFixedWatchers, setFixedWatcher, type FixedWatcherKind } from "@/lib/approval/fixed-watchers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 // 고정 결재선(335, 결재 운영) — 양식별 결재 단계·역할 담당자·해석 미리보기 + 고정 참조·열람자(346)
-// + 기안자별 추가 결재자·참조·열람(353). 결재 운영자 전용.
+// + 기안자별 추가 결재자·참조·열람(353) + 휴가 종류별 예외(401). 결재 운영자 전용.
 
 async function snapshot() {
-  const [ready, templates, roleUsers, departments, watchersReady, fixedWatchers, userRulesReady, userRules] = await Promise.all([
+  const [ready, templates, roleUsers, departments, watchersReady, fixedWatchers, userRulesReady, userRules, leaveTypes] = await Promise.all([
     fixedLineReady(),
     listLineTemplates(),
     listRoleUsers(),
@@ -31,8 +32,9 @@ async function snapshot() {
     listFixedWatchers(),
     lineUserRulesReady(),
     listLineUserRules(),
+    listLeaveTypes(),
   ]);
-  return { ready, templates, roleUsers, departments, watchersReady, fixedWatchers, userRulesReady, userRules };
+  return { ready, templates, roleUsers, departments, watchersReady, fixedWatchers, userRulesReady, userRules, leaveTypes };
 }
 
 // GET: 템플릿·역할 담당자·부서 목록. ?preview=1 이면 재직자별 해석 결과를 함께 준다.
@@ -56,6 +58,7 @@ interface PutBody {
   enforceWhen?: LineEnforceWhen | null;
   enabled?: boolean;
   headDrafterTo?: "exec" | "ceo" | null;
+  leaveTypeLines?: LeaveTypeLine[];
   role?: FixedLineRole;
   deptId?: string | null;
   userId?: string;
@@ -67,7 +70,7 @@ interface PutBody {
   note?: string | null;
 }
 
-// PUT: { kind:'template', formId, steps, enforceWhen, enabled } | { kind:'role', role, deptId, userId }
+// PUT: { kind:'template', formId, steps, enforceWhen, enabled, leaveTypeLines? } | { kind:'role', role, deptId, userId }
 //    | { kind:'watcher', userId, watchKind:'ref'|'view' } (모든 양식 고정 참조·열람자, 346)
 //    | { kind:'userRule', drafterUserId, formId, ruleKind:'approve'|'ref'|'view', targetUserId, position, note } (기안자별, 353)
 export async function PUT(req: NextRequest) {
@@ -81,6 +84,7 @@ export async function PUT(req: NextRequest) {
         enforceWhen: body.enforceWhen ?? null,
         enabled: body.enabled !== false,
         headDrafterTo: body.headDrafterTo ?? null,
+        leaveTypeLines: Array.isArray(body.leaveTypeLines) ? body.leaveTypeLines : undefined,
       });
     } else if (body.kind === "role") {
       await setRoleUser(actor.userId, { role: body.role as FixedLineRole, deptId: body.deptId ?? null, userId: String(body.userId ?? "") });

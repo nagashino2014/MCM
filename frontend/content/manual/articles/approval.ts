@@ -279,8 +279,9 @@ export const APPROVAL_ARTICLES: ManualArticle[] = [
           ] },
           { kind: "list", items: [
             "내가 결재선에 들어갈 자리이면 그 단계는 빠지고 다음 단계로 올라갑니다. 예: 부서장이 쓴 휴가신청서는 임원에게, 임원이 쓴 계약서는 대표이사에게 갑니다.",
+            "휴가신청서는 휴가 종류에 따라 결재선이 달라질 수 있습니다. 출산(여성 본인)을 고르면 부서장 → 임원(총괄본부장) → 대표이사로 바뀌고, 결재선 칸에 그 종류의 결재선이 따로 정해져 있다는 안내가 나옵니다.",
             "결재자를 찾지 못하면(부서장 공석, 부서장이 2명 이상, 담당자 미지정) 빨간 안내와 함께 상신이 막힙니다. 안내에 적힌 대로 결재 운영 담당자에게 정정을 요청하세요.",
-            "모바일 앱에서 결재선을 비워 두고 상신하면 서버가 정해진 결재선을 채웁니다. 다른 결재선을 넣으면 상신이 거부됩니다.",
+            "모바일 앱도 정해진 결재선을 보여 주고 바꿀 수 없습니다. 업데이트 전 앱에서는 결재자를 직접 넣어야 하며, 정해진 결재선과 다르면 상신이 거부되고 올바른 결재선을 알려 줍니다.",
           ] },
           { kind: "link", article: "approval.absence", label: "부재·대결 설정 알아보기" },
         ],
@@ -300,7 +301,7 @@ export const APPROVAL_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["기안", "상신", "결재선", "고정 결재선", "결재선 잠금", "결재자 추가", "프리셋", "참조", "열람", "임시저장", "카드 내역", "영수증", "기타 개인 지출증빙", "계좌이체 확인증", "지출결의", "출장보고서", "초과근무", "휴가신청", "단축근무", "근로시간 단축", "임신기", "육아기", "가족돌봄"],
     sources: ["components/approval/ApprovalDraftBoard.tsx", "components/approval/ApprovalHomeBoard.tsx", "components/approval/OvertimeConsentModal.tsx", "lib/approval/expense-purpose.ts", "components/layout/TopBar.tsx", "components/finance/ReceiptPickerModal.tsx", "components/approval/ApprovalFormRenderer.tsx", "components/approval/FixedLineList.tsx"],
-    reviewedAt: "2026-12-15",
+    reviewedAt: "2026-12-28",
   },
   {
     id: "approval.letter",

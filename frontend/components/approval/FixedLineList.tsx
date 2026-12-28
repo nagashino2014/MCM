@@ -15,18 +15,23 @@ export interface FixedLineEditorStep {
 }
 
 /**
- * 기안자 기준 고정 결재선 해석 — 양식이 바뀌거나 강제 조건 필드(계약서·견적서 doc_stage) 값이 바뀌면 다시 묻는다.
+ * 기안자 기준 고정 결재선 해석 — 양식이 바뀌거나 결재선을 좌우하는 항목(계약서·견적서 doc_stage, 휴가 종류 401) 값이 바뀌면 다시 묻는다.
  * result=null 은 아직 모름(조회 중) — 이때는 종전 결재선 UI 를 그대로 둔다.
+ * pending 은 바뀐 값으로 다시 묻는 중 — 화면의 결재선이 아직 이전 값 기준이므로 상신을 잠시 막는다.
  */
 export function useFixedLine(formId: string | null | undefined, values: Record<string, unknown>): {
   result: FixedLineResult | null;
   locked: boolean;
+  pending: boolean;
 } {
   const [result, setResult] = useState<FixedLineResult | null>(null);
-  const [field, setField] = useState<string | null>(null);
+  const [fields, setFields] = useState<string[]>([]);
+  // 마지막으로 답을 받은(또는 실패한) 요청 기준값 — 지금 기준값과 다르면 조회 중이다
+  const [settledKey, setSettledKey] = useState<string | null>(null);
   const valuesRef = useRef(values);
   valuesRef.current = values;
-  const fieldValue = field ? String(values[field] ?? "") : "";
+  const fieldValue = fields.map((f) => String(values[f] ?? "")).join("\u0001");
+  const requestKey = `${formId ?? ""}\u0001${fieldValue}`;
 
   useEffect(() => {
     if (!formId) {
@@ -34,25 +39,37 @@ export function useFixedLine(formId: string | null | undefined, values: Record<s
       return;
     }
     let cancelled = false;
+    const asked = valuesRef.current;
     fetch("/api/approval/fixed-line", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ formId, fieldValues: valuesRef.current }),
+      body: JSON.stringify({ formId, fieldValues: asked }),
       cache: "no-store",
     })
       .then((r) => (r.ok ? r.json() : null))
       .then((d: FixedLineResult | null) => {
-        if (cancelled || !d) return;
-        setResult(d);
-        if (d.enforced) setField(d.enforceField);
+        if (cancelled) return;
+        let settled = requestKey;
+        if (d) {
+          setResult(d);
+          if (d.enforced) {
+            // 배포가 바뀌는 동안 옛 서버가 답하면 watchFields 가 없다
+            const watch = d.watchFields ?? (d.enforceField ? [d.enforceField] : []);
+            setFields(watch);
+            settled = `${formId}\u0001${watch.map((f) => String(asked[f] ?? "")).join("\u0001")}`;
+          }
+        }
+        setSettledKey(settled);
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!cancelled) setSettledKey(requestKey);
+      });
     return () => {
       cancelled = true;
     };
-  }, [formId, fieldValue]);
+  }, [formId, fieldValue, requestKey]);
 
-  return { result, locked: result?.enforced === true };
+  return { result, locked: result?.enforced === true, pending: result?.enforced === true && settledKey !== requestKey };
 }
 
 /** 해석 결과 → 결재선 상태(저장 요청에 그대로 실린다). 해석 실패면 빈 결재선. */
@@ -80,6 +97,10 @@ export function FixedLineList({
     <div className="flex flex-col gap-1.5">
       <p className="text-[11px] cd-text-faint flex items-center gap-1">
         <Lock className="w-3 h-3 shrink-0" /> 이 양식은 결재선이 정해져 있어 바꿀 수 없습니다.
+      </p>
+      {/* 휴가 종류별 예외(401) — 종류를 바꾸면 결재선이 달라지는 이유. 화면 읽기에도 알린다 */}
+      <p className="text-[12px] cd-text empty:hidden" role="status">
+        {result.leaveTypeLabel ? `‘${result.leaveTypeLabel}’ 휴가는 결재선이 따로 정해져 있습니다.` : null}
       </p>
       {steps.map((s, i) => (
         <div key={`${s.userId}-${i}`} className="rounded-lg border cd-border-c px-3 py-2 flex items-center gap-2">

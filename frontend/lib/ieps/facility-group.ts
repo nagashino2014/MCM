@@ -55,10 +55,10 @@ export interface FacilityGroupInfo {
   company: FacilityGroupCompany;
   membership: FacilityGroupMembership;
   /**
-   * 같은 그룹의 대표·본사 회사(group_representative 또는 is_headquarters) — 발주 주체 '소속 법인·모회사' 검증에서
-   * 계열사 사업장을 그룹 대표 회사가 발주한 경우를 받아 준다(2026-11-18 이웰·웰크론한텍). 소속 회사 자신이 대표면 함께 들어간다.
+   * 같은 그룹에 등록된 모든 회사와 연결된 사업장(자신 포함) — 발주 주체 '소속 법인·모회사' 검증에서 그룹 대표가 계열사 사업장을
+   * 발주한 경우(2026-11-18 이웰·웰크론한텍)와 계열사가 다른 관계 법인 사업장을 발주한 경우(2026-12-29 제이오·제이씨케미칼)를 받아 준다.
    */
-  parentCompanies?: Array<{ companyName: string; businessRegistrationNo: string | null }>;
+  groupCompanies?: Array<{ companyName: string; businessRegistrationNo: string | null }>;
 }
 
 export interface FacilityGroupTree extends FacilityGroup {

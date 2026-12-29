@@ -67,6 +67,7 @@ import {
   resolveSiteDirectTarget,
   siteDirectMissMessage,
   getOrderingSubjectLabel,
+  TARGET_FACILITY_REQUIRED_MESSAGE,
   validateOrderingTargetFacility,
 } from "@/lib/ieps/ordering-subject";
 
@@ -2432,6 +2433,8 @@ function NewContractModal({
   // 단가 계약 — 단계명 옵션: 차수 미사용이면 구분 소계, 차수 사용이면 차수별 선급금/준공금(2026-08-25).
   const rateStageOptions = useMemo(() => rateCardStageOptions(state.rateCard), [state.rateCard]);
 
+  // 대상사업장을 고르지 못한 사유 — 칸 아래에 남긴다(변경계약 입력과 동일, 2026-12-29)
+  const [targetFacilityError, setTargetFacilityError] = useState("");
   const [checkingTitle, setCheckingTitle] = useState(false);
   /**
    * 계약명 중복확인(2026-08-24) — 중복이면 규칙대로 자동 수정한다.
@@ -2527,14 +2530,15 @@ function NewContractModal({
           state.counterpartyBusinessRegistrationNo
         );
         if (!result.ok) {
-          toast.show(result.message ?? "대상사업장 검증에 실패했습니다.", "error");
+          setTargetFacilityError(`${facility.companyName}: ${result.message ?? "대상사업장 검증에 실패했습니다."}`);
           return;
         }
       } catch (err) {
-        toast.show("대상사업장 검증 실패: " + (err as Error).message, "error");
+        setTargetFacilityError("대상사업장 검증 실패: " + (err as Error).message);
         return;
       }
     }
+    setTargetFacilityError("");
     onChange({
       ...state,
       facilityQuery: "",
@@ -2627,6 +2631,12 @@ function NewContractModal({
         : null);
     if (dateError) {
       toast.show(dateError, "error");
+      return;
+    }
+    if (state.orderingSubjectType !== ORDERING_SUBJECT_SITE_DIRECT && state.selectedFacilities.length === 0 && state.facilityQuery.trim()) {
+      setTargetFacilityError((prev) => prev || TARGET_FACILITY_REQUIRED_MESSAGE);
+      toast.show("대상사업장이 선택되지 않아 저장하지 않았습니다.", "error");
+      setTab("basic");
       return;
     }
     let selectedFacilities = state.selectedFacilities;
@@ -2856,7 +2866,10 @@ function NewContractModal({
                 }
                 disabled={state.orderingSubjectType === ORDERING_SUBJECT_SITE_DIRECT}
                 value={state.facilityQuery}
-                onChange={(e) => onChange({ ...state, facilityQuery: e.target.value })}
+                onChange={(e) => {
+                  onChange({ ...state, facilityQuery: e.target.value });
+                  setTargetFacilityError("");
+                }}
               />
               {state.selectedFacilities.length > 0 && (
                 <div className="flex flex-wrap gap-2 mt-1">
@@ -2897,8 +2910,15 @@ function NewContractModal({
                   </span>
                 </div>
               )}
+              {/* 검색 목록이 이 자리를 덮으므로, 목록이 열려 있으면 사유를 목록 맨 위에 보인다 */}
+              {targetFacilityError && facilityOptions.length === 0 && (
+                <p role="alert" className="text-xs text-[color:var(--cd-error)]">{targetFacilityError}</p>
+              )}
               {state.orderingSubjectType !== ORDERING_SUBJECT_SITE_DIRECT && facilityOptions.length > 0 && (
                 <div className="absolute z-10 top-[70px] left-0 right-0 rounded-lg border cd-border-c cd-card-bg shadow-[var(--cd-shadow-popover)] max-h-56 overflow-y-auto">
+                  {targetFacilityError && (
+                    <p role="alert" className="sticky top-0 border-b cd-border-c cd-card-bg px-3 py-2 text-xs text-[color:var(--cd-error)]">{targetFacilityError}</p>
+                  )}
                   {facilityOptions
                     .filter((facility) => !state.selectedFacilities.some((selected) => selected.facilityId === facility.facilityId))
                     .map((facility) => (
@@ -2922,7 +2942,10 @@ function NewContractModal({
               <select
                 className="cd-select"
                 value={state.orderingSubjectType}
-                onChange={(e) => onChange({ ...state, orderingSubjectType: e.target.value, facilityQuery: "", selectedFacilities: [] })}
+                onChange={(e) => {
+                  onChange({ ...state, orderingSubjectType: e.target.value, facilityQuery: "", selectedFacilities: [] });
+                  setTargetFacilityError("");
+                }}
               >
                 {ORDERING_SUBJECT_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>{option.label}</option>

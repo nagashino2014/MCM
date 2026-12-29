@@ -92,25 +92,48 @@ test("대상사업장 본인 — 계약상대가 지워졌으면 사업자번호
   assert.match(siteDirectMissMessage(false), /사업자번호/);
 });
 
-test("소속 법인·모회사 — 연결 법인 또는 같은 그룹의 대표·본사 회사면 통과(2026-11-18 이웰·웰크론한텍)", () => {
+test("소속 법인·모회사 — 연결 법인 또는 같은 그룹의 회사면 통과(2026-11-18 이웰·웰크론한텍)", () => {
   const ewell = {
     groupInfo: {
       company: { businessRegistrationNo: "607-86-06323" },
-      parentCompanies: [{ businessRegistrationNo: "126-81-23094" }],
+      groupCompanies: [{ businessRegistrationNo: "126-81-23094" }, { businessRegistrationNo: "607-86-06323" }],
     },
   };
   // 그룹 대표 ㈜웰크론한텍이 계열사 ㈜이웰 사업장을 발주
   assert.deepEqual(validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, ewell, "1268123094"), { ok: true });
   // 연결 법인 자신
   assert.deepEqual(validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, ewell, "607-86-06323"), { ok: true });
-  // 같은 그룹이 아니거나 대표·본사가 아닌 회사
+  // 같은 그룹이 아닌 회사
   const r = validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, ewell, "111-11-11111");
   assert.equal(r.ok, false);
-  assert.match(r.message!, /대표·본사/);
-  // 예전 데이터(대표 목록 없음)는 연결 법인만
+  assert.match(r.message!, /그룹 관리/);
+  // 그룹 회사 목록이 없으면 연결 법인만
   assert.equal(validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, { groupInfo: { company: { businessRegistrationNo: "607-86-06323" } } }, "1268123094").ok, false);
   // 그룹 정보 없음
   assert.equal(validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, { groupInfo: null }, "1268123094").ok, false);
+});
+
+test("소속 법인·모회사 — 계열사가 그룹 대표 사업장 용역을 발주해도 통과, 관계 없는 회사는 사유와 함께 거절(2026-12-29 제이오·제이씨케미칼)", () => {
+  // 대상사업장 = 그룹 대표 제이씨케미칼㈜, 계약상대 = 같은 그룹 소속 법인 ㈜제이오
+  const jcChemical = {
+    groupInfo: {
+      group: { groupName: "제이씨케미칼" },
+      company: { businessRegistrationNo: "135-81-85115" },
+      groupCompanies: [{ businessRegistrationNo: "136-81-12653" }, { businessRegistrationNo: "135-81-85115" }, { businessRegistrationNo: null }],
+    },
+  };
+  assert.deepEqual(validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, jcChemical, "136-81-12653"), { ok: true });
+  // 같은 두 회사의 반대 방향(제이씨케미칼 계약 → 제이오 사업장)
+  const jeio = { groupInfo: { ...jcChemical.groupInfo, company: { businessRegistrationNo: "136-81-12653" } } };
+  assert.deepEqual(validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, jeio, "135-81-85115"), { ok: true });
+  const other = validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, jcChemical, "135-81-09475");
+  assert.equal(other.ok, false);
+  assert.match(other.message!, /그룹\(제이씨케미칼\)에 등록되어 있지 않습니다/);
+  // 번호 없는 그룹 회사가 있어도 번호 없는 계약상대를 통과시키지 않는다
+  assert.equal(validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, jcChemical, "").ok, false);
+  const noGroup = validateOrderingTargetFacility(ORDERING_SUBJECT_PARENT_CORP, { groupInfo: null }, "136-81-12653");
+  assert.equal(noGroup.ok, false);
+  assert.match(noGroup.message!, /그룹에 연결되어 있지 않습니다/);
 });
 
 test("위탁운영사 — 사업장 상세의 운영 주체(counterparty) 번호로 판정(2026-11-18 한솔제지·평택에코센터)", () => {

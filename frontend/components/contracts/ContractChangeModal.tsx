@@ -25,6 +25,7 @@ import {
   ORDERING_SUBJECT_CONSIGNED_OPERATOR,
   resolveSiteDirectTarget,
   siteDirectMissMessage,
+  TARGET_FACILITY_REQUIRED_MESSAGE,
   validateOrderingTargetFacility,
 } from "@/lib/ieps/ordering-subject";
 
@@ -123,6 +124,8 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
   const [suspensionReasons, setSuspensionReasons] = useState(DEFAULT_SUSPENSION_REASONS);
   const [facilityQuery, setFacilityQuery] = useState("");
   const [facilityOptions, setFacilityOptions] = useState<FacilitySearchItem[]>([]);
+  // 대상사업장을 고르지 못한 사유 — 알림은 금방 사라져 이유를 놓치므로 칸 아래에 남긴다(2026-12-29 제이오·제이씨케미칼)
+  const [targetFacilityError, setTargetFacilityError] = useState("");
   const { industryOptions, setIndustryOptions } = useContractIndustryOptions();
 
   const [amounts, setAmounts] = useState(
@@ -504,14 +507,15 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
           effectiveCounterpartyBrn
         );
         if (!result.ok) {
-          toast.show(result.message ?? "대상사업장 검증에 실패했습니다.", "error");
+          setTargetFacilityError(`${facility.companyName}: ${result.message ?? "대상사업장 검증에 실패했습니다."}`);
           return;
         }
       } catch (err) {
-        toast.show("대상사업장 검증 실패: " + (err as Error).message, "error");
+        setTargetFacilityError("대상사업장 검증 실패: " + (err as Error).message);
         return;
       }
     }
+    setTargetFacilityError("");
     setServiceCategory((prev) => ({ ...prev, targetFacilities: [...prev.targetFacilities, facility] }));
     setFacilityQuery("");
   };
@@ -524,6 +528,17 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
     }
     if (changeMode === "existing" && !targetAmendmentId) {
       toast.show("보완할 변경 차수를 골라 주세요.", "error");
+      return;
+    }
+    // 검색어만 넣고 고르지 않았거나 발주 주체를 바꿔 비워진 채로 저장하면 기존 대상사업장이 지워진다.
+    if (
+      serviceCategory.orderingSubjectType !== ORDERING_SUBJECT_SITE_DIRECT &&
+      serviceCategory.targetFacilities.length === 0 &&
+      (facilityQuery.trim() || (props.initialTargetFacilities ?? []).length > 0)
+    ) {
+      setTargetFacilityError((prev) => prev || TARGET_FACILITY_REQUIRED_MESSAGE);
+      toast.show("대상사업장이 선택되지 않아 저장하지 않았습니다.", "error");
+      setActiveTab("service");
       return;
     }
     setSaving(true);
@@ -1117,9 +1132,10 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
                   <select
                     className="cd-select"
                     value={serviceCategory.orderingSubjectType}
-                    onChange={(e) =>
-                      setServiceCategory({ ...serviceCategory, orderingSubjectType: e.target.value, targetFacilities: [] })
-                    }
+                    onChange={(e) => {
+                      setServiceCategory({ ...serviceCategory, orderingSubjectType: e.target.value, targetFacilities: [] });
+                      setTargetFacilityError("");
+                    }}
                   >
                     {ORDERING_SUBJECT_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>{option.label}</option>
@@ -1138,7 +1154,10 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
                     }
                     disabled={serviceCategory.orderingSubjectType === ORDERING_SUBJECT_SITE_DIRECT}
                     value={facilityQuery}
-                    onChange={(e) => setFacilityQuery(e.target.value)}
+                    onChange={(e) => {
+                      setFacilityQuery(e.target.value);
+                      setTargetFacilityError("");
+                    }}
                   />
                   {serviceCategory.targetFacilities.length > 0 && (
                     <div className="flex flex-wrap gap-2 mt-1">
@@ -1161,8 +1180,15 @@ export default function ContractChangeModal(props: ContractChangeModalProps) {
                       ))}
                     </div>
                   )}
+                  {/* 검색 목록이 이 자리를 덮으므로, 목록이 열려 있으면 사유를 목록 맨 위에 보인다 */}
+                  {targetFacilityError && facilityOptions.length === 0 && (
+                    <p role="alert" className="text-xs text-[color:var(--cd-error)]">{targetFacilityError}</p>
+                  )}
                   {serviceCategory.orderingSubjectType !== ORDERING_SUBJECT_SITE_DIRECT && facilityOptions.length > 0 && (
                     <div className="absolute z-10 top-[70px] left-0 right-0 rounded-lg border cd-border-c cd-card-bg shadow-[var(--cd-shadow-popover)] max-h-56 overflow-y-auto">
+                      {targetFacilityError && (
+                        <p role="alert" className="sticky top-0 border-b cd-border-c cd-card-bg px-3 py-2 text-xs text-[color:var(--cd-error)]">{targetFacilityError}</p>
+                      )}
                       {facilityOptions
                         .filter((facility) => !serviceCategory.targetFacilities.some((selected) => selected.facilityId === facility.facilityId))
                         .map((facility) => (

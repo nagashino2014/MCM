@@ -116,6 +116,10 @@ export async function resolveSiteDirectTarget(
   return { match, counterpartyDeleted };
 }
 
+/** 대상사업장 칸에 검색어만 있거나 비어 있는 채로 저장하려 할 때 안내 — 그대로 저장하면 대상사업장이 빈 계약이 된다(2026-12-29) */
+export const TARGET_FACILITY_REQUIRED_MESSAGE =
+  "대상사업장이 선택되지 않았습니다. 사업장명을 검색한 뒤 목록에서 사업장을 눌러 선택하세요.";
+
 /** 대상사업장을 못 찾았을 때 안내 */
 export function siteDirectMissMessage(counterpartyDeleted: boolean): string {
   return counterpartyDeleted
@@ -125,8 +129,9 @@ export function siteDirectMissMessage(counterpartyDeleted: boolean): string {
 
 interface OrderingValidationFacility {
   groupInfo?: {
+    group?: { groupName?: string | null } | null;
     company?: { businessRegistrationNo?: string | null } | null;
-    parentCompanies?: Array<{ businessRegistrationNo?: string | null }> | null;
+    groupCompanies?: Array<{ businessRegistrationNo?: string | null }> | null;
   } | null;
   // 사업장 상세의 운영 주체(FacilityOperatingEntityInfo) — 운영 법인은 counterparty 에 있다
   // (2026-11-18: 예전 정의가 entity 를 읽어 번호가 늘 비어 '위탁운영사'가 한 번도 통과하지 못했다 — 한솔제지·평택에코센터)
@@ -138,8 +143,8 @@ interface OrderingValidationFacility {
 
 /**
  * 발주 주체 구분에 따라 대상사업장으로 선택하려는 사업장이 유효한지 검증한다.
- * - 소속 법인·모회사: 계약상대 업체가 대상사업장의 그룹 연결 법인이거나, 같은 그룹의 대표·본사 회사(모회사)여야 함
- *   (2026-11-18 — 예전에는 연결 법인만 받아 계열사 ㈜이웰 사업장을 그룹 대표 ㈜웰크론한텍이 발주한 계약을 거부했다)
+ * - 소속 법인·모회사: 계약상대 업체가 대상사업장의 그룹 연결 법인이거나, 같은 그룹에 등록된 회사(관계 법인)여야 함
+ *   (2026-11-18 그룹 대표·본사까지 → 2026-12-29 같은 그룹 전체. 계열사 ㈜제이오가 그룹 대표 제이씨케미칼㈜ 사업장 용역을 발주한 계약이 거부됐다)
  * - 위탁운영사: 대상사업장의 운영 주체(운영 관계)가 계약상대 업체와 일치해야 함
  * - 그 외(EPC사/협력사/기타/대상사업장 본인): 제약 없음
  */
@@ -155,12 +160,14 @@ export function validateOrderingTargetFacility(
       return { ok: false, message: "계약상대 업체의 사업자등록번호가 없어 소속 법인·모회사 여부를 검증할 수 없습니다." };
     }
     const groupBrn = normalizeBrn(facility.groupInfo?.company?.businessRegistrationNo);
-    const parentBrns = (facility.groupInfo?.parentCompanies ?? []).map((c) => normalizeBrn(c.businessRegistrationNo)).filter(Boolean);
-    if (groupBrn === cp || parentBrns.includes(cp)) return { ok: true };
+    const relatedBrns = (facility.groupInfo?.groupCompanies ?? []).map((c) => normalizeBrn(c.businessRegistrationNo)).filter(Boolean);
+    if (groupBrn === cp || relatedBrns.includes(cp)) return { ok: true };
+    const groupName = (facility.groupInfo?.group?.groupName ?? "").trim();
     return {
       ok: false,
-      message:
-        "계약상대 업체와의 관계 법인이 아닙니다. 계약상대 업체가 대상사업장의 그룹 연결 법인이거나 같은 그룹의 대표·본사 회사여야 합니다(사업장 그룹 정보에서 확인).",
+      message: facility.groupInfo
+        ? `계약상대 업체가 이 사업장의 그룹${groupName ? `(${groupName})` : ""}에 등록되어 있지 않습니다. 사업장 화면의 그룹 관리에서 두 회사를 같은 그룹으로 연결하고 사업자번호를 확인한 뒤 다시 고르세요.`
+        : "이 사업장은 그룹에 연결되어 있지 않습니다. 사업장 화면의 그룹 관리에서 계약상대 업체와 같은 그룹으로 연결한 뒤 다시 고르세요.",
     };
   }
 

@@ -55,7 +55,7 @@ export const FINANCE_HELP: HelpTopic[] = [
     blocks: [
       { kind: "list", items: [
         "발행은 계약 상세의 청구·수금 단계에서 합니다. 국세청 전송은 발행 다음 날 일괄 처리됩니다.",
-        "발급된 계산서는 취소할 수 없습니다. [[전송완료]]가 되고 승인번호가 붙으면 [[수정발행]]으로 바로잡습니다.",
+        "잘못 발행했으면 국세청 전송 전에는 [[발행 취소]]로 취소하고, [[전송완료]]가 된 뒤에는 [[수정발행]]으로 바로잡습니다.",
         "[[환입]]·[[계약의 해제]]·[[착오에 의한 이중발급]]은 자동으로 음수(마이너스) 발행됩니다. [[공급가액 변동]]은 [[증액]]·[[감액]]을 고르고, 감액이면 음수로 발행됩니다.",
         "세액은 공급가액의 10%이고, 원본이 영세율·면세면 0원입니다.",
       ] },
@@ -63,7 +63,7 @@ export const FINANCE_HELP: HelpTopic[] = [
     ],
     more: { article: "finance.invoice", section: "modify" },
     sources: ["components/finance/FinanceBoard.tsx"],
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-31",
   },
   {
     id: "finance.recon",

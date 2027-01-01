@@ -516,7 +516,7 @@ export default function TaxInvoiceIssueModal({
                       </button>
                     </div>
                   ))}
-                  <p className="text-[11px] cd-text-faint mt-1">중복 발행에 주의하세요. 발급된 계산서는 취소할 수 없습니다. 정정은 국세청 전송이 완료(승인번호 부여)된 뒤 재무 &gt; 세금계산서의 수정발행으로 수정세금계산서를 발행합니다.</p>
+                  <p className="text-[11px] cd-text-faint mt-1">중복 발행에 주의하세요. 잘못 발행했으면 국세청 전송 전(보통 발행 다음 영업일 오후 2시 전)에 단계 수정 창의 ‘계산서 발행 취소’로 취소하고 다시 발행합니다. 전송된 뒤에는 수정세금계산서로 바로잡습니다.</p>
                 </div>
               )}
 

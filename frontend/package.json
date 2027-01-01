@@ -25,6 +25,7 @@
     "test:kst-time": "node scripts/test-kst-time.mjs",
     "test:mail-viewer-header": "node scripts/test-mail-viewer-header.mjs",
     "test:money-gates": "node scripts/test-money-gates.mjs",
+    "test:invoice-cancel": "node scripts/test-invoice-cancel.mjs",
     "test:facility-quality": "node scripts/test-facility-quality.mjs",
     "test:todo": "node scripts/test-todo.mjs",
     "test:scraper-date-range": "node scripts/test-scraper-date-range.mjs",

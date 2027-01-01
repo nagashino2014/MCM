@@ -7,7 +7,7 @@ import { getDb, withDbWrite, rowsToObjects } from "@/lib/db";
 import { getCompanyProfile } from "@/lib/company/profile";
 import {
   registAndIssueTaxInvoice,
-  registModifyTaxInvoice,
+  issueModifyTaxInvoice,
   getTaxInvoiceState,
   getTaxInvoicePopUpUrl,
   deleteTaxInvoice,
@@ -794,7 +794,9 @@ export async function refreshInvoiceStates(invoiceIds?: string[]): Promise<{ che
     : rowsToObjects(
         await db.exec(
           `SELECT invoice_id, mgt_key, nts_send_state, nts_send_key FROM tax_invoices
-            WHERE canceled_at IS NULL AND (nts_send_state IS NULL OR nts_send_state < 4)
+            WHERE (canceled_at IS NULL AND (nts_send_state IS NULL OR nts_send_state < 4))
+               -- 앱에서만 취소 표시한 건도 읽는다 — 바로빌·국세청에 살아 있으면 발행 이력에 드러난다(2026-12-31).
+               OR (canceled_at IS NOT NULL AND barobill_state IS DISTINCT FROM 5031 AND COALESCE(nts_send_state, 1) < 4)
             ORDER BY created_at DESC LIMIT 100`,
         ),
       );
@@ -807,7 +809,9 @@ export async function refreshInvoiceStates(invoiceIds?: string[]): Promise<{ che
         await tx.run(
           `UPDATE tax_invoices
               SET barobill_state = $2, nts_send_state = $3, nts_send_key = $4, nts_result = $5,
-                  nts_send_dt = $6, is_opened = $7, raw_state_json = $8::jsonb, updated_at = $9
+                  nts_send_dt = $6, is_opened = $7, raw_state_json = $8::jsonb, updated_at = $9,
+                  -- 바로빌 사이트에서 직접 취소한 건(5031)은 원장에도 취소로 남긴다. 안 그러면 매출 분개에 두 번 잡힌다.
+                  canceled_at = CASE WHEN $2 = 5031 THEN COALESCE(canceled_at, $9) ELSE canceled_at END
             WHERE invoice_id = $1`,
           [
             String(row.invoice_id),
@@ -861,7 +865,7 @@ export interface ModifyParams {
 }
 
 /**
- * 수정세금계산서 발행 (P5) — 발급분은 취소가 불가하므로(실측 -21003) 정정은 이 경로뿐이다.
+ * 수정세금계산서 발행 (P5) — 국세청 전송이 끝난 발급분의 정정은 이 경로뿐이다(전송 전은 발행 취소).
  * 원본의 국세청 승인번호(NTSSendKey)가 필요해 **국세청 전송이 끝난 건만** 수정 발행할 수 있다.
  * milestone 자동 갱신은 하지 않는다 — 수정 유형(증감/환입/취소)마다 회계 처리가 달라
  * 단계 금액 정정은 사용자가 계약 화면에서 직접 확인·수정하는 것이 안전하다.
@@ -895,8 +899,16 @@ export async function issueModifiedTaxInvoice(params: ModifyParams, actorUserId:
 
   const profile = await getCompanyProfile();
   const cfg = getBarobillConfig();
-  const milestoneId = origin.milestone_id ? String(origin.milestone_id) : "modify";
-  const mgtKey = newMgtKey(milestoneId);
+  // 같은 내용의 재시도(응답 지연 후 다시 누름)는 같은 관리번호가 되어 바로빌에서 한 장만 발급된다.
+  // 수정분이 하나 더 기록되거나 앞선 수정분이 취소되면 번호가 바뀐다.
+  const priorModified = rowsToObjects(
+    await db.exec(`SELECT count(*) AS n FROM tax_invoices WHERE original_invoice_id = $1`, [params.originalInvoiceId]),
+  );
+  const mgtKey = `MCMM${createHash("sha256")
+    .update([params.originalInvoiceId, params.modifyCode, params.writeDate, Math.round(params.totalAmount), Number(priorModified[0]?.n ?? 0)].join(":"))
+    .digest("hex")
+    .slice(0, 16)
+    .toUpperCase()}`;
   const writeDate = ymd(params.writeDate);
   const email = params.invoiceeEmail || (origin.invoicee_email ? String(origin.invoicee_email) : "");
   if (!email) throw Object.assign(new Error("수신 이메일이 필요합니다."), { status: 400 });
@@ -935,7 +947,7 @@ export async function issueModifiedTaxInvoice(params: ModifyParams, actorUserId:
   const tax = String(Math.round(params.taxTotal));
   const total = String(Math.round(params.totalAmount));
 
-  await registModifyTaxInvoice(
+  const issuedState = await issueModifyTaxInvoice(
     {
       invoicer: {
         contactId: cfg.id,
@@ -989,7 +1001,7 @@ export async function issueModifiedTaxInvoice(params: ModifyParams, actorUserId:
           amount_total, tax_total, total_amount, tax_type, purpose_type,
           invoicee_facility_id, invoicee_corp_num, invoicee_corp_name, invoicee_email,
           line_items, barobill_state, modify_code, original_invoice_id, issued_by, issued_at, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, 'sales', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, 3014, $16, $17, $18, $19, $19, $19)`,
+       VALUES ($1, $2, $3, $4, 'sales', $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15::jsonb, $20, $16, $17, $18, $19, $19, $19)`,
       [
         invoiceId,
         mgtKey,
@@ -1010,6 +1022,7 @@ export async function issueModifiedTaxInvoice(params: ModifyParams, actorUserId:
         params.originalInvoiceId,
         actorUserId,
         now,
+        issuedState.barobillState,
       ],
     );
   });
@@ -1028,8 +1041,8 @@ export async function issueModifiedTaxInvoice(params: ModifyParams, actorUserId:
 /**
  * 임시저장 문서 삭제.
  * ★실측(2026-08-16 테스트베드): `DeleteTaxInvoice` 는 **임시저장(BarobillState 1000) 전용**이다.
- *   즉시발행으로 발급완료(3014)된 건은 국세청 전송 전이라도 -21003("삭제 가능한 상태가 아닙니다")로 거부된다.
- *   → 발급된 계산서의 정정은 **수정세금계산서(RegistModifyTaxInvoice + ModifyCode)** 로만 가능(P5 범위).
+ *   발급완료(3014)된 건은 -21003("삭제 가능한 상태가 아닙니다")로 거부된다.
+ *   → 발급분은 국세청 전송 전이면 계약 단계의 [계산서 발행 취소](lib/barobill/invoice-cancel.ts), 전송 후면 수정세금계산서로 처리한다.
  *   우리 앱은 RegistAndIssue(즉시발행)만 쓰므로 이 경로는 사실상 방어용이다.
  */
 export async function cancelTaxInvoice(invoiceId: string): Promise<void> {
@@ -1040,7 +1053,7 @@ export async function cancelTaxInvoice(invoiceId: string): Promise<void> {
   if (!rows.length) throw Object.assign(new Error("계산서를 찾을 수 없습니다."), { status: 404 });
   if (Number(rows[0].barobill_state ?? 0) >= 3000) {
     throw Object.assign(
-      new Error("이미 발급된 계산서는 삭제할 수 없습니다. 정정이 필요하면 재무 > 세금계산서 탭의 [수정발행]으로 수정세금계산서를 발행하세요."),
+      new Error("이미 발급된 계산서는 삭제할 수 없습니다. 국세청 전송 전이면 계약 화면의 [계산서 발행 취소]로 취소하고, 전송된 뒤에는 [수정발행]으로 바로잡으세요."),
       { status: 400 },
     );
   }

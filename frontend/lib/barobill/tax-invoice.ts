@@ -167,12 +167,8 @@ export const MODIFY_CODES: Array<{ code: string; label: string; hint: string }> 
   { code: "6", label: "착오에 의한 이중발급", hint: "같은 건을 두 번 발행한 경우 — 당초분 취소(음수)" },
 ];
 
-/**
- * 수정세금계산서 발행 — RegistModifyTaxInvoice(CERTKEY, CorpNum, Invoice, OriginalNTSSendKey).
- * WSDL 실사(2026-08-16): 원본 국세청 승인번호를 별도 파라미터로 받는다(Remark1 아님).
- * Invoice 에는 ModifyCode 가 반드시 들어가야 한다.
- */
-export async function registModifyTaxInvoice(input: TaxInvoiceInput, originalNtsSendKey: string): Promise<void> {
+/** 수정세금계산서 **임시저장** — 이것만으로는 발급되지 않는다(상태 1000). 발급은 issueModifyTaxInvoice 를 쓴다. */
+async function registModifyDraft(input: TaxInvoiceInput, originalNtsSendKey: string): Promise<void> {
   if (!input.modifyCode) throw new BarobillError("수정 사유(ModifyCode)가 필요합니다.");
   const { certKey, corpNum } = getBarobillConfig();
   const xml = await soapCall("TI", "RegistModifyTaxInvoice", {
@@ -182,6 +178,115 @@ export async function registModifyTaxInvoice(input: TaxInvoiceInput, originalNts
     OriginalNTSSendKey: originalNtsSendKey,
   });
   await expectOk(xml, "RegistModifyTaxInvoice");
+}
+
+/** 임시저장 문서 발급 — IssueTaxInvoice. 인자 순서는 WSDL 그대로다. */
+async function issueDraft(mgtKey: string): Promise<void> {
+  const { certKey, corpNum } = getBarobillConfig();
+  const xml = await soapCall("TI", "IssueTaxInvoice", {
+    CERTKEY: certKey,
+    CorpNum: corpNum,
+    MgtKey: mgtKey,
+    SendSMS: "false",
+    NTSSendOption: 1, // 바로빌 회원 전송설정(다음 영업일 전송)을 따른다
+    ForceIssue: "false",
+    MailTitle: "",
+  });
+  await expectOk(xml, "IssueTaxInvoice");
+}
+
+/** 바로빌에 요청은 보냈으나 결과를 확인하지 못한 상태 — 앱 기록을 바꾸면 안 된다. */
+export class BarobillUncertainError extends BarobillError {
+  readonly status = 502;
+}
+
+/** 문서 상태 조회 — 문서가 없으면(-21002) null. 통신 실패는 그대로 던진다. */
+export async function findTaxInvoiceState(mgtKey: string): Promise<TaxInvoiceStateResult | null> {
+  try {
+    return await getTaxInvoiceState(mgtKey);
+  } catch (err) {
+    if (err instanceof BarobillError && err.code === "-21002") return null;
+    throw err;
+  }
+}
+
+const isIssued = (state: TaxInvoiceStateResult | null) => state?.barobillState === BAROBILL_STATE.issued;
+
+/**
+ * 수정세금계산서 발행 = 임시저장(RegistModifyTaxInvoice, 원본 승인번호 검증) → 발급(IssueTaxInvoice).
+ *
+ * ★2026-12-31 테스트베드 실측: RegistModifyTaxInvoice 는 저장만 한다(BarobillState 1000). 이전 구현은 이것만 부르고
+ *   발급완료로 기록해 국세청·거래처에는 아무것도 나가지 않았다.
+ *
+ * 관리번호(invoicer.mgtNum)가 같으면 몇 번을 불러도 한 장만 발급된다 — 바로빌이 같은 관리번호를 거부하고(-11024),
+ * 이미 만들어진 문서는 상태를 읽어 이어서 처리한다.
+ */
+export async function issueModifyTaxInvoice(input: TaxInvoiceInput, originalNtsSendKey: string): Promise<TaxInvoiceStateResult> {
+  const mgtKey = String(input.invoicer.mgtNum ?? "");
+  if (!mgtKey) throw new BarobillError("관리번호(MgtNum)가 필요합니다.");
+  let state = await findTaxInvoiceState(mgtKey);
+  if (!state) {
+    try {
+      await registModifyDraft(input, originalNtsSendKey);
+    } catch (err) {
+      // 응답을 못 받았거나 동시에 눌러 관리번호가 겹쳤을 수 있다 — 실제로 저장됐는지 보고 정한다.
+      const saved = await findTaxInvoiceState(mgtKey).catch(() => null);
+      if (!saved) throw err;
+    }
+    state = await confirmState(mgtKey);
+  }
+  if (isIssued(state)) return state;
+  if (state.barobillState !== BAROBILL_STATE.draft) {
+    throw new BarobillError(`수정세금계산서를 발급할 수 없는 상태입니다(${BAROBILL_STATE_LABEL[state.barobillState] ?? state.barobillState}).`);
+  }
+  try {
+    await issueDraft(mgtKey);
+  } catch (err) {
+    const after = await confirmState(mgtKey);
+    if (isIssued(after)) return after;
+    // 바로빌이 거부했다 — 임시보관함에 남은 저장본을 치워 다음 시도가 새 내용으로 저장되게 한다.
+    if (err instanceof BarobillError && err.code) await deleteTaxInvoice(mgtKey).catch(() => {});
+    throw err;
+  }
+  return confirmState(mgtKey);
+}
+
+async function confirmState(mgtKey: string): Promise<TaxInvoiceStateResult> {
+  try {
+    return await getTaxInvoiceState(mgtKey);
+  } catch (err) {
+    throw new BarobillUncertainError(
+      `바로빌에 요청을 보냈지만 결과를 확인하지 못했습니다. 앱 기록은 바꾸지 않았습니다. 잠시 후 다시 시도하면 이어서 처리합니다. (${(err as Error).message})`,
+    );
+  }
+}
+
+/**
+ * 발행 취소 — ProcTaxInvoice(ISSUE_CANCEL). **국세청 전송 전**의 발급완료(3014) 문서만 된다.
+ * 성공하면 상태가 5031 이 되고 바로빌이 공급받는자에게 취소 안내 메일을 보낸다.
+ * 전송 뒤에는 -21007 로 거부되므로 수정세금계산서로만 되돌릴 수 있다.
+ * 근거: 바로빌 개발자센터 "세금계산서를 잘못 발급한 경우", 테스트베드 실측(2026-12-31).
+ *
+ * 응답이 불확실하면 상태를 다시 읽어 판정한다. 취소가 확인된 경우에만 정상 반환한다.
+ */
+export async function cancelIssuedTaxInvoice(mgtKey: string, memo: string): Promise<TaxInvoiceStateResult> {
+  const { certKey, corpNum } = getBarobillConfig();
+  let failure: unknown = null;
+  try {
+    const xml = await soapCall("TI", "ProcTaxInvoice", {
+      CERTKEY: certKey,
+      CorpNum: corpNum,
+      MgtKey: mgtKey,
+      ProcType: "ISSUE_CANCEL",
+      Memo: memo.slice(0, 100),
+    });
+    await expectOk(xml, "ProcTaxInvoice");
+  } catch (err) {
+    failure = err;
+  }
+  const state = await confirmState(mgtKey);
+  if (state.barobillState === BAROBILL_STATE.canceled) return state;
+  throw failure ?? new BarobillUncertainError("바로빌에서 취소 완료를 확인하지 못했습니다. 앱 기록은 바꾸지 않았습니다. 잠시 후 다시 확인해 주세요.");
 }
 
 export interface TaxInvoiceStateResult {
@@ -245,16 +350,15 @@ export async function getTaxInvoicePopUpUrl(mgtKey: string): Promise<string> {
   return expectString(xml, "GetTaxInvoicePopUpURL");
 }
 
-/**
- * 임시저장 문서 삭제.
- * ★실측(2026-08-16): 발급완료(3014) 건은 국세청 전송 전이라도 -21003 으로 거부된다.
- *   발급분 정정은 수정세금계산서(RegistModifyTaxInvoice + ModifyCode)뿐이다.
- */
+/** 임시저장 문서 삭제. 발급완료(3014) 건은 -21003 으로 거부된다 — 발급분은 cancelIssuedTaxInvoice(전송 전)로 취소한다. */
 export async function deleteTaxInvoice(mgtKey: string): Promise<void> {
   const { certKey, corpNum } = getBarobillConfig();
   const xml = await soapCall("TI", "DeleteTaxInvoice", { CERTKEY: certKey, CorpNum: corpNum, MgtKey: mgtKey });
   await expectOk(xml, "DeleteTaxInvoice");
 }
+
+/** 앱이 쓰는 바로빌 문서 상태(BarobillState). */
+export const BAROBILL_STATE = { draft: 1000, issued: 3014, canceled: 5031 } as const;
 
 /** 바로빌 상태코드 → 화면 표기. */
 export const BAROBILL_STATE_LABEL: Record<number, string> = {

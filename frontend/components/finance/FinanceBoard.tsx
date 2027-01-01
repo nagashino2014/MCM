@@ -47,6 +47,8 @@ import { SupplyReviewPanel } from "@/components/finance/SupplyReviewPanel";
 import { CardMerchantCorrectionPanel, type MerchantCorrectionSummary } from "@/components/finance/CardMerchantCorrectionPanel";
 import { VatFilingBasisPanel } from "@/components/finance/VatFilingBasisPanel";
 import { VatFilingPostPanel } from "@/components/finance/VatFilingPostPanel";
+import { InvoiceCancelModal } from "@/components/contracts/InvoiceCancelModal";
+import { isAppOnlyCanceled } from "@/lib/barobill/invoice-cancel-rules";
 import "@/components/cdash/cdash.css";
 
 /** 최근 수집 로그 카드에 한 번에 보여줄 줄 수. */
@@ -2863,6 +2865,7 @@ function StoreRuleListCard() {
 interface TaxInvoiceRow {
   invoiceId: string;
   mgtKey: string;
+  milestoneId: string | null;
   writeDate: string;
   amountTotal: number;
   taxTotal: number;
@@ -2888,6 +2891,7 @@ const NTS_LABEL: Record<number, string> = { 1: "전송전", 2: "전송중", 3: "
 function TaxInvoicePanel() {
   const [rows, setRows] = useState<TaxInvoiceRow[]>([]);
   const [modifyTarget, setModifyTarget] = useState<TaxInvoiceRow | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<TaxInvoiceRow | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -2951,7 +2955,7 @@ function TaxInvoicePanel() {
   const autoRefreshed = useRef(false);
   useEffect(() => {
     if (loading || autoRefreshed.current) return;
-    if (!rows.some((r) => !r.canceledAt && (r.ntsSendState ?? 1) < 4)) return;
+    if (!rows.some((r) => (!r.canceledAt && (r.ntsSendState ?? 1) < 4) || isAppOnlyCanceled(r))) return;
     autoRefreshed.current = true;
     void refresh({ silent: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -2981,7 +2985,7 @@ function TaxInvoicePanel() {
       <p className="text-xs cd-text-muted mb-3">
         발행은 계약 상세의 청구·수금 단계에서 <b>전자발행</b> 버튼으로 합니다. 국세청 전송은 발행 다음 날 일괄 처리되므로, 전송 상태는 상태 갱신 후에 반영됩니다.
         <br />
-        발급된 계산서는 취소할 수 없습니다 — 금액·내용을 정정하려면 국세청 전송완료 건의 <b>수정발행</b>으로 수정세금계산서를 발행합니다.
+        잘못 발행한 계산서는 국세청 전송 전이면 <b>발행 취소</b>로 취소하고, 전송된 뒤에는 <b>수정발행</b>으로 수정세금계산서를 발행합니다.
       </p>
       {notice && <div className="text-sm mb-2 cd-success-text">{notice}</div>}
       {error && <div className="cd-error-text text-sm mb-2">{error}</div>}
@@ -3016,7 +3020,11 @@ function TaxInvoicePanel() {
                 <td className="py-[9.5px] pr-3 text-right font-mono font-medium">{fmtAmount(r.totalAmount)}</td>
                 <td className="py-[9.5px] pr-3 whitespace-nowrap">
                   {r.canceledAt ? (
-                    <span className="cd-pill cd-pill-error">취소됨</span>
+                    <>
+                      <span className="cd-pill cd-pill-error">취소됨</span>
+                      {isAppOnlyCanceled(r) && <span className="block text-[11px] cd-error-text mt-0.5">앱에서만 취소 — 바로빌에는 남아 있음</span>}
+                      {r.ntsSendState === 4 && <span className="block text-[11px] cd-text-muted mt-0.5">국세청에는 전송됨</span>}
+                    </>
                   ) : (
                     <>
                       <span className={`cd-pill ${r.ntsSendState === 4 ? "cd-pill-success" : r.ntsSendState === 5 ? "cd-pill-error" : "cd-pill-warn"}`}>
@@ -3030,13 +3038,19 @@ function TaxInvoicePanel() {
                   <button type="button" className="cd-btn cd-btn-ghost cd-btn-sm" disabled={busy} onClick={() => void openOriginal(r.invoiceId)}>
                     원본
                   </button>
-                  {/* 수정세금계산서(P5) — 발급분 정정의 유일한 경로. 원본 승인번호가 필요해 전송완료 건만. */}
+                  {/* 국세청 전송 전 발급분 — 바로빌에 발행 취소를 보낸다(확인 창에서 실시간 상태를 다시 읽는다). */}
+                  {r.contractId && r.milestoneId && (isAppOnlyCanceled(r) || (!r.canceledAt && r.barobillState === 3014 && (r.ntsSendState ?? 1) < 4)) && (
+                    <button type="button" className="cd-btn cd-btn-ghost cd-btn-sm" disabled={busy} onClick={() => setCancelTarget(r)}>
+                      발행 취소
+                    </button>
+                  )}
+                  {/* 수정세금계산서(P5) — 전송된 발급분 정정의 유일한 경로. 원본 승인번호가 필요해 전송완료 건만. */}
                   {!r.canceledAt && r.ntsSendState === 4 && r.ntsSendKey && (
                     <button type="button" className="cd-btn cd-btn-ghost cd-btn-sm" disabled={busy} onClick={() => setModifyTarget(r)}>
                       수정발행
                     </button>
                   )}
-                  {/* 실측: 발급완료(3014) 건은 API 취소 불가(-21003) — 임시저장 건에만 삭제를 노출한다. */}
+                  {/* 삭제는 임시저장 문서 전용(발급완료 건은 -21003) — 발급분은 위 [발행 취소]. */}
                   {!r.canceledAt && (r.barobillState ?? 0) < 3000 && (
                     <button type="button" className="cd-btn cd-btn-ghost cd-btn-sm" disabled={busy} onClick={() => void cancel(r.invoiceId)} title="임시저장 문서만 삭제할 수 있습니다">
                       삭제
@@ -3054,6 +3068,19 @@ function TaxInvoicePanel() {
         </table>
       </div>
 
+      {cancelTarget?.contractId && cancelTarget.milestoneId && (
+        <InvoiceCancelModal
+          contractId={cancelTarget.contractId}
+          milestoneId={cancelTarget.milestoneId}
+          invoiceId={cancelTarget.invoiceId}
+          onClose={() => setCancelTarget(null)}
+          onDone={(message) => {
+            setCancelTarget(null);
+            setNotice(message);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      )}
       <ModifyInvoiceModal
         origin={modifyTarget}
         onClose={() => setModifyTarget(null)}
@@ -3078,7 +3105,7 @@ const MODIFY_CODES: Array<{ code: string; label: string; hint: string; negative:
 ];
 
 /**
- * 수정세금계산서 발행 모달(P5) — 발급분은 취소가 안 되므로(실측) 정정은 이 경로뿐이다.
+ * 수정세금계산서 발행 모달(P5) — 국세청 전송이 끝난 발급분의 정정은 이 경로뿐이다(전송 전은 발행 취소).
  * 환입·계약해제·이중발급은 음수 금액이 원칙이라, 사유를 고르면 부호를 자동으로 맞춰 준다.
  */
 function ModifyInvoiceModal({ origin, onClose, onIssued }: { origin: TaxInvoiceRow | null; onClose: () => void; onIssued: () => void }) {

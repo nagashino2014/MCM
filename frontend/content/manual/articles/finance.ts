@@ -287,8 +287,9 @@ export const FINANCE_ARTICLES: ManualArticle[] = [
           { kind: "list", items: [
             "[[상태 갱신]]은 바로빌의 최신 상태와 승인번호를 가져옵니다. 아직 전송되지 않은 건이 있으면 탭을 열 때 한 번 자동으로 갱신합니다.",
             "[[원본]]은 바로빌의 계산서 원본을 새 창으로 엽니다.",
+            "[[발행 취소]]는 국세청 전송 전인 계산서를 바로빌에서 취소합니다. ‘앱에서만 취소 — 바로빌에는 남아 있음’으로 표시된 계산서는 그대로 두면 국세청에 전송되므로, 취소할 계산서가 맞으면 이 버튼으로 마저 취소합니다.",
           ] },
-          { kind: "warn", text: "발급된 전자세금계산서는 취소할 수 없습니다. 잘못 발행했으면 수정세금계산서로 바로잡습니다." },
+          { kind: "warn", text: "국세청에 전송된 계산서는 취소할 수 없습니다. 수정세금계산서로 바로잡습니다." },
           { kind: "link", article: "contracts.manage", section: "e-invoice", label: "계약 화면에서 전자발행하기" },
         ],
       },
@@ -407,7 +408,7 @@ export const FINANCE_ARTICLES: ManualArticle[] = [
     ],
     keywords: ["세금계산서", "전자세금계산서", "수정세금계산서", "수정발행", "국세청 전송", "승인번호", "수금 대조", "자동대조", "입금 매칭", "어음", "거래 연결", "공급 근거"],
     sources: ["components/finance/FinanceBoard.tsx", "components/finance/TransactionLinkPanel.tsx", "components/finance/SupplyReviewPanel.tsx"],
-    reviewedAt: "2026-10-20",
+    reviewedAt: "2026-12-31",
   },
   {
     id: "finance.vat-data",
